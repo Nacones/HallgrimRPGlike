@@ -1,0 +1,485 @@
+// Bucle principal: simulación por paso, interfaz de cada fotograma y ajuste automático de resolución.
+import { clamp } from './math.js';
+import { CFG, options } from './config.js';
+import {
+  aim,
+  cameraTarget,
+  cooldowns,
+  damageLog,
+  enemies,
+  game,
+  menuState,
+  mouse,
+  player,
+  projectiles,
+  talents,
+  tasks,
+  timers,
+} from './state.js';
+import { tmp } from './scratch.js';
+import { audio, camera, fx, post, room, scene } from './engine.js';
+import { buffs } from '../combat/ability-kit.js';
+import { updateZones } from '../combat/areas.js';
+import { canAct, requestCommand } from '../combat/commands.js';
+import { damageEnemy } from '../combat/damage.js';
+import { EL, ELS } from '../combat/elements.js';
+import { CRIT_PER_FURY, MAX_BARRIER, MAX_FURY } from '../combat/passives.js';
+import { updateProjectiles } from '../combat/projectiles.js';
+import { pulseCost } from '../combat/pulse.js';
+import { CARCAJ, PULSO, createCostras } from '../combat/resources.js';
+import { SKILLS } from '../combat/skills.js';
+import { setMark, syncStatusEffects } from '../combat/statuses.js';
+import { updateCamera } from './camera.js';
+import { drawHitboxes } from './debug-hitboxes.js';
+import { toScreen } from './feedback.js';
+import { pollGamepad, updateAim } from './input.js';
+import { QUALITY_LEVELS, gpuName, setQuality } from './quality.js';
+import { enemyContext, hiddenPlayer, idleContext } from '../enemies/enemy-context.js';
+import { ENEMY_TYPES } from '../enemies/enemy.js';
+import { props as dropProps } from '../enemies/shared/falling-props.js';
+import { dropMark, pick, spawnGroup } from '../enemies/spawner.js';
+import { updateAfterimages } from '../player/afterimages.js';
+import { collide } from '../player/movement.js';
+import { updatePlayer } from '../player/player-update.js';
+import { ui } from '../ui/interface.js';
+import { updateMenuCamera } from '../ui/menu-scene.js';
+import { updateLight } from '../world/baked-light.js';
+
+const shellView = createCostras(scene, EL);
+
+const enemyBars = Array.from({ length: CFG.maxEnemies }, () => ({
+  x: 0,
+  y: 0,
+  frac: 0,
+  visible: false,
+  element: null,
+  mark: null,
+}));
+
+let fpsA = 60;
+
+let uiT = 0;
+
+let slowF = 0;
+
+export function step(rdt) {
+  rdt = Math.min(rdt, 0.05);
+  game.frameDt = rdt;
+  game.realTime += rdt;
+
+  if (game.hitStopT > 0) {
+    game.hitStopT -= rdt;
+  }
+
+  if (game.slowMotionT > 0) {
+    game.slowMotionT -= rdt;
+  }
+
+  const slow =
+    game.slowMotionT > 0
+      ? 0.22 + 0.78 * (1 - clamp((game.slowMotionT / game.slowMotionMax) * 2.2, 0, 1))
+      : 1;
+  game.timeScale = game.hitStopT > 0 ? 0.04 : slow;
+  const dt = rdt * game.timeScale;
+  game.time += dt;
+  enemyContext.time = game.time;
+  updateAim();
+
+  if (mouse.l && !game.buffered && canAct() && !player.blocking && !player.act?.charge) {
+    requestCommand('light');
+  }
+
+  updatePlayer(dt, rdt);
+
+  for (let i = timers.length; i--;) {
+    const t = timers[i];
+
+    if ((t.t -= dt) <= 0) {
+      timers.splice(i, 1);
+      t.f();
+    }
+  }
+
+  for (let i = tasks.length; i--;) {
+    const t = tasks[i];
+
+    if (!t.up(dt)) {
+      const j = tasks.indexOf(t);
+
+      if (j >= 0) {
+        tasks.splice(j, 1);
+      }
+    }
+  }
+
+  updateZones(dt);
+  dropProps(scene).update(enemyContext.time, dt);
+  game.run?.update(dt, rdt);
+  enemyContext.player = player.stealth > 0 ? hiddenPlayer : player;
+  const C = options.enemyAI && !game.run?.entrada ? enemyContext : idleContext;
+  let alive = 0;
+
+  for (let i = enemies.length; i--;) {
+    const e = enemies[i];
+
+    if (!e) {
+      continue;
+    }
+
+    e.update(enemyContext.tempo && !e.titan && !e.limb ? dt * enemyContext.tempo(e.pos) : dt, C);
+
+    if (e.removed) {
+      dropMark(e);
+      e.dispose();
+      enemies.splice(i, 1);
+      continue;
+    }
+
+    if (e.dead || e.off) {
+      continue;
+    }
+
+    if (!e.limb) {
+      alive++;
+    }
+
+    if (!e.fixed) {
+      collide(e.pos, e.radius);
+    }
+
+    if (e.mark && e._mt < game.time) {
+      setMark(e, null);
+    }
+
+    syncStatusEffects(e);
+
+    if (e._pt > game.time && (e._pk = (e._pk || 0) - dt) <= 0) {
+      e._pk = 0.6;
+      const d = e._pn * 2.6;
+      damageEnemy(e, d, { el: null, dot: true, noReact: true, poison: true });
+    }
+
+    if (e._bt > game.time && (e._bk = (e._bk || 0) - dt) <= 0) {
+      e._bk = 0.5;
+      damageEnemy(e, e._bd * 0.5, { el: null, dot: true, noReact: true });
+    }
+  }
+
+  updateProjectiles(dt);
+  updateAfterimages(dt);
+  fx.update(dt, rdt);
+  room.update(game.time, dt, player.pos);
+
+  if (
+    options.autoSpawn &&
+    !game.run?.active &&
+    game.started &&
+    player.alive &&
+    (game.autoSpawnT -= dt) < 0
+  ) {
+    game.autoSpawnT = 1.4;
+
+    if (alive < 9) {
+      spawnGroup(
+        pick([
+          'melee',
+          'melee',
+          'melee',
+          'archer',
+          'archer',
+          'huskarl',
+          'huskarl',
+          'berserker',
+          'brute',
+          'nigromante',
+        ]),
+        1,
+      );
+    }
+  }
+
+  if (game.deathDelay > 0 && (game.deathDelay -= rdt) <= 0) {
+    ui.showDeath();
+  }
+
+  game.heat = Math.max(0, game.heat - rdt * 0.12);
+  audio.setIntensity?.(
+    game.started && player.alive
+      ? clamp((alive ? 0.35 : 0) + game.heat * 0.4 + alive * 0.025, 0, 1)
+      : 0,
+  );
+  tmp.copy(player.pos).addScaledVector(aim, 1.3);
+
+  {
+    const e = game.run?.ecos;
+    const w = game.run?.active && e?.on ? e.w : 0;
+
+    if (w > 0.01) {
+      tmp.lerp(e.pos, w * 0.45);
+    }
+  }
+
+  if (game.run?.active && !game.titan?.boss) {
+    const u = (player.pos.x + player.pos.z) * Math.SQRT1_2;
+    const m = (CFG.hx + CFG.hz) * Math.SQRT1_2 - 7.5;
+
+    if (u > m) {
+      const q = Math.min(3.4, (u - m) * 0.62);
+      tmp.x -= q * Math.SQRT1_2;
+      tmp.z -= q * Math.SQRT1_2;
+    }
+  }
+
+  cameraTarget.lerp(tmp, 1 - Math.exp(-rdt * 6));
+  game.trauma = Math.max(0, game.trauma - rdt * 1.6);
+  game.shakePhase += rdt * 30;
+  const q = game.trauma * game.trauma;
+
+  if (menuState.on) {
+    updateMenuCamera(rdt);
+  }
+
+  game.titan?.frame(dt, game.time);
+  updateCamera(rdt);
+
+  if (q > 0) {
+    camera.translateX(Math.sin(game.shakePhase * 1.7) * q * 0.45);
+    camera.translateY(Math.sin(game.shakePhase * 2.3) * q * 0.4);
+    camera.rotateZ(Math.sin(game.shakePhase * 1.1) * q * 0.02);
+  }
+
+  camera.updateMatrixWorld();
+  updateLight(
+    camera,
+    game.time,
+    player.pos,
+    enemies,
+    menuState.on ? (menuState.v === 'clase' ? 3.4 : 1.8) : 0.7,
+  );
+  game.hurtFlash = Math.max(0, game.hurtFlash - rdt * 2.2);
+  game.flash = Math.max(0, game.flash - rdt * 3);
+  slowF += ((game.slowMotionT > 0 ? 1 : 0) - slowF) * (1 - Math.exp(-rdt * 10));
+  post.set('hurt', Math.max(game.hurtFlash, player.hp < player.maxHp * 0.25 ? 0.35 : 0));
+  post.set('slow', slowF);
+  post.set('flash', game.flash);
+  audio.setSlow(slowF);
+
+  for (let i = 0; i < enemyBars.length; i++) {
+    const b = enemyBars[i];
+    const e = enemies[i];
+    b.visible = !!e && !e.dead && !e.limb && !e.titan && e.state !== 'spawn';
+
+    if (b.visible) {
+      const s = toScreen(tmp.set(e.pos.x, (e.height || 1.8) + 0.3, e.pos.z));
+      b.x = s.x;
+      b.y = s.y;
+      b.frac = e.hp / e.maxHp;
+      b.element = e.element;
+      b.mark = e.mark;
+      b.tier = e.tier || 1;
+      b.poise = e.poiseMax ? clamp(e.poise / e.poiseMax, 0, 1) : 0;
+      b.poison = e._pt > game.time ? e._pn : 0;
+      b.exposed = e.exposed > 0;
+      b.costra = e.costra > 0 ? e.costra / e.costraMax : 0;
+      b.visible = s.x > -40 && s.y > -40 && s.x < innerWidth + 40 && s.y < innerHeight + 40;
+    }
+  }
+
+  ui.enemyBars(enemyBars);
+  shellView.update(game.run?.entrada ? [] : enemies, game.time);
+  ui.setHP(player.hp, player.maxHp);
+  ui.setStamina(player.sta, player.staMax);
+  ui.setPulso(player.pulso, player.pulsoMax);
+  ui.setBarrier?.(player.barrier, MAX_BARRIER);
+
+  for (const e of ELS) {
+    const s = SKILLS[game.heroId][e];
+    const out = s.needShield && !player.shield;
+    ui.setCooldown(
+      e,
+      out ? 1 : cooldowns[game.heroId][e] / (s.cd * PULSO.recarga),
+      cooldowns[game.heroId][e],
+    );
+    const ce = pulseCost(e, talents[game.heroId][e].el);
+    ui.coste(
+      e,
+      ce,
+      player.pulso >= ce || (game.heroId === 'brujo' && player.hp > (ce - player.pulso) * 0.9 + 8),
+    );
+  }
+
+  ui.setCooldown('dash', game.dashCooldown / CFG.dash.cd, game.dashCooldown);
+
+  if ((uiT -= rdt) < 0) {
+    uiT = 0.25;
+
+    while (damageLog.length && damageLog[0][0] < game.time - 3) {
+      damageLog.shift();
+    }
+
+    game.dps = damageLog.reduce((a, b) => a + b[1], 0) / 3;
+    ui.stats({
+      fps: Math.round(fpsA),
+      enemies: alive,
+      projectiles: projectiles.length,
+      dps: Math.round(game.dps),
+    });
+    const L = [];
+
+    for (const [k, b] of buffs) {
+      if (b.end < game.time) {
+        buffs.delete(k);
+      } else {
+        L.push({ id: b.id, label: b.label, secs: b.end - game.time });
+      }
+    }
+
+    ui.buffs?.(L);
+    ui.passive?.(
+      game.heroId === 'guerrero'
+        ? {
+            label: 'Furia',
+            frac: player.fury / MAX_FURY,
+            text: 'Certero ' + Math.round(player.fury * CRIT_PER_FURY * 100) + ' %',
+          }
+        : game.heroId === 'cazador'
+          ? {
+              label: 'Carcaj',
+              frac: player.carcaj / CARCAJ,
+              text: Math.floor(player.carcaj) + ' flechas',
+            }
+          : game.heroId === 'sacerdote'
+            ? {
+                label: 'Escudo de fe',
+                frac: player.barrier / MAX_BARRIER,
+                text: Math.round(player.barrier) + '',
+              }
+            : game.heroId === 'brujo'
+              ? { label: 'Sed de vida', frac: 1, text: '15 %' }
+              : game.heroId === 'mago'
+                ? {
+                    label: 'Runas',
+                    frac: player.runes / 3,
+                    text: player.runes + ' de 3',
+                  }
+                : { label: 'Veneno', frac: 1, text: '×8' },
+    );
+    updateBossBar();
+  }
+
+  if (options.hitboxes) {
+    drawHitboxes(dt);
+  }
+}
+
+let bossOn = null;
+
+function updateBossBar() {
+  let b = null;
+  let bd = 1e9;
+
+  for (const e of enemies) {
+    if (!e.dead && e.tier >= 4 && !e.limb) {
+      const d = e.tier >= 5 ? -1 : Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z);
+
+      if (d < bd) {
+        bd = d;
+        b = e;
+      }
+    }
+  }
+
+  const J = !!b && b.tier >= 5;
+
+  if (J !== bossOn) {
+    bossOn = J;
+    audio.setBoss?.(J);
+  }
+
+  ui.boss?.(
+    b
+      ? {
+          name: b.label || ENEMY_TYPES[b.type].label,
+          frac: Math.max(0, b.hp / b.maxHp),
+          poise: b.poiseMax ? clamp(b.poise / b.poiseMax, 0, 1) : 0,
+          phase: b.tier >= 5 ? b.phase || 1 : 0,
+          element: b.element,
+          exposed: b.exposed > 0,
+          ward: !!b.ward,
+          titan: !!b.titan,
+        }
+      : null,
+  );
+}
+
+export function runFrame(now) {
+  requestAnimationFrame(runFrame);
+  const r = Math.min((now - game.lastFrameAt) / 1000, 0.5);
+  game.lastFrameAt = now;
+  fpsA += (1 / Math.max(r, 0.001) - fpsA) * 0.05;
+  const c0 = performance.now();
+  pollGamepad(r);
+
+  if (!ui.guideOpen && !game.panels?.open && !ui.paused) {
+    step(r);
+  }
+
+  post.render(r);
+  game.cpuMs += (performance.now() - c0 - game.cpuMs) * 0.05;
+
+  // ajuste en vivo: primero baja la resolución interna, luego el nivel; sube despacio cuando sobra
+  if (game.started && document.hasFocus() && !ui.guideOpen) {
+    acc += r;
+    frames++;
+
+    if (acc > 0.6) {
+      const f = frames / acc;
+      const cpuBound = game.cpuMs > 13;
+      acc = frames = 0;
+
+      if (f < 52 && !cpuBound) {
+        good = 0;
+        const lo = game.quality === 'baja' ? 0.55 : 0.7;
+
+        if (game.renderScale > lo) {
+          game.renderScale = Math.max(lo, game.renderScale - (f < 35 ? 0.2 : 0.1));
+          post.setScale(game.renderScale);
+        } else if (options.quality === 'auto' && game.quality !== 'baja' && ++bad >= 2) {
+          bad = 0;
+          setQuality(QUALITY_LEVELS[QUALITY_LEVELS.indexOf(game.quality) - 1]);
+          game.renderScale = 0.85;
+          post.setScale(game.renderScale);
+        }
+      } else if (f > 57) {
+        bad = 0;
+
+        if (game.renderScale < 1 && ++good >= 8) {
+          good = 0;
+          game.renderScale = Math.min(1, game.renderScale + 0.05);
+          post.setScale(game.renderScale);
+        }
+      } else {
+        good = 0;
+      }
+
+      ui.setInfo?.(
+        gpuName +
+          ' · calidad ' +
+          game.quality +
+          ' · resolución ' +
+          Math.round(game.renderScale * 100) +
+          ' % · lógica ' +
+          game.cpuMs.toFixed(1) +
+          ' ms',
+      );
+    }
+  }
+}
+
+let acc = 0;
+
+let frames = 0;
+
+let good = 0;
+
+let bad = 0;

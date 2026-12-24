@@ -1,0 +1,40 @@
+{
+  "name": "hallgrim",
+  "version": "0.11.0",
+  "private": true,
+  "description": "RPG de acción isométrico de fantasía oscura para el navegador, hecho con Three.js.",
+  "license": "UNLICENSED",
+  "author": "Nacones",
+  "homepage": "https://github.com/Nacones/HallgrimRPGlike#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nacones/HallgrimRPGlike.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:e2e": "playwright test",
+    "check": "npm run lint && npm run format:check && npm test && npm run build",
+    "story": "python3 tools/story/build_book.py"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.6"
+  }
+}

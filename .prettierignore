@@ -1,0 +1,10 @@
+dist/
+node_modules/
+package-lock.json
+src/data/
+src/story/book.js
+src/story/verses.js
+gallery/data/
+gallery/index.html
+story/
+index.html

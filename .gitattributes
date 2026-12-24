@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.mp3 binary
+*.glb binary
+src/data/*.js linguist-generated -diff
+gallery/data/*.js linguist-generated -diff

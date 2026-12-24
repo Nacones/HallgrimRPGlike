@@ -1,11 +1,124 @@
-<!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><title>Hallgrim: demo de combate</title>
-<meta name="claude:search" content="Demo jugable de combate de acción en 3D con vista isométrica y estética dark fantasy nórdica. Cinco clases intercambiables en plena pelea (guerrero, cazador, sacerdote, brujo y pícaro) con 30 habilidades de seis elementos, ventajas de tipo y 15 reacciones. Enemigos en cinco niveles de fuerza, con jefes de ataques anunciados en el suelo que hay que esquivar. Incluye parry, físicas de trapo, una cripta de 40 metros y un menú de pruebas para generar enemigos.">
-<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#07080a;color:#cfc8ba}#game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
-#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:#07080a;font:16px/1.5 Georgia,serif;z-index:99;padding:16px}#load i{display:block;width:min(320px,70vw);height:3px;background:#24272c}#load b{display:block;height:100%;width:0;background:#cfc8ba}</style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script></head>
-<body><canvas id="game" tabindex="0"></canvas><div id="load" role="status"><span id="loadt">Abriendo la cripta…</span><i><b id="loadb"></b></i></div>
-<noscript>Esta demo necesita JavaScript y WebGL 2.</noscript>
-<script>addEventListener('error',e=>{const t=document.getElementById('loadt');if(t)t.textContent='No se pudo cargar la demo: '+(e.message||'falló un archivo')+'. Recarga la página.'},true)</script>
-<script type="module" src="js/main.js"></script></body></html>
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hallgrim</title>
+    <meta
+      name="description"
+      content="Hallgrim: acción isométrica de fantasía oscura en el navegador. Seis campeones, seis elementos, una mazmorra y un jefe gigante."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@500;600;700&display=swap"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #08070a;
+        color: #cfc8ba;
+      }
+      #game {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        outline: 0;
+      }
+      #load {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 26px;
+        text-align: center;
+        background: #08070a;
+        font:
+          18px/1.5 "Alegreya Sans",
+          Georgia,
+          serif;
+        z-index: 99;
+        padding: 16px;
+      }
+      #load svg {
+        width: min(250px, 56vmin);
+        overflow: visible;
+        fill: none;
+      }
+      #load .t {
+        stroke: #4b443b;
+        stroke-width: 7;
+        stroke-dasharray: 0.5 1.1667;
+      }
+      #load #loadb {
+        stroke: #cfc8ba;
+        stroke-width: 2;
+        stroke-dasharray: 100;
+        stroke-dashoffset: 100;
+        transition: stroke-dashoffset 0.3s;
+      }
+      #load .g {
+        stroke: #a98bff;
+        stroke-width: 1.6;
+      }
+      #load .m {
+        fill: #cfc8ba;
+        animation: lm 1s infinite steps(1);
+      }
+      @keyframes lm {
+        0% {
+          transform: rotate(-6deg);
+        }
+        18% {
+          transform: rotate(0);
+        }
+        26% {
+          transform: rotate(-4deg);
+        }
+        34% {
+          transform: rotate(1deg);
+        }
+        42% {
+          transform: rotate(-6deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="game" tabindex="0"></canvas>
+    <div id="load" role="status">
+      <svg viewBox="-60 -60 120 120" aria-hidden="true">
+        <circle class="t" r="50" pathLength="100" />
+        <circle id="loadb" r="42" pathLength="100" transform="rotate(-90)" />
+        <path
+          class="g"
+          d="M10-58L2-40L12-27L-2-9L6 6L-7 22L4 38L-6 58M12-27l12 5M-7 22l-14 5"
+        />
+        <path class="m" d="M-9 0L-3-1.600L38 0L-3 1.600Z" /></svg
+      ><span id="loadt">Dando cuerda a un reloj partido…</span>
+    </div>
+    <noscript>Esta demo necesita JavaScript y WebGL 2.</noscript>
+    <script>
+      addEventListener(
+        "error",
+        (e) => {
+          const t = document.getElementById("loadt");
+          if (t)
+            t.textContent =
+              "No se pudo cargar la demo: " +
+              (e.message || "falló un archivo") +
+              ". Recarga la página.";
+        },
+        true,
+      );
+    </script>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

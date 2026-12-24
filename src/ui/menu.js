@@ -1,0 +1,972 @@
+// Menús: título, principal, elección de campeón, pausa, opciones, controles y muerte. Todo se maneja con teclado, ratón o mando; cada opción tiene su tecla.
+import { keycap } from './cinematic.js';
+import { esfera, caida, PROLOGO } from './broken-clock.js';
+import { ROOMS } from '../world/dungeon-rooms.js';
+import { VOTO } from '../story/lore.js';
+
+const mk = (t, c, p, h) => {
+  const e = document.createElement(t);
+
+  if (c) {
+    e.className = c;
+  }
+
+  if (h != null) {
+    e.innerHTML = h;
+  }
+
+  p?.append(e);
+  return e;
+};
+
+const LS = 'hallgrim_run';
+const pct = (v) => Math.round(v * 100) + ' %';
+
+export const OPTS = {
+  Juego: [
+    ['shake', 'Sacudida de cámara', 'Cuánto tiembla la imagen con los impactos.', 's'],
+    ['camDin', 'Cámara dinámica', 'La cámara se aleja y se acerca según el combate.', 'b'],
+    ['destellos', 'Reducir destellos', 'Quita los fogonazos de pantalla completa.', 'b'],
+    ['gore', 'Sangre y manchas', 'Sangre al golpear y marcas en el suelo.', 'b'],
+    ['ragdoll', 'Caídas físicas', 'Los cuerpos caen con peso en lugar de una animación fija.', 'b'],
+    [
+      'parrySlow',
+      'Cámara lenta en la parada',
+      'El tiempo se frena un instante al parar un golpe.',
+      'b',
+    ],
+  ],
+  Imagen: [
+    [
+      'quality',
+      'Calidad gráfica',
+      'Automática mide tu equipo y ajusta la resolución sola.',
+      'q',
+      ['auto', 'baja', 'media', 'alta', 'ultra'],
+    ],
+    ['brillo', 'Brillo', 'Súbelo si las sombras te comen los detalles.', 's'],
+    ['resplandor', 'Resplandor', 'Fuerza del halo de fuego, magia y grietas.', 's'],
+    ['hud', 'Tamaño de la interfaz', 'Escala de vida, habilidades y textos de combate.', 's'],
+  ],
+  Sonido: [
+    ['volume', 'Volumen general', 'Todo el sonido del juego.', 's'],
+    ['musicVol', 'Música', 'Tambores y coros.', 's'],
+    ['vozVol', 'Voz de los ecos', 'Chronos y Kālī, cuando cuentan lo que hicieron.', 's'],
+    ['subtitulos', 'Subtítulos', 'Escribe en pantalla lo que dicen los ecos.', 'b'],
+  ],
+};
+
+const CTL = [
+  ['Moverse', 'W A S D', 'Stick izq.'],
+  ['Apuntar', 'Ratón', 'Stick der.'],
+  ['Golpe ligero (cadena de 3)', 'Clic izq.', 'RB'],
+  ['Golpe pesado (mantén para cargar)', 'Clic der.', 'RT'],
+  ['Bloquear y parar', 'Shift', 'LB'],
+  ['Esquivar', 'Espacio', 'A'],
+  ['Fuego · Hielo · Rayo', 'Q · E · R', 'X · Y · B'],
+  ['Tierra · Sombra · Luz', 'F · C · V', 'LT + X · Y · B'],
+  ['Acción: asalto, rematar, ecos, velas, usurero', 'X', 'D-pad ▲'],
+  ['Poción', '1', 'D-pad ▼'],
+  ['Dones', 'T', 'D-pad ◀'],
+  ['Mapa', 'M', 'D-pad ▶'],
+  ['Libro de Horas: los cantos ya oídos', 'H', '—'],
+  ['Guía de combate', 'G', 'Select'],
+  ['Pausa', 'Esc', 'Start'],
+  ['Invocar enemigos (sala de pruebas)', 'Tab', '—'],
+];
+
+export function createMenu(root, U) {
+  // U: {cb, state, setOpt, classes, getClass, setClass, elSvg, EMBLEM, guide(), click()}
+  const el = mk('div', 'mn', root);
+  const S = {};
+  const stack = [];
+  let cur = null;
+  let sel = 0;
+  let pad = false;
+  let wantMode = 'mazmorra';
+  let armed = null;
+
+  for (const ev of ['mousedown', 'mouseup', 'click', 'wheel', 'contextmenu', 'pointerdown']) {
+    el.addEventListener(ev, (e) => {
+      if (ev === 'contextmenu') {
+        e.preventDefault();
+      }
+
+      e.stopPropagation();
+    });
+  }
+
+  mk('div', 'mn-shade', el);
+  const foot = mk('div', 'mn-foot', el);
+  const tip = mk('p', 'mn-tip', el);
+  const reloj = mk('div', 'mn-reloj', el, esfera(-168));
+  el.hidden = true;
+  const roto = (t) => `<span class="roto" data-t="${t}">${t}</span>`;
+
+  const scr = (id, c = '') => {
+    const e = mk('section', 'mn-s mn-' + id + ' ' + c, el);
+    e.hidden = true;
+    e.dataset.id = id;
+    return (S[id] = { id, e, items: [] });
+  };
+
+  const item = (s, label, fn, o = {}) => {
+    const b = mk(
+      'button',
+      'mn-i ' + (o.c || ''),
+      o.p || s.list || s.e,
+      `${o.key ? `<kbd>${o.key}</kbd>` : ''}<span>${label}</span>${o.r || ''}`,
+    );
+    b.type = 'button';
+    b.tabIndex = -1;
+    const it = {
+      b,
+      fn,
+      tip: o.tip || '',
+      key: o.key,
+      code: o.code || (o.key && 'Key' + o.key),
+      ...o,
+    };
+
+    b.onmouseenter = () => {
+      if (cur === s && !pad && !o.noHover) {
+        pick(s.items.indexOf(it), true);
+      }
+    };
+
+    b.onclick = () => {
+      pick(s.items.indexOf(it), true);
+
+      if (o.noHover) {
+        U.click();
+      } else {
+        ok();
+      }
+    };
+
+    s.items.push(it);
+    return it;
+  };
+
+  function pick(i, quiet) {
+    const L = cur?.items.filter((q) => !q.b.hidden && !q.b.disabled);
+
+    if (!L?.length) {
+      return;
+    }
+
+    let it = cur.items[i];
+
+    if (!it || it.b.hidden || it.b.disabled) {
+      it = L[0];
+    }
+
+    const n = cur.items.indexOf(it);
+    const ch = n !== sel || !it.b.classList.contains('on');
+    sel = n;
+
+    for (const q of cur.items) {
+      q.b.classList.toggle('on', q === it);
+    }
+
+    if (armed && armed !== it) {
+      disarm();
+    }
+
+    tip.textContent = it.tip || '';
+    girar();
+
+    if (ch) {
+      it.enter?.();
+
+      if (!quiet) {
+        U.move();
+      }
+    }
+
+    if (cur.id === 'opciones') {
+      it.b.scrollIntoView?.({ block: 'nearest' });
+    }
+  }
+
+  /** las opciones siguen el borde de la esfera y la manecilla salta a la elegida */
+  const arco = () => {
+    const on = cur?.id === 'principal' || cur?.id === 'pausa';
+    reloj.hidden = !on;
+
+    if (!on) {
+      return;
+    }
+
+    const L = cur.items.filter((q) => !q.b.hidden);
+    const rs = innerHeight * 0.46;
+
+    for (const q of L) {
+      q.b.style.marginLeft = '0';
+    }
+
+    const a = L[0].b.getBoundingClientRect();
+    const z = L[L.length - 1].b.getBoundingClientRect();
+    const cy = (a.top + z.bottom) / 2;
+    const x0 = cur.list.getBoundingClientRect().left;
+
+    for (const q of L) {
+      const r = q.b.getBoundingClientRect();
+      const dy = r.top + r.height / 2 - cy;
+      q.b.style.marginLeft =
+        Math.sqrt(Math.max(0, rs * rs - dy * dy)) - rs + innerHeight * 0.062 + 'px';
+      q.ang = Math.atan2(dy, Math.sqrt(Math.max(1, rs * rs - dy * dy))) * 57.2958;
+    }
+
+    const S_ = rs * 2 * 1.1;
+    reloj.style.cssText = `width:${S_}px;height:${S_}px;left:${x0 + innerHeight * 0.045 - rs - S_ / 2}px;top:${cy - S_ / 2}px`;
+    girar();
+  };
+
+  const girar = () => {
+    const it = cur?.items[sel];
+
+    if (it?.ang != null) {
+      reloj.style.setProperty('--ang', it.ang.toFixed(2) + 'deg');
+    }
+  };
+
+  addEventListener('resize', () => cur && arco());
+
+  const step = (d) => {
+    const L = cur.items.filter((q) => !q.b.hidden && !q.b.disabled);
+    const i = L.indexOf(cur.items[sel]);
+    pick(cur.items.indexOf(L[(i + d + L.length) % L.length]));
+  };
+
+  const disarm = () => {
+    if (!armed) {
+      return;
+    }
+
+    armed.b.classList.remove('arm');
+    armed.b.querySelector('span').textContent = armed.label0;
+    armed = null;
+  };
+
+  /** acciones que borran algo piden una segunda pulsación */
+  const confirm = (it, txt, fn) => {
+    if (armed === it) {
+      disarm();
+      fn();
+      return;
+    }
+
+    armed = it;
+    it.label0 = it.b.querySelector('span').textContent;
+    it.b.classList.add('arm');
+    it.b.querySelector('span').textContent = txt;
+  };
+
+  function ok() {
+    const it = cur?.items[sel];
+
+    if (!it || it.b.hidden) {
+      return;
+    }
+
+    U.click();
+    it.fn?.(it);
+  }
+
+  const FOOT = {
+    titulo: [],
+    muerte: [['Enter', 'A', 'Elegir']],
+    prologo: [
+      ['Enter', 'A', 'Seguir'],
+      ['Esc', 'B', 'Saltar'],
+    ],
+    clase: [
+      ['↑ ↓', '✚', 'Campeón'],
+      ['Enter', 'A', 'Empezar'],
+      ['Esc', 'B', 'Volver'],
+    ],
+    opciones: [
+      ['↑ ↓', '✚', 'Moverse'],
+      ['← →', '✚', 'Cambiar'],
+      ['Q E', 'LB RB', 'Pestaña'],
+      ['Esc', 'B', 'Volver'],
+    ],
+    controles: [['Esc', 'B', 'Volver']],
+  };
+
+  const paintFoot = () => {
+    const L = FOOT[cur?.id] || [
+      ['↑ ↓', '✚', 'Moverse'],
+      ['Enter', 'A', 'Elegir'],
+      ...(cur?.id === 'pausa' ? [['Esc', 'B', 'Seguir jugando']] : []),
+    ];
+    foot.innerHTML = L.map(
+      ([k, p, t]) => `<span>${(pad ? p : k).split(' ').map(keycap).join('')}${t}</span>`,
+    ).join('');
+  };
+
+  function show(id, push = true) {
+    disarm();
+
+    if (cur) {
+      cur.e.hidden = true;
+
+      if (push && cur.id !== id) {
+        stack.push(cur.id);
+      }
+    }
+
+    cur = S[id];
+    el.hidden = false;
+    el.dataset.s = id;
+    cur.e.hidden = false;
+    root.classList.add('hay-menu');
+    root.classList.toggle('hg-at-start', id !== 'pausa' && !api.playing);
+    tip.textContent = '';
+    sel = -1;
+    cur.onShow?.();
+    arco();
+    pick(cur.first?.() ?? 0, true);
+    paintFoot();
+    U.cb('onMenu', id);
+    document.activeElement?.blur?.();
+  }
+
+  function hide() {
+    disarm();
+
+    if (cur) {
+      cur.e.hidden = true;
+    }
+
+    cur = null;
+    stack.length = 0;
+    el.hidden = true;
+    root.classList.remove('hay-menu', 'hg-at-start');
+  }
+
+  function back() {
+    if (!cur) {
+      return;
+    }
+
+    if (cur.back) {
+      return cur.back();
+    }
+
+    U.click();
+    const p = stack.pop();
+
+    if (p) {
+      show(p, false);
+    }
+  }
+
+  // ───── título
+  {
+    const s = scr('titulo');
+    s.e.innerHTML = `<h1>${roto('Hallgrim')}</h1><p class="mn-any">Pulsa cualquier tecla</p>`;
+    s.e.onclick = () => enter();
+  }
+
+  const enter = () => {
+    U.cb('onUnlock');
+    U.click();
+    stack.length = 0;
+    S.titulo.e.hidden = true;
+    cur = null;
+    show('principal');
+  };
+
+  // ───── principal
+  {
+    const s = scr('principal');
+    mk('h1', '', s.e, roto('Hallgrim'));
+    s.list = mk('nav', 'mn-l', s.e);
+
+    const read = () => {
+      try {
+        return JSON.parse(localStorage.getItem(LS));
+      } catch {
+        return null;
+      }
+    };
+
+    const cont = item(
+      s,
+      'Continuar',
+      () => {
+        const v = read();
+
+        if (v) {
+          U.setClass(v.cls);
+          go('continuar');
+        }
+      },
+      { key: 'C' },
+    );
+    item(
+      s,
+      'Nueva partida',
+      (it) => {
+        const v = read();
+
+        const f = () => {
+          wantMode = 'mazmorra';
+          show('clase');
+        };
+
+        if (v?.id && v.id !== 'umbral') {
+          confirm(it, '¿Volver a contar desde cero? Se pierde lo andado', f);
+        } else {
+          f();
+        }
+      },
+      {
+        key: 'N',
+        tip: 'Dieciséis cantos hacia abajo. Donde cese el acero, hablarán los ecos.',
+      },
+    );
+    item(
+      s,
+      'Anomalía',
+      () => {
+        wantMode = 'anomalia';
+        show('clase');
+      },
+      {
+        key: 'J',
+        c: 'vio',
+        tip: 'Ve derecho a la Herida, con un campeón de nivel 12 y todas sus habilidades.',
+      },
+    );
+    item(
+      s,
+      'Sala de pruebas',
+      () => {
+        wantMode = 'pruebas';
+        show('clase');
+      },
+      {
+        key: 'P',
+        tip: 'Invoca a cualquier enemigo o jefe y prueba las seis clases sin medida.',
+      },
+    );
+    item(
+      s,
+      'Libro de Horas',
+      () => {
+        hide();
+        U.cb('onLibro');
+      },
+      {
+        key: 'L',
+        tip: 'La historia entera, página a página. Se escribe a medida que la oyes.',
+      },
+    );
+    item(s, 'Guía de combate', () => U.guide(), {
+      key: 'G',
+      tip: 'Elementos, reacciones, enemigos y pasivas de cada clase.',
+    });
+    item(s, 'Controles', () => show('controles'), {
+      key: 'K',
+      tip: 'Teclado, ratón y mando.',
+    });
+    item(s, 'Opciones', () => show('opciones'), {
+      key: 'O',
+      tip: 'Cámara, imagen, sonido y tamaño de la interfaz.',
+    });
+
+    s.onShow = () => {
+      const v = read();
+      const y = !!(v?.cls && v.id && (v.id !== 'umbral' || v.lvl > 1));
+      cont.b.hidden = !y;
+
+      if (y) {
+        const c = U.classes.find((q) => q.id === v.cls);
+        cont.tip = `${c?.title || ''}, ${c?.label?.toLowerCase() || ''} de nivel ${v.lvl} · ${ROOMS[v.id]?.name || ''}`;
+      }
+    };
+
+    s.back = () => {};
+  }
+
+  const go = (m) => {
+    hide();
+    api.playing = true;
+    U.cb('onStart', U.getClass(), m);
+  };
+
+  // ───── elección de campeón
+  {
+    const s = scr('clase');
+    const h = mk('header', '', s.e, '<h2>Seis bajan. Hay siete cuencos</h2><p></p>');
+    s.list = mk('nav', 'mn-l mn-cl', s.e);
+    const d = mk('div', 'mn-det', s.e);
+
+    const paint = (c) => {
+      U.setClass(c.id);
+      d.innerHTML = `<h3>${c.title || c.hero || ''}</h3><p class="cl">${c.label}</p><p class="vo">${VOTO[c.id]}</p>${c.arma ? `<p class="ar">${c.arma}</p>` : ''}${c.stat ? `<dl>${['Cadencia', 'Daño', 'Alcance'].map((n, i) => `<div><dt>${n}</dt><dd>${c.stat[i]}</dd></div>`).join('')}</dl>` : ''}${c.passive ? `<p class="pa"><b>${c.passive.name}.</b> ${c.passive.desc}</p>` : ''}<ul>${c.skills.map((k) => `<li>${U.elSvg(k.id)}<div><b>${k.name}</b><span>${k.desc || ''}</span></div><kbd>${k.key}</kbd></li>`).join('')}</ul><button type="button" tabindex="-1" class="mn-go">Empezar <kbd>Enter</kbd></button>`;
+      d.lastChild.onclick = () => ok();
+      d.getAnimations?.().forEach((a) => a.cancel());
+      d.animate?.(
+        [
+          { opacity: 0, transform: 'translateX(22px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 260, easing: 'ease-out' },
+      );
+    };
+
+    s.build = () => {
+      s.list.textContent = '';
+      s.items.length = 0;
+      U.classes.forEach((c, i) => {
+        item(
+          s,
+          `<b>${c.title || c.hero || c.label}</b><small>${c.label}</small>`,
+          () => (wantMode === 'mazmorra' ? show('prologo') : go(wantMode)),
+          {
+            key: String(i + 1),
+            code: 'Digit' + (i + 1),
+            c: 'cl',
+            noHover: true,
+            r: U.EMBLEM[c.id] || '',
+            enter: () => {
+              paint(c);
+              U.cb('onMenu', 'clase');
+            },
+          },
+        );
+      });
+    };
+
+    s.first = () =>
+      Math.max(
+        0,
+        U.classes.findIndex((c) => c.id === U.getClass()),
+      );
+
+    s.onShow = () => {
+      s.build();
+      h.lastChild.textContent = {
+        mazmorra: 'Para bajar a las horas rotas',
+        anomalia: 'Para enfrentar a Anomalía',
+        pruebas: 'Para la sala de pruebas',
+      }[wantMode];
+    };
+  }
+
+  // ───── prólogo: cuatro láminas, se puede saltar
+  {
+    const s = scr('prologo');
+    const d = mk('div', 'mn-pr-r', s.e, esfera(90, 2));
+    const tx = mk('div', 'mn-pr-t', s.e);
+    let n = 0;
+
+    const pinta = () => {
+      s.e.dataset.n = n + 1;
+      tx.innerHTML = `<h2>${PROLOGO[n][0]}</h2><p>${PROLOGO[n][1]}</p><ol aria-label="Lámina ${n + 1} de 4">${PROLOGO.map((_, i) => `<li class="${i <= n ? 'on' : ''}"></li>`).join('')}</ol>`;
+      tx.animate?.(
+        [
+          { opacity: 0, transform: 'translateY(16px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 620, easing: 'ease-out' },
+      );
+    };
+
+    const sigue = () => {
+      if (++n >= PROLOGO.length) {
+        go('mazmorra');
+      } else {
+        pinta();
+      }
+    };
+
+    item(s, 'Seguir', sigue, { c: 'pr' });
+
+    s.e.onclick = (e) => {
+      if (!e.target.closest('button')) {
+        U.click();
+        sigue();
+      }
+    };
+
+    s.onShow = () => {
+      n = 0;
+      pinta();
+      void d;
+    };
+
+    s.back = () => {
+      U.click();
+      go('mazmorra');
+    };
+  }
+
+  // ───── pausa
+  {
+    const s = scr('pausa');
+    mk('h2', '', s.e, 'Pausa');
+    s.list = mk('nav', 'mn-l', s.e);
+    const info = mk('dl', 'mn-info', s.e);
+    item(s, 'Seguir jugando', () => resume(), { key: 'C' });
+    item(
+      s,
+      'Dones',
+      () => {
+        resume();
+        U.cb('onPanel', 't');
+      },
+      { key: 'T', tip: 'Cambia variantes y elementos de tus habilidades.' },
+    );
+    const map = item(
+      s,
+      'Mapa',
+      () => {
+        resume();
+        U.cb('onPanel', 'm');
+      },
+      { key: 'M' },
+    );
+    item(s, 'Guía de combate', () => U.guide(), { key: 'G' });
+    item(s, 'Controles', () => show('controles'), { key: 'K' });
+    item(s, 'Opciones', () => show('opciones'), { key: 'O' });
+    const re = item(
+      s,
+      'Reintentar',
+      (it) =>
+        confirm(it, '¿Volver a la puerta de la sala?', () => {
+          resume();
+          U.cb('onRestart');
+        }),
+      { key: 'R' },
+    );
+    item(
+      s,
+      'Salir al menú principal',
+      (it) =>
+        confirm(it, '¿Salir? El avance queda en la última sala', () => {
+          hide();
+          api.playing = false;
+          U.cb('onQuit');
+        }),
+      { key: 'S', c: 'sale' },
+    );
+
+    s.onShow = () => {
+      const d = U.info?.() || {};
+      map.b.hidden = !d.run;
+      re.b.querySelector('span').textContent = d.run
+        ? 'Volver a la puerta de la sala'
+        : 'Empezar el combate otra vez';
+      info.innerHTML = (d.rows || [])
+        .map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`)
+        .join('');
+    };
+
+    s.back = () => resume();
+  }
+
+  const resume = () => {
+    hide();
+    U.cb('onResume');
+  };
+
+  // ───── opciones
+  {
+    const s = scr('opciones', 'mn-p');
+    const w = mk('div', 'mn-win', s.e);
+    const hd = mk('header', '', w, '<h2>Opciones</h2>');
+    const tabs = mk('div', 'mn-tabs', hd);
+    s.list = mk('div', 'mn-ol', w);
+    let tab = 'Juego';
+    const T = Object.keys(OPTS);
+    const tb = T.map((t) => {
+      const b = mk('button', '', tabs, t);
+      b.type = 'button';
+      b.tabIndex = -1;
+
+      b.onclick = () => {
+        tab = t;
+        build();
+        pick(0, true);
+        U.click();
+      };
+
+      return b;
+    });
+
+    const build = () => {
+      s.list.textContent = '';
+      s.items.length = 0;
+      tb.forEach((b, i) => b.classList.toggle('on', T[i] === tab));
+
+      for (const [k, n, d, ty, vals] of OPTS[tab]) {
+        const it = item(s, n, null, { tip: d, c: 'op' });
+        const v = mk('div', 'mn-v', it.b);
+
+        const set = (x) => {
+          U.setOpt(k, x);
+          paint();
+        };
+
+        let paint;
+
+        if (ty === 's') {
+          v.innerHTML = '<i><u></u></i><output></output>';
+          const tr = v.firstChild;
+
+          paint = () => {
+            const x = U.state[k];
+            tr.firstChild.style.width = x * 100 + '%';
+            v.lastChild.textContent = pct(x);
+          };
+
+          it.side = (q) =>
+            set(Math.round(Math.min(1, Math.max(0, U.state[k] + q * 0.05)) * 100) / 100);
+
+          const at = (e) => {
+            const r = tr.getBoundingClientRect();
+            set(Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * 20) / 20);
+          };
+
+          tr.onpointerdown = (e) => {
+            at(e);
+            tr.setPointerCapture(e.pointerId);
+            tr.onpointermove = at;
+          };
+
+          tr.onpointerup = () => {
+            tr.onpointermove = null;
+          };
+        } else if (ty === 'b') {
+          v.classList.add('sw');
+
+          paint = () => {
+            v.textContent = U.state[k] ? 'Sí' : 'No';
+            v.classList.toggle('si', !!U.state[k]);
+          };
+
+          it.side = () => set(!U.state[k]);
+          it.fn = () => set(!U.state[k]);
+        } else {
+          v.classList.add('ch');
+          const nm = { auto: 'Automática' };
+
+          paint = () => {
+            v.innerHTML = `<em>‹</em><b>${nm[U.state[k]] || U.state[k][0].toUpperCase() + U.state[k].slice(1)}</b><em>›</em>`;
+          };
+
+          it.side = (q) => set(vals[(vals.indexOf(U.state[k]) + q + vals.length) % vals.length]);
+          it.fn = () => it.side(1);
+        }
+
+        paint();
+      }
+    };
+
+    s.tab = (d) => {
+      tab = T[(T.indexOf(tab) + d + T.length) % T.length];
+      build();
+      pick(0, true);
+      U.move();
+    };
+
+    s.onShow = build;
+  }
+
+  // ───── controles
+  {
+    const s = scr('controles', 'mn-p');
+    const w = mk(
+      'div',
+      'mn-win',
+      s.e,
+      `<header><h2>Controles</h2></header><table><thead><tr><th></th><th>Teclado y ratón</th><th>Mando</th></tr></thead><tbody>${CTL.map(
+        ([a, k, p]) =>
+          `<tr><td>${a}</td><td>${k
+            .split(' · ')
+            .map((q) => (q === 'W A S D' ? 'W A S D'.split(' ').map(keycap).join('') : keycap(q)))
+            .join('')}</td><td>${
+            p === '—'
+              ? '—'
+              : p
+                  .split(' · ')
+                  .map((q) => q.split(' + ').map(keycap).join('<s>+</s>'))
+                  .join('')
+          }</td></tr>`,
+      ).join('')}</tbody></table>`,
+    );
+    void w;
+    s.list = mk('div', 'mn-ol', s.e.firstChild);
+    item(s, 'Volver', () => back(), { c: 'vol' });
+  }
+
+  // ───── muerte
+  {
+    const s = scr('muerte');
+    mk('h1', '', s.e, roto('Tu hora'));
+    const lm = mk('p', 'mn-lema', s.e);
+    const p = mk('p', 'mn-de', s.e);
+    s.list = mk('nav', 'mn-l', s.e);
+    item(
+      s,
+      'Levantarse',
+      () => {
+        hide();
+        U.cb('onRestart');
+      },
+      { key: 'R' },
+    );
+    item(
+      s,
+      'Salir al menú principal',
+      () => {
+        hide();
+        api.playing = false;
+        U.cb('onQuit');
+      },
+      { key: 'S', c: 'sale' },
+    );
+
+    s.onShow = () => {
+      lm.textContent = caida();
+      p.textContent = U.info?.().death || '';
+    };
+
+    s.back = () => {};
+  }
+
+  // ───── entrada
+  const setPad = (v) => {
+    if (pad !== v) {
+      pad = v;
+      root.classList.toggle('con-mando', v);
+
+      if (cur) {
+        paintFoot();
+      }
+    }
+  };
+
+  function nav(a) {
+    if (!cur) {
+      return false;
+    }
+
+    if (cur.id === 'titulo') {
+      enter();
+      return true;
+    }
+
+    if (a === 'up') {
+      step(-1);
+    } else if (a === 'down') {
+      step(1);
+    } else if (a === 'left' || a === 'right') {
+      const it = cur.items[sel];
+
+      if (it?.side) {
+        it.side(a === 'left' ? -1 : 1);
+        U.move();
+      }
+    } else if (a === 'ok') {
+      ok();
+    } else if (a === 'back') {
+      back();
+    } else if (a === 'prev' || a === 'next') {
+      cur.tab?.(a === 'prev' ? -1 : 1);
+    }
+
+    return true;
+  }
+
+  function key(e) {
+    if (!cur) {
+      return false;
+    }
+
+    setPad(false);
+
+    if (e.repeat && !/^Arrow|^Key[WS]$/.test(e.code)) {
+      return true;
+    }
+
+    if (cur.id === 'titulo') {
+      enter();
+      return true;
+    }
+
+    const c = e.code;
+
+    if (c === 'Tab') {
+      return true;
+    }
+
+    const hot = cur.items.findIndex((i) => i.code === c && !i.b.hidden);
+
+    if (hot >= 0 && !(cur.id === 'opciones')) {
+      pick(hot, true);
+
+      if (cur.id !== 'clase') {
+        ok();
+      }
+
+      return true;
+    }
+
+    const M = {
+      ArrowUp: 'up',
+      KeyW: 'up',
+      ArrowDown: 'down',
+      KeyS: 'down',
+      ArrowLeft: 'left',
+      KeyA: 'left',
+      ArrowRight: 'right',
+      KeyD: 'right',
+      Enter: 'ok',
+      NumpadEnter: 'ok',
+      Space: 'ok',
+      Escape: 'back',
+      Backspace: 'back',
+      KeyQ: 'prev',
+      KeyE: 'next',
+    }[c];
+
+    if (M) {
+      nav(M);
+    }
+
+    return true;
+  }
+
+  const api = {
+    show,
+    hide,
+    key,
+    nav,
+    back,
+    setPad,
+    resume,
+    get id() {
+      return cur?.id || null;
+    },
+    get open() {
+      return !!cur;
+    },
+    get pad() {
+      return pad;
+    },
+    playing: false,
+    el,
+    rebuild: () => {
+      if (cur?.id === 'clase') {
+        cur.onShow();
+      }
+    },
+  };
+  return api;
+}

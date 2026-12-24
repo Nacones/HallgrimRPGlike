@@ -1,0 +1,85 @@
+// Aliento, pulso y costras elementales.
+import { clamp, vec3 } from '../core/math.js';
+import { options } from '../core/config.js';
+import { game, player } from '../core/state.js';
+import { tmp } from '../core/scratch.js';
+import { fx } from '../core/engine.js';
+import { PULSO, coste } from './resources.js';
+import { SKILLS } from './skills.js';
+import { bodyCenter, elementColor, sfx, shake, toScreen } from '../core/feedback.js';
+import { ui } from '../ui/interface.js';
+
+export const hasRelic = (id) => !!(game.run?.active && game.run.rel?.[id]);
+
+export const addPulse = (n) => {
+  player.pulso = clamp(player.pulso + n, 0, player.pulsoMax);
+};
+
+export const spendStamina = (n) => {
+  if (options.noCooldown) {
+    return;
+  }
+
+  player.sta -= n;
+  player.staT = 0.7;
+
+  if (player.sta <= 0) {
+    player.sta = 0;
+    player.jadeo = 1.3;
+    sfx('hurt', player.pos, { vol: 0.25, pitch: 0.7 });
+  }
+};
+
+export const pulseCost = (sl, el) => {
+  let c = coste(SKILLS[game.heroId][sl]);
+
+  if (player.ultEl === el) {
+    c *= PULSO.repetir;
+  }
+
+  const a = player.serie;
+
+  if (hasRelic('trenza') && a.length >= 2 && a[0] !== a[1] && el !== a[0] && el !== a[1]) {
+    c = 0;
+  }
+
+  if (hasRelic('gota') && player.hp < player.maxHp / 3) {
+    c *= 0.5;
+  }
+
+  return Math.round(c);
+};
+
+/** la costra solo cede de verdad ante el elemento contrario o una reacción */
+export function damageShell(e, n) {
+  if (!(e.costra > 0) || e.dead) {
+    return;
+  }
+
+  e.costra -= n;
+
+  if (e.costra > 0) {
+    return;
+  }
+
+  e.costra = 0;
+  e.exposed = Math.max(e.exposed || 0, 3.2);
+
+  if ((e.tier || 1) < 5) {
+    e.stun?.(1.5);
+  }
+
+  fx.burst('ice', bodyCenter(e, vec3()), null, 1.8);
+  fx.ring(tmp.copy(e.pos).setY(0.05), {
+    color: elementColor(e.element),
+    r0: 0.4,
+    r1: 2.8,
+    dur: 0.4,
+    y: 0.05,
+  });
+  sfx('guard_break', e.pos, { vol: 0.8 });
+  shake(0.3);
+  addPulse(8);
+  const s = toScreen(tmp.set(e.pos.x, (e.height || 1.8) + 0.6, e.pos.z));
+  ui.damage(s.x, s.y, 'COSTRA ROTA', 'parry');
+}

@@ -1,0 +1,356 @@
+// Órdenes básicas del jugador y su memoria de pulsaciones.
+import { vec3 } from '../core/math.js';
+import { CFG, options } from '../core/config.js';
+import { forward, game, player } from '../core/state.js';
+import { tmp } from '../core/scratch.js';
+import { fx } from '../core/engine.js';
+import { abilityKit } from './ability-kit.js';
+import { denyCommand, shootArrow, startAction, trailColor } from './actions.js';
+import { damageArea, heal } from './areas.js';
+import { reactionOf } from './elements.js';
+import { meleeStrike } from './melee.js';
+import { addRune, reduceCooldowns } from './passives.js';
+import { fireProjectile } from './projectiles.js';
+import { addPulse, hasRelic, spendStamina } from './pulse.js';
+import { triggerReaction } from './reactions.js';
+import { CARCAJ, CUERPO, PULSO } from './resources.js';
+import { setMark } from './statuses.js';
+import { aimAssist, faceAim, nearestToAim } from './targeting.js';
+import { sfx, shake } from '../core/feedback.js';
+import { moveDir } from '../player/movement.js';
+import { ui } from '../ui/interface.js';
+
+export const commands = {
+  light() {
+    if (game.basic.bow && player.act?.name !== 'bash3') {
+      const nr = nearestToAim(2.4, 1.3);
+
+      if (
+        (player.bash > 0 && player.bashT > 0) ||
+        (nr && (player.bashCd <= 0 || player.carcaj < 1) && player.bash === 0)
+      ) {
+        return commands.bash(nr);
+      }
+
+      if (player.carcaj < 1 && !options.noCooldown) {
+        if (!(player._av > game.realTime)) {
+          player._av = game.realTime + 2.5;
+          ui.toast('Carcaj vacío: patea de cerca para recuperar flechas');
+        }
+
+        return denyCommand('dash');
+      }
+    }
+
+    faceAim();
+    aimAssist(game.basic.bow ? 15 : 3.8, game.basic.bow ? 0.16 : 0.6);
+    const i = player.chainT > 0 ? player.chain : 0;
+    const k = game.basic.l[i];
+    player.chain = (i + 1) % 3;
+    player.chainT = 1.1;
+    startAction('light' + (i + 1), {
+      speed: k.spd,
+      trail: game.basic.bow ? 0 : trailColor(),
+      lunge: k.lunge,
+      hit(j) {
+        sfx(game.basic.snd[0], player.pos, { pitch: 1 - i * 0.05 + j * 0.04 });
+
+        if (game.basic.bow) {
+          player.carcaj = Math.max(0, player.carcaj - (k.n ? 2 : 1));
+          player.carT = 1.1;
+
+          for (let q = 0; q < (k.n || 1); q++) {
+            shootArrow(player.ry + (q - ((k.n || 1) - 1) / 2) * 0.13, {
+              dmg: k.dmg,
+            });
+          }
+        } else if (
+          meleeStrike({
+            ...k,
+            knock: k.big ? 6 : 2.5,
+            stagger: k.big ? 0.5 : 0.3,
+          })
+        ) {
+          reduceCooldowns(0.17 / k.spd);
+
+          if (!j) {
+            addPulse(PULSO.golpe / k.spd);
+            addRune();
+          }
+        }
+      },
+    });
+  },
+  bash(e) {
+    faceAim();
+
+    if (e) {
+      player.ry = Math.atan2(e.pos.x - player.pos.x, e.pos.z - player.pos.z);
+    }
+
+    const i = player.bash;
+    const last = i === 2;
+    const k = game.basic.bash[i];
+
+    if (!i) {
+      player.bashOk = 0;
+    }
+
+    player.bash = last ? 0 : i + 1;
+    player.bashT = 1.1;
+
+    if (last) {
+      player.bashCd = 3;
+    }
+
+    startAction('bash' + (i + 1), {
+      speed: k.spd,
+      trail: 0,
+      lunge: k.lunge,
+      hit() {
+        const n = meleeStrike({
+          ...k,
+          heavy: last,
+          big: true,
+          knock: [6, 4, 9][i],
+          stagger: [0.6, 0.55, 0.85][i],
+        });
+        sfx(n ? 'kick_hit' : 'kick', player.pos, { pitch: [1, 1.12, 0.82][i] });
+
+        if (fx.kick) {
+          fx.kick(player.pos, player.ry, i, n > 0);
+        }
+
+        if (last) {
+          fx.burst('dust', player.pos.clone().addScaledVector(forward(vec3()), 1), null, 1.1);
+          shake(n ? 0.28 : 0.12);
+        }
+
+        if (n) {
+          player.bashOk++;
+          player.carcaj = Math.min(CARCAJ, player.carcaj + 2);
+          addPulse(PULSO.golpe);
+        }
+
+        if (last && player.bashOk === 3) {
+          heal(38);
+          abilityKit.stealth(3);
+          fx.burst('ash', player.pos.clone().setY(1), null, 1.4);
+          ui.toast('¡Triple patada! Vida e invisibilidad');
+        }
+      },
+    });
+  },
+  heavyStart() {
+    if (game.basic.bow && player.carcaj < 3 && !options.noCooldown) {
+      ui.toast('Te faltan flechas: el disparo fuerte gasta tres');
+      return denyCommand('dash');
+    }
+
+    if (player.sta < game.basic.h.sta * 0.6) {
+      ui.toast('Sin aliento');
+      return denyCommand('dash');
+    }
+
+    if (player.counter > 0) {
+      player.counter = 0;
+      return commands.heavy(1, true);
+    }
+
+    faceAim();
+    sfx(game.basic.bow ? 'bow_draw' : 'charge');
+    game.heldFor = 0;
+    startAction('heavy_charge', { loop: true, charge: true });
+  },
+  heavy(c, counter) {
+    faceAim();
+    aimAssist(game.basic.bow ? 18 : 4.4, game.basic.bow ? 0.12 : 0.5);
+    const k = game.basic.h;
+    const m = (1 + c * 1.1) * (counter ? 1.6 : 1);
+    player.fuertes = (player.fuertes || 0) + 1;
+    spendStamina(k.sta * 1.25);
+    startAction('heavy', {
+      trail: game.basic.bow ? 0 : counter ? 0xffd27a : trailColor(),
+      speed: (counter ? 1.3 : 1) * k.spd,
+      lunge: k.lunge && k.lunge + c * 0.9,
+      hit() {
+        sfx(game.basic.snd[1], player.pos, { pitch: 0.85 });
+
+        if (game.basic.bow) {
+          player.carcaj = Math.max(0, player.carcaj - 3);
+          player.carT = 1.4;
+        }
+
+        if (game.basic.bow) {
+          fireProjectile({
+            kind: 'arrowHeavy',
+            pos: abilityKit.at(0.9, 1.35),
+            dir: forward(vec3()),
+            speed: 36,
+            dmg: k.dmg * m,
+            r: 0.35,
+            range: 24,
+            pierce: (4 + c * 6) | 0,
+            heavy: true,
+            knock: 7,
+            stagger: 0.7,
+            crit: counter,
+            launch: c > 0.8 ? 3 : 0,
+            onHit() {
+              if (!this._c) {
+                this._c = 1;
+                reduceCooldowns(0.6);
+                addPulse(PULSO.fuerte);
+              }
+            },
+          });
+        } else if (
+          meleeStrike({
+            ...k,
+            dmg: k.dmg * m,
+            heavy: true,
+            crit: counter,
+            knock: 8,
+            stagger: 0.8,
+            launch: c > 0.6 || counter ? k.launch : 0,
+          })
+        ) {
+          reduceCooldowns(0.6);
+          addPulse(PULSO.fuerte * (0.7 + c * 0.5));
+          addRune(c > 0.8 ? 2 : 1);
+
+          if (hasRelic('raiz') && player.ultEl) {
+            const q = nearestToAim(k.range + 1, 1.4, forward(tmp));
+
+            if (q && !q.dead) {
+              const re = reactionOf(q.mark, player.ultEl);
+
+              if (re) {
+                setMark(q, null);
+                triggerReaction(re, q, k.dmg, forward(vec3()));
+              } else {
+                setMark(q, player.ultEl);
+              }
+            }
+          }
+        }
+
+        if (k.blast) {
+          const q = abilityKit.at(2.4, 0.05);
+          fx.nova(q, { element: 'hielo', r: 2.4 + c, dur: 0.35 });
+          fx.burst('stone', q, null, 0.7);
+
+          if (c > 0.5) {
+            damageArea({
+              pos: q,
+              r: 2.4 + c,
+              dmg: k.dmg * 0.5 * m,
+              basic: true,
+              knock: 4,
+            });
+          }
+        }
+
+        if (k.wave) {
+          fireProjectile({
+            kind: 'waveHeavy',
+            pos: abilityKit.at(1.3, 1),
+            dir: forward(vec3()),
+            speed: 17,
+            dmg: k.wave * m,
+            r: 0.5,
+            w: 1.1 + c * 0.5,
+            range: 8 + c * 7,
+            pierce: 12,
+            heavy: true,
+            basic: true,
+            knock: 7,
+            stagger: 0.6,
+          });
+          sfx('wave', player.pos, { pitch: 0.75 });
+        }
+
+        shake(0.2 + c * 0.15);
+        game.hero.setSwordGlow(0);
+      },
+    });
+    game.hero.setSwordGlow(1);
+  },
+  dash() {
+    const k = CFG.dash;
+    const co = CUERPO[game.heroId].dash * (hasRelic('ligera') ? 0.7 : 1);
+
+    if (game.dashCooldown > 0) {
+      return denyCommand('dash');
+    }
+
+    if (player.sta < co && !options.noCooldown) {
+      if (!(player._av > game.realTime)) {
+        player._av = game.realTime + 2;
+        ui.toast('Sin aliento: espera a que vuelva la barra gris');
+      }
+
+      sfx('ui_click');
+      return denyCommand('dash');
+    }
+
+    game.dashCooldown = options.noCooldown ? 0 : k.cd;
+    spendStamina(co);
+    player.esquivas = (player.esquivas || 0) + 1;
+    const m = moveDir(vec3());
+
+    if (m.lengthSq() < 0.01) {
+      forward(m);
+    }
+
+    player.ry = Math.atan2(m.x, m.z);
+    player.iframes = k.time + 0.1;
+    sfx('dash');
+    fx.burst('dust', tmp.copy(player.pos).setY(0.1), m, 1);
+    startAction('dash', { dashDir: m, ghosts: 0, end: k.time, fade: 0.03 });
+  },
+};
+
+export const canAct = () =>
+  player.alive &&
+  game.started &&
+  (!player.act || player.act.charge || (!player.act.lock && player.act.t >= player.act.et));
+
+const canCancel = () =>
+  player.alive &&
+  game.started &&
+  player.act &&
+  !player.act.lock &&
+  player.act.name !== 'dash' &&
+  !player.act.rush &&
+  (player.act.fired || player.act.t < player.act.ht * 0.7 || player.act.charge);
+
+export function requestCommand(c) {
+  if (game.started && player.alive) {
+    game.buffered = { c, t: 0.28 };
+  }
+}
+
+export function flushCommandBuffer(rdt) {
+  if (!game.buffered) {
+    return;
+  }
+
+  game.buffered.t -= rdt;
+  const c = game.buffered.c;
+
+  if (canAct() || (c === 'dash' && canCancel())) {
+    game.buffered = null;
+    player.blocking = false;
+    player.parryT = 0;
+    game.hero.setShieldGlow?.(0);
+
+    if (c !== 'heavyStart') {
+      game.hero.setSwordGlow(0);
+    }
+
+    commands[c]();
+  } else if (game.buffered.t <= 0) {
+    game.buffered = null;
+  }
+}

@@ -1,0 +1,2598 @@
+// Partida de mazmorra: mapa, encuentros, niveles, oro, talentos, tienda, puntos de control y mecánicas de los jefes con la sala.
+import { LEMA } from '../ui/broken-clock.js';
+import { RANGO, gastado, valida, pide } from '../combat/talent-tree.js';
+import { ROOMS } from '../world/dungeon-rooms.js';
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Bag, block, xf, horn, setSeed } from '../world/room-geometry.js';
+import { EL, ELS } from '../combat/elements.js';
+import { createPruebas } from './trials.js';
+import { HISTORIA, CANTO, PARTES } from '../story/verses.js';
+import { createEcos } from './echoes.js';
+import { CUERPO, PAREJA, REL } from '../combat/resources.js';
+import { createFuego } from './campfire.js';
+import { createLeccion, aprendido } from './tutorial.js';
+import { RECUERDO } from '../enemies/nameless.js';
+import { SN } from '../story/dialogues.js';
+import { MARGEN, PASO_JEFE, ADIOS } from '../story/lore.js';
+
+/** quién acude en ayuda de cada jefe */
+const REF = {
+  coloso: ['melee', 'melee', 'melee', 'huskarl'],
+  reina: ['melee', 'archer', 'melee', 'archer'],
+  heraldo: ['melee', 'melee', 'archer', 'huskarl'],
+  legendario: ['melee', 'melee', 'archer'],
+  anomalia: ['melee', 'melee', 'archer'],
+};
+const FRASCOS = ['cripta', 'reloj', 'lecho', 'capilla', 'vacio'];
+const HEROES = ['guerrero', 'cazador', 'sacerdote', 'brujo', 'picaro', 'mago'];
+const NUEVO = () => ({
+  rel: {},
+  bebi: [],
+  vinc: [],
+  piedras: {},
+  huella: null,
+  penas: {},
+  frascos: {},
+  devueltas: false,
+  nueve: false,
+  sn: Math.random() < 0.5 ? 'guerrero' : 'picaro',
+});
+const TAU = Math.PI * 2;
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// ---------------- MAPA. next: {puerta: sala}. n = muro del fondo, w = muro izquierdo
+export { ROOMS };
+export const BOSS_ORDER = ['coloso', 'reina', 'heraldo', 'legendario'];
+
+const BINFO = {
+  coloso: {
+    el: 'tierra',
+    t: 'Vörnir, el Coloso de Basalto',
+    h: 'Su armadura lo hace inmune. Provoca su embate junto a un pilar agrietado para que se estrelle.',
+  },
+  reina: {
+    el: 'hielo',
+    t: 'Ysolde, Reina del Invierno',
+    h: 'Toma la Brasa Eterna y enciende los tres braseros. Lejos del fuego, el frío te mata.',
+  },
+  heraldo: {
+    el: 'sombra',
+    t: 'Ósk, el Astrónomo Ciego',
+    h: 'Pisa los sellos en el orden que marcan las estrellas sobre su cabeza.',
+  },
+  legendario: {
+    el: 'sombra',
+    t: 'El Sin Nombre',
+    h: 'Su costra cambia de elemento: rómpela con dos distintos. Cuando se le abra el pecho, huye del centro.',
+  },
+};
+const XP = [0, 14, 24, 60, 110, 420];
+const GOLD = [0, 7, 12, 30, 55, 160];
+const needXP = (l) => 55 + l * 42;
+
+export const UPG = {
+  filo: {
+    name: 'Piedra de afilar',
+    desc: '+8 % de daño',
+    max: 5,
+    cost: (n) => 90 + n * 55,
+  },
+  malla: {
+    name: 'Malla de eslabón doble',
+    desc: '−6 % de daño recibido y +15 de vida',
+    max: 5,
+    cost: (n) => 80 + n * 50,
+  },
+  frasco: {
+    name: 'Un frasco más',
+    desc: 'Llevas una poción más',
+    max: 2,
+    cost: (n) => 110 + n * 90,
+  },
+};
+
+export function createRun(X) {
+  const {
+    P,
+    G,
+    ctx,
+    CFG,
+    stage,
+    room,
+    fx,
+    ui,
+    panels,
+    audio,
+    sfx,
+    enemies,
+    spawnAt,
+    clearAll,
+    shake,
+    TAL,
+    SKILLS,
+    scene,
+    camP,
+    V,
+    toScreen,
+    getHero,
+    getCls,
+  } = X;
+  const sig = (c) => ELS.find((e) => SKILLS[c][e].sig);
+  const t1 = V();
+  const R = {
+    active: false,
+    safe: false,
+    id: null,
+    lvl: 1,
+    xp: 0,
+    gold: 0,
+    pts: 0,
+    owned: {},
+    vup: {},
+    upg: {},
+    pot: 2,
+    potMax: 2,
+    kills: 0,
+    time: 0,
+    deaths: 0,
+    bossI: 0,
+    visited: [],
+    oido: {},
+    cleared: false,
+    ...NUEVO(),
+  };
+  let ent = null;
+  let cola = [];
+  let gota = 0;
+  let addT = 3;
+  let refu = false;
+  let wave = -1;
+  let pend = 0;
+  let fade = null;
+  let hazT = 4;
+  let nearShop = false;
+  let wait = 0;
+  let foe = null;
+  let shopPos = null;
+  let snapHint = 0;
+  // ---------------- objetos de mecánicas: se crean una vez al cargar
+  const mg = new THREE.Group();
+  mg.name = 'mecanicas';
+  mg.visible = false;
+  scene.add(mg);
+
+  const add = (g, o) => {
+    g.add(o);
+    return o;
+  };
+
+  const glowM = (c, k = 1) =>
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color(c).multiplyScalar(k),
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: 2,
+    });
+  const dyn = (g) =>
+    g.traverse((o) => {
+      if (o.isMesh) {
+        o.layers.disable(5);
+        o.castShadow = o.receiveShadow = true;
+        o.userData.keep = true;
+      }
+    });
+  // pilares agrietados
+  setSeed(77);
+  const PIL = [
+    [-8, -7],
+    [8, -7],
+    [-8, 8],
+    [8, 8],
+  ].map(([x, z]) => {
+    const b = Bag();
+    const g = new THREE.Group();
+    b.add('wall', block(2.2, 0.5, 2.2, { b: 0.1, amp: 0.05 }), xf(x, 0.2, z), {
+      tint: 1,
+    });
+    let y = 0.45;
+
+    for (let i = 0; i < 4; i++) {
+      b.add(
+        'wall',
+        block(1.5 - i * 0.06, 1.12, 1.5 - i * 0.06, { b: 0.16, amp: 0.09 }),
+        xf(x + (i % 2 ? 0.06 : -0.05), y + 0.56, z, i * 0.13, 0, i % 2 ? 0.04 : -0.03),
+        { tint: 1.1 },
+      );
+      y += 1.1;
+    }
+
+    for (let k = 0; k < 7; k++) {
+      const a = k * 0.9;
+      b.add(
+        'glow',
+        new THREE.BoxGeometry(0.05, 0.5 + (k % 3) * 0.2, 0.05),
+        xf(
+          x + Math.cos(a) * 0.77,
+          0.9 + k * 0.5,
+          z + Math.sin(a) * 0.77,
+          -a,
+          0,
+          k % 2 ? 0.5 : -0.45,
+        ),
+        { tint: [0.55, 0.2, 0.03], grime: false },
+      );
+    }
+
+    b.build(g, room.mats);
+    dyn(g);
+    mg.add(g);
+    return { g, x, z, r: 1.05, up: false, t: 0, c: { x, z, r: 1.05 } };
+  });
+
+  // braseros apagados y brasa
+  const flameGeo = (x, z) => {
+    const L = [];
+
+    for (const [ox, oz, w, h, ph] of [
+      [0, 0, 1.5, 2.1, 0],
+      [0.2, 0.1, 0.9, 1.4, 3.1],
+      [-0.2, -0.08, 0.85, 1.2, 5.7],
+    ]) {
+      const g = new THREE.PlaneGeometry(1, 1);
+      g.translate(0, 0.5, 0);
+      const c = [];
+      const s = [];
+
+      for (let k = 0; k < 4; k++) {
+        c.push(x + ox, 1.15, z + oz);
+        s.push(w, h, ph + x);
+      }
+
+      g.setAttribute('aC', new THREE.Float32BufferAttribute(c, 3));
+      g.setAttribute('aS', new THREE.Float32BufferAttribute(s, 3));
+      L.push(g);
+    }
+
+    return mergeGeometries(L);
+  };
+
+  const BRA = [
+    [-10.5, 2],
+    [10.5, 2],
+    [0, -11],
+  ].map(([x, z], i) => {
+    const b = Bag();
+    const g = new THREE.Group();
+    const pts = [
+      [0.16, 0.7],
+      [0.4, 0.8],
+      [0.75, 1.0],
+      [0.9, 1.28],
+      [0.98, 1.34],
+      [0.9, 1.36],
+      [0.72, 1.2],
+      [0, 1.1],
+    ].map((p) => new THREE.Vector2(...p));
+    b.add('iron', new THREE.LatheGeometry(pts, 11), xf(x, 0, z), {
+      tint: 1.2,
+      grime: false,
+    });
+    b.add('wall', block(1.9, 0.4, 1.9, { b: 0.1, amp: 0.04 }), xf(x, 0.12, z, 0.4), {});
+
+    for (let k = 0; k < 4; k++) {
+      const a = k * 1.571 + 0.4;
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      b.add(
+        'iron',
+        horn(
+          [
+            [c * 0.7, 0.2, s * 0.7],
+            [c * 0.35, 0.6, s * 0.35],
+            [c * 0.5, 1, s * 0.5],
+            [c * 0.95, 1.75, s * 0.95],
+          ],
+          0.09,
+          0.03,
+          5,
+          8,
+        ),
+        xf(x, 0, z),
+        { grime: false },
+      );
+    }
+
+    b.build(g, room.mats);
+    dyn(g);
+    mg.add(g);
+    const f = add(mg, new THREE.Mesh(flameGeo(x, z), room.flameMat));
+    f.frustumCulled = false;
+    f.renderOrder = 6;
+    f.visible = false;
+    const ring = add(
+      mg,
+      new THREE.Mesh(
+        new THREE.RingGeometry(1.45, 1.62, 40).rotateX(-Math.PI / 2),
+        glowM(0xff7a2a, 0.8),
+      ),
+    );
+    ring.position.set(x, 0.05, z);
+    return { g, f, ring, x, z, lit: false, c: { x, z, r: 0.95 } };
+  });
+  const ember = add(mg, new THREE.Group());
+  const eb = add(
+    ember,
+    new THREE.Mesh(new THREE.IcosahedronGeometry(0.24, 1), glowM(0xff8a2a, 2.4)),
+  );
+  const eh = add(
+    ember,
+    new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.66, 32).rotateX(-Math.PI / 2),
+      glowM(0xffa040, 1),
+    ),
+  );
+  eh.position.y = -0.95;
+  // sellos del astrónomo
+  const sym = ['luna', 'estrella', 'ojo', 'cuerno'];
+  const SC = [0xb48cff, 0xffd866, 0x66e0ff, 0xff7a6a];
+  const symTex = sym.map((n, i) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.translate(64, 64);
+    g.fillStyle = g.strokeStyle = '#fff';
+    g.lineWidth = 7;
+    g.beginPath();
+
+    if (i === 0) {
+      g.arc(0, 0, 40, 0.75, 5.5);
+      g.arc(17, 0, 29, 5.25, 1.0, true);
+      g.fill();
+    } else if (i === 1) {
+      for (let k = 0; k < 10; k++) {
+        const a = (k * Math.PI) / 5 - Math.PI / 2;
+        const r = k % 2 ? 17 : 45;
+        g[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
+      }
+
+      g.fill();
+    } else if (i === 2) {
+      g.ellipse(0, 0, 45, 25, 0, 0, TAU);
+      g.stroke();
+      g.beginPath();
+      g.arc(0, 0, 14, 0, TAU);
+      g.fill();
+    } else {
+      g.moveTo(-34, 38);
+      g.quadraticCurveTo(-40, -30, 26, -42);
+      g.quadraticCurveTo(-8, -10, 14, 38);
+      g.closePath();
+      g.fill();
+    }
+
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  });
+  const symMat = (i) =>
+    new THREE.MeshBasicMaterial({
+      map: symTex[i],
+      color: new THREE.Color(SC[i]).multiplyScalar(1.4),
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: 2,
+    });
+  const PLA = [
+    [-9, -6.5],
+    [9, -6.5],
+    [-9, 8],
+    [9, 8],
+  ].map(([x, z], i) => {
+    const g = add(mg, new THREE.Group());
+    g.position.set(x, 0.05, z);
+    const a = add(
+      g,
+      new THREE.Mesh(
+        new THREE.RingGeometry(1.5, 1.68, 48).rotateX(-Math.PI / 2),
+        glowM(SC[i], 0.7),
+      ),
+    );
+    const f = add(
+      g,
+      new THREE.Mesh(new THREE.CircleGeometry(1.5, 40).rotateX(-Math.PI / 2), glowM(SC[i], 0.1)),
+    );
+    const s = add(
+      g,
+      new THREE.Mesh(
+        new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2).rotateY(Math.PI / 4),
+        symMat(i),
+      ),
+    );
+    s.position.y = 0.02;
+    return { g, a, f, s, x, z, i, k: 0, on: false };
+  });
+  const SKY = Array.from({ length: 4 }, () => {
+    const m = add(mg, new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), symMat(0)));
+    m.visible = false;
+    m.renderOrder = 8;
+    return m;
+  });
+
+  const show = (a, b, c) => {
+    mg.visible = a || b || c;
+
+    for (const p of PIL) {
+      p.g.visible = a && p.up;
+    }
+
+    for (const p of BRA) {
+      p.g.visible = p.ring.visible = b;
+      p.f.visible = b && p.lit;
+    }
+
+    ember.visible = b;
+
+    for (const p of PLA) {
+      p.g.visible = c;
+    }
+
+    if (!c) {
+      for (const s of SKY) {
+        s.visible = false;
+      }
+    }
+  };
+
+  const colAdd = (c) => {
+    if (!room.colliders.includes(c)) {
+      room.colliders.push(c);
+    }
+  };
+
+  const colDel = (c) => {
+    const i = room.colliders.indexOf(c);
+
+    if (i >= 0) {
+      room.colliders.splice(i, 1);
+    }
+  };
+
+  // ---------------- pruebas de sala y ecos
+  const FU = createFuego(X, R);
+  const LEC = createLeccion(X, R);
+  const PR = createPruebas(X, { glowM, dyn, colAdd, colDel });
+  const narr = X.narr;
+  let prueba = null;
+  let ecoOn = false;
+  let promptOn = false;
+  let epi = 0;
+
+  const cuenta = (k, o = {}) => {
+    const id = R.id;
+    const h = HISTORIA[id]?.[k];
+
+    if (!h || R.trialOn || !narr) {
+      return 0;
+    }
+
+    if (R.oido[id + k] && !o.otra) {
+      return 0;
+    }
+
+    R.oido[id + k] = true;
+
+    if (k !== 'v1' && !/^f/.test(k)) {
+      leido(id);
+    }
+
+    if (id === 'vacio') {
+      X.after(1, () => audio.nana?.(false, 0.35));
+    }
+
+    return narr.say(id, k, o);
+  };
+
+  const ecos = createEcos(scene);
+  ecos.P = P.pos;
+
+  narr.onTurno = (q, c) => {
+    if (c && ecoOn && c.k === 'e') {
+      if (q) {
+        ecos.turno(q);
+      } else {
+        ecos.reposo();
+      }
+    }
+  };
+
+  const cantoDe = (id) => (CANTO[id] ? `Canto ${CANTO[id][0]}. ${CANTO[id][1]}` : '');
+
+  /** los ecos aparecen y dicen su canto en cuanto la sala queda en paz; después se pueden volver a oír */
+  const ecoListo = (t = 1.1) => {
+    const id = R.id;
+
+    if (R.trialOn || !HISTORIA[id]?.e) {
+      return;
+    }
+
+    const nuevo = !R.oido[id + 'e'];
+    ecoOn = ecos.pon(id, nuevo);
+    fx.ring(ecos.pos.clone().setY(0.06), {
+      color: 0xb79bff,
+      r0: 0.3,
+      r1: 2.6,
+      dur: 0.9,
+    });
+
+    if (nuevo) {
+      X.after(t, () => {
+        if (R.active && R.id === id && !R.oido[id + 'e']) {
+          cuenta('e', { cola: true });
+          gain(20, 15);
+          save();
+        }
+      });
+    }
+  };
+
+  const finCanto = () => {
+    if (!epi || epi === 2) {
+      return;
+    }
+
+    epi = 2;
+    ecos.fuera();
+    audio.nana?.(true, 0.7);
+    X.after(1.6, () => {
+      ecoOn = false;
+      panels.victory(R);
+
+      try {
+        localStorage.removeItem(KEY);
+      } catch {}
+    });
+  };
+
+  narr.onFin = (c) => {
+    if (epi === 1 && c?.id === 'final') {
+      finCanto();
+    }
+  };
+
+  const adios = (id) => {
+    const a = ADIOS[id];
+
+    if (a) {
+      panels.banner(a[0], a[2]?.[getCls()] || a[1], 'adios');
+    }
+  };
+
+  const leido = (id) => {
+    try {
+      const q = JSON.parse(localStorage.getItem('hallgrim_libro') || '{}');
+
+      if (!q[id]) {
+        q[id] = 1;
+        localStorage.setItem('hallgrim_libro', JSON.stringify(q));
+      }
+    } catch {}
+  };
+
+  const st = {
+    get cleared() {
+      return R.cleared;
+    },
+    get wave() {
+      return wave;
+    },
+    dur: 0,
+    voz: (k) => {
+      const h = HISTORIA[R.id]?.[k];
+      st.dur = h?.d || 0;
+
+      if (!R.trialOn) {
+        R.oido[R.id + k] = true;
+        leido(R.id);
+        narr?.say(R.id, k);
+      }
+    },
+    fin: () => {
+      if (!fade) {
+        go(() => enter('herida'));
+      }
+    },
+  };
+
+  const cerca = () => {
+    if (!P.alive || fade) {
+      return null;
+    }
+
+    const v = !R.cleared && prueba?.cerca?.();
+
+    if (v) {
+      return {
+        p: prueba.punto(v),
+        l: prueba.etiqueta,
+        f: () => prueba.usa(v, st),
+      };
+    }
+
+    {
+      const q = !nearShop && FU.cerca();
+
+      if (q) {
+        return q;
+      }
+    }
+
+    if (epi === 1 && ecoOn) {
+      return {
+        p: t1.copy(ecos.pos).setY(3.3),
+        l: 'Dejarlos ir',
+        f: () => {
+          narr.stop();
+          finCanto();
+        },
+      };
+    }
+
+    if (
+      ecoOn &&
+      !narr.on &&
+      R.oido[R.id + 'e'] &&
+      Math.hypot(P.pos.x - ecos.pos.x, P.pos.z - ecos.pos.z) < 2.9
+    ) {
+      return {
+        p: t1.copy(ecos.pos).setY(3.1),
+        l: 'Volver a oír el canto',
+        f: () => {
+          cuenta('e', { otra: true });
+          sfx('rune', P.pos, { pitch: 0.7 });
+        },
+      };
+    }
+
+    if (nearShop) {
+      return null;
+    }
+
+    return null;
+  };
+
+  const despeja = () => {
+    const d = ROOMS[R.id];
+    R.cleared = true;
+
+    for (const s of d.exits) {
+      stage.openGate(s);
+    }
+
+    sfx('parry', P.pos, { vol: 0.6, pitch: 0.6 });
+    G.heal(P.maxHp * 0.16);
+    R.pot = Math.min(R.potMax, R.pot + 1);
+
+    {
+      const i = FRASCOS.indexOf(R.id);
+
+      if (i >= 0 && !R.frascos[R.id] && !R.trialOn) {
+        const h = HEROES.filter((q) => q !== getCls())[i];
+        const L = Object.keys(REL).filter((q) => !R.rel[q]);
+        X.after(0.7, () => R.active && FU.pon({ h, rel: L[(Math.random() * L.length) | 0] }));
+      }
+    }
+
+    gain(0, Math.round(25 * (d.gold || 1)));
+    ecoListo();
+    save();
+    panels.banner(
+      cantoDe(R.id) || 'La reja se abre',
+      d.exits.length > 1
+        ? d.exits
+            .map(
+              (s) =>
+                (s === 'n' ? 'Al fondo' : 'A la izquierda') +
+                ': ' +
+                ROOMS[d.next[s]].name +
+                (ROOMS[d.next[s]].tag ? '. ' + ROOMS[d.next[s]].tag : ''),
+            )
+            .join('\n')
+        : 'La reja se ha abierto',
+    );
+  };
+
+  function dropWard(e, t, msg) {
+    e.ward = false;
+    e.cancelCast?.();
+    e.endAttack?.();
+    e.poise = 0;
+    e.exposed = t;
+    e.set?.('recover', t);
+    e.v?.anim.play('recover', { fade: 0.15 });
+    sfx('guard_break', e.pos);
+    sfx('boss_phase', e.pos, { vol: 0.6 });
+    fx.phase?.(e.pos.clone(), { element: e.element });
+    shake(1);
+    ctx.slowmo(0.5);
+    panels.banner(msg, 'Está expuesto: ¡golpea con todo!');
+  }
+
+  const MECH = {
+    coloso(e) {
+      const rise = (p, q) => {
+        p.up = true;
+        p.t = q ? 1 : 0;
+        p.g.position.y = q ? 0 : -5;
+        p.g.visible = true;
+        mg.visible = true;
+        colAdd(p.c);
+
+        if (!q) {
+          sfx('icewall', V(p.x, 0, p.z), { vol: 0.6 });
+          fx.burst('stone', V(p.x, 0.1, p.z), null, 1.6);
+        }
+      };
+
+      for (const p of PIL) {
+        rise(p, true);
+      }
+
+      show(true, false, false);
+      return {
+        hud: () =>
+          e.ward ? 'Armadura ' + '◆'.repeat(e.pieces) + '◇'.repeat(3 - e.pieces) : 'Sin armadura',
+        pillarAt(pos, d, r) {
+          for (const p of PIL) {
+            if (!p.up || p.t < 1) {
+              continue;
+            }
+
+            const x = p.x - pos.x;
+            const z = p.z - pos.z;
+            const l = Math.hypot(x, z);
+
+            if (l < r + p.r + 0.75 && (x * d.x + z * d.z) / l > 0.35) {
+              return p;
+            }
+          }
+
+          return null;
+        },
+        crash(e, p) {
+          p.up = false;
+          p.g.visible = false;
+          colDel(p.c);
+          p.back = 13;
+          const q = V(p.x, 0.1, p.z);
+
+          for (let i = 0; i < 4; i++) {
+            fx.burst('stone', q.clone().setY(0.4 + i * 0.9), null, 2);
+          }
+
+          fx.decal('crack', q, 4);
+          sfx('explosion', q);
+          sfx('slam_huge', q);
+          shake(1);
+
+          if (!e.ward) {
+            return;
+          }
+
+          e.pieces--;
+          e.setVar(3 - e.pieces);
+          fx.burst('stone', e.pos.clone().setY(2.2), null, 2.4);
+
+          if (e.pieces <= 0) {
+            dropWard(e, 7, 'Armadura destrozada');
+          } else {
+            panels.banner(
+              '¡Armadura rota! Quedan ' + e.pieces,
+              'Vuelve a llevarlo contra un pilar',
+            );
+          }
+        },
+        phase(e, n) {
+          {
+            e.ward = true;
+            e.pieces = 1;
+            e.setVar(2);
+            e.nCh = 1;
+
+            for (const p of PIL) {
+              if (!p.up) {
+                rise(p);
+              }
+            }
+
+            panels.banner('El basalto lo cubre de nuevo', 'Haz que se estrelle otra vez');
+          }
+        },
+        update(dt) {
+          const vx = (e.pos.x - (e._ux ?? e.pos.x)) / Math.max(dt, 0.004);
+          const vz = (e.pos.z - (e._uz ?? e.pos.z)) / Math.max(dt, 0.004);
+          e._ux = e.pos.x;
+          e._uz = e.pos.z;
+
+          if (Math.hypot(vx, vz) > 9) {
+            for (const o of enemies) {
+              if (o.add && !o.dead && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < 2.3) {
+                X.hurt(o, 900, {
+                  el: null,
+                  noReact: true,
+                  heavy: true,
+                  dir: V(vx, 0, vz).normalize(),
+                  push: 6,
+                });
+              }
+            }
+          }
+
+          for (const p of PIL) {
+            if (p.up && p.t < 1) {
+              p.t = Math.min(1, p.t + dt / 1.1);
+              p.g.position.y = -5 * (1 - p.t) ** 2;
+            } else if (!p.up && e.ward && (p.back -= dt) <= 0) {
+              rise(p);
+            }
+          }
+        },
+        end() {
+          for (const p of PIL) {
+            p.up = false;
+            colDel(p.c);
+          }
+        },
+      };
+    },
+    reina(e) {
+      let carry = 0;
+      let cold = 0;
+      let h0 = P.hp;
+      const home = [0, 6];
+
+      const put = (x, z) => {
+        ember.position.set(x, 1, z);
+        carry = 0;
+        ember.visible = true;
+      };
+
+      const off = () => {
+        BRA.forEach((b, i) => {
+          b.lit = false;
+          b.f.visible = false;
+          room.sites[i + 3].set(0, -60, 200);
+        });
+      };
+
+      off();
+      e.ward = true;
+
+      for (const b of BRA) {
+        colAdd(b.c);
+      }
+
+      show(false, true, false);
+      put(...home);
+      return {
+        hud: () =>
+          e.ward
+            ? 'Égida ' +
+              BRA.map((b) => (b.lit ? '◇' : '◆')).join('') +
+              (carry > 0 ? ` · Brasa ${Math.ceil(carry)} latidos` : ' · Recoge la brasa')
+            : 'Égida rota',
+        phase(e) {
+          off();
+          e.ward = true;
+          e.setVar(0);
+          put(...home);
+          panels.banner('El invierno vuelve', 'Los braseros se han apagado: enciéndelos otra vez');
+        },
+        update(dt, t) {
+          eb.rotation.y += dt * 2;
+          eb.scale.setScalar(1 + 0.12 * Math.sin(t * 9));
+          eh.visible = carry <= 0;
+
+          if (!e.ward) {
+            ember.visible = false;
+
+            for (const b of BRA) {
+              b.ring.visible = false;
+            }
+
+            return;
+          }
+
+          for (const b of BRA) {
+            b.ring.visible = !b.lit;
+          }
+
+          ember.visible = true;
+
+          if (carry > 0 && P.hp < h0 - 9) {
+            carry -= 3;
+            ui.toast('El golpe casi apaga la brasa');
+          }
+
+          h0 = P.hp;
+
+          if (carry > 0) {
+            carry -= dt;
+            ember.position.set(
+              P.pos.x + Math.sin(t * 3) * 0.5,
+              2.35 + 0.08 * Math.sin(t * 5),
+              P.pos.z + Math.cos(t * 3) * 0.5,
+            );
+
+            if (Math.random() < dt * 14) {
+              fx.burst('sparks', ember.position, null, 0.15);
+            }
+
+            for (let i = 0; i < 3; i++) {
+              const b = BRA[i];
+
+              if (!b.lit && Math.hypot(P.pos.x - b.x, P.pos.z - b.z) < 2.1) {
+                b.lit = true;
+                b.f.visible = true;
+                room.sites[i + 3].set(b.x, 2.4, b.z);
+                fx.nova(V(b.x, 0.05, b.z), {
+                  element: 'fuego',
+                  r: 3,
+                  dur: 0.4,
+                });
+                sfx('cast_fuego', V(b.x, 0, b.z));
+                shake(0.4);
+                G.heal(12);
+                carry = 0;
+                put(...home);
+
+                if (BRA.every((q) => q.lit)) {
+                  e.setVar(1);
+                  fx.burst('ice', e.pos.clone().setY(1.6), null, 3);
+                  sfx('shatter', e.pos);
+                  dropWard(e, 7, 'La égida se derrite');
+                } else {
+                  ui.toast('Brasero encendido');
+                }
+
+                return;
+              }
+            }
+
+            if (carry <= 0) {
+              put(...home);
+              ui.toast('La brasa se ha apagado');
+              sfx('ui_click');
+            }
+          } else if (
+            P.alive &&
+            Math.hypot(P.pos.x - ember.position.x, P.pos.z - ember.position.z) < 1.3
+          ) {
+            carry = 12;
+            sfx('cast_fuego', P.pos, { vol: 0.7 });
+            ui.toast('Llevas la Brasa Eterna: 12 latidos');
+          }
+
+          const warm =
+            carry > 0 ||
+            BRA.some((b) => b.lit && Math.hypot(P.pos.x - b.x, P.pos.z - b.z) < 5.5) ||
+            Math.hypot(P.pos.x - ember.position.x, P.pos.z - ember.position.z) < 4;
+          cold = warm ? Math.max(0, cold - dt * 2) : cold + dt;
+
+          if (cold > 3.5) {
+            cold = 2.5;
+            P.hp = Math.max(1, P.hp - 7);
+            fx.burst('ice', P.pos.clone().setY(1), null, 0.4);
+          }
+        },
+        end() {
+          off();
+
+          for (const b of BRA) {
+            colDel(b.c);
+          }
+        },
+      };
+    },
+    heraldo(e) {
+      let seq = [];
+      let k = 0;
+      let lock = 0;
+      let h0 = P.hp;
+
+      const fresh = (n) => {
+        const p = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+        seq = p.slice(0, n);
+        k = 0;
+        e.ward = true;
+
+        for (const q of PLA) {
+          q.k = 0;
+          q.on = false;
+        }
+      };
+
+      fresh(3);
+      show(false, false, true);
+      return {
+        hud: () =>
+          e.ward
+            ? 'Orden: ' + seq.map((s, i) => (i < k ? '✓' : i === k ? '▶' : '') + sym[s]).join(' · ')
+            : 'Velo roto',
+        get seq() {
+          return seq;
+        },
+        get k() {
+          return k;
+        },
+        phase(e, n) {
+          fresh(n + 2);
+          panels.banner(
+            'Las estrellas cambian',
+            'Otro orden: ' + seq.map((s) => sym[s]).join(', '),
+          );
+        },
+        update(dt, t) {
+          lock -= dt;
+          const golpe = P.hp < h0 - 6;
+          h0 = P.hp;
+          const cam = ctx.camera;
+          SKY.forEach((m, i) => {
+            const on = e.ward && i < seq.length && !e.dead;
+            m.visible = on;
+
+            if (!on) {
+              return;
+            }
+
+            m.material.map = symTex[seq[i]];
+            m.material.color
+              .set(SC[seq[i]])
+              .multiplyScalar(i < k ? 0.25 : i === k ? 1.9 + 0.5 * Math.sin(t * 8) : 0.9);
+            t1.set(1, 0, 0).applyQuaternion(cam.quaternion);
+            m.position
+              .copy(e.pos)
+              .setY(4.5 + 0.06 * Math.sin(t * 2 + i))
+              .addScaledVector(t1, (i - (seq.length - 1) / 2) * 1.05);
+            m.quaternion.copy(cam.quaternion);
+            m.scale.setScalar(i === k ? 1.35 : 1);
+          });
+
+          for (const q of PLA) {
+            const on = Math.hypot(P.pos.x - q.x, P.pos.z - q.z) < 1.55;
+
+            if (!on) {
+              q.bad = false;
+            }
+
+            const inn = e.ward && P.alive && lock <= 0 && on && !q.bad;
+            q.k = q.on ? 1 : inn ? (golpe ? 0 : q.k + dt / 0.85) : Math.max(0, q.k - dt * 3);
+            q.f.material.opacity = q.on ? 5 : 1 + q.k * 4;
+            q.a.scale.setScalar(1 + 0.05 * Math.sin(t * 3 + q.i));
+            q.s.material.opacity = e.ward ? 1 : 0.25;
+
+            if (inn && !q.on && q.k >= 1) {
+              const p = V(q.x, 0.05, q.z);
+
+              if (seq[k] === q.i) {
+                q.on = true;
+                k++;
+                fx.pillar?.(p, { color: SC[q.i], h: 5, dur: 0.8 });
+                sfx('rune', p, { pitch: 0.8 + k * 0.2 });
+
+                if (k >= seq.length) {
+                  for (const z of PLA) {
+                    if (z.on) {
+                      fx.lightning?.(V(z.x, 1, z.z), e.pos.clone().setY(2.2), {
+                        element: 'luz',
+                        width: 2,
+                        dur: 0.5,
+                      });
+                    }
+                  }
+
+                  fx.strike(e.pos.clone().setY(0), {
+                    element: 'luz',
+                    scale: 1.6,
+                  });
+                  dropWard(e, 7.5, 'El velo estelar se desgarra');
+                }
+              } else {
+                k = 0;
+                lock = 1.2;
+                q.bad = true;
+
+                for (const z of PLA) {
+                  z.on = false;
+                  z.k = 0;
+                }
+
+                fx.nova(p, { element: 'sombra', r: 3, dur: 0.35 });
+                sfx('explosion', p);
+                ctx.areaHit({
+                  shape: 'circle',
+                  pos: p,
+                  r: 2.6,
+                  dmg: 30,
+                  heavy: true,
+                  unblockable: true,
+                });
+                ui.toast('Sello equivocado: las estrellas vuelven a empezar');
+              }
+            }
+          }
+        },
+        end() {
+          for (const m of SKY) {
+            m.visible = false;
+          }
+        },
+      };
+    },
+    legendario(e) {
+      const O = ['fuego', 'hielo', 'rayo', 'tierra', 'sombra', 'luz'];
+      let i = (Math.random() * 6) | 0;
+      let T = 0;
+
+      const pon = () => {
+        i = (i + 1 + ((Math.random() * 4) | 0)) % 6;
+        e.element = O[i];
+        e.costraMax = e.costra = 100;
+        sfx('barrier_gain', e.pos, { pitch: 0.6 });
+        fx.ring(e.pos.clone().setY(0.06), {
+          color: EL[O[i]].color,
+          r0: 3,
+          r1: 0.6,
+          dur: 0.5,
+        });
+      };
+
+      pon();
+      return {
+        hud: () =>
+          (e.costra > 0
+            ? `Costra de ${EL[e.element].label}: combina dos elementos`
+            : 'Sin costra: ¡golpea!') + (foe?.potion ? ' · Le queda un frasco' : ''),
+        update(dt) {
+          if (e.costra > 0) {
+            T = 0;
+          } else if ((T += dt) > 9.5 - e.phase) {
+            pon();
+          }
+        },
+        phase() {
+          pon();
+        },
+        end() {},
+      };
+    },
+  };
+  let mech = null;
+
+  // ---------------- progreso
+  const stats = (heal) => {
+    const old = P.maxHp;
+    P.maxHp =
+      Math.round((185 + (R.lvl - 1) * 11 + (R.upg.malla || 0) * 15) * CUERPO[getCls()].hp) +
+      (R.devueltas ? Object.keys(R.piedras).length * 6 : 0);
+    P.pulsoMax = R.nueve ? 125 : 100;
+    P.staMax = CUERPO[getCls()].sta;
+    P.pow = (1 + (R.lvl - 1) * 0.04) * (1 + (R.upg.filo || 0) * 0.08);
+    P.armor = 1 - (R.upg.malla || 0) * 0.06;
+
+    if (heal) {
+      P.hp = Math.min(P.maxHp, P.hp + (P.maxHp - old) + P.maxHp * heal);
+    }
+  };
+
+  function gain(x, g) {
+    R.gold += Math.round(g * (R.rel.avaro && g > 0 && g < 200 ? 1.5 : 1));
+    R.xp += x;
+
+    while (R.lvl < 15 && R.xp >= needXP(R.lvl)) {
+      R.xp -= needXP(R.lvl);
+      R.lvl++;
+      R.pts++;
+      stats(0.3);
+      fx.pillar?.(P.pos.clone().setY(0.03), {
+        color: 0xffd27a,
+        h: 4,
+        dur: 0.9,
+      });
+      sfx('fury_max');
+      ui.toast(`Nivel ${R.lvl}: un don más por repartir (T)`);
+    }
+
+    paint();
+  }
+
+  const paint = () => (
+    ui.level?.(R.active ? R.lvl : 0),
+    panels.hud(
+      R.active
+        ? {
+            lvl: R.lvl,
+            xp: R.xp / needXP(R.lvl),
+            gold: R.gold,
+            pts: R.pts,
+            pot: R.pot,
+            potMax: R.potMax,
+            room: ROOMS[R.id]?.name,
+            goal: goal(),
+          }
+        : null,
+    )
+  );
+
+  function goal() {
+    const d = ROOMS[R.id];
+
+    if (!d) {
+      return '';
+    }
+
+    if (prueba && !R.cleared && !d.waves) {
+      return prueba.hud();
+    }
+
+    if (d.titan) {
+      return foe && !foe.dead ? 'Golpea sus manos cuando queden clavadas' : 'La Herida se cierra';
+    }
+
+    if (d.boss && R.bossI >= 4) {
+      return 'Cruza la puerta tras el trono';
+    }
+
+    if (d.boss) {
+      return foe && !foe.dead
+        ? mech?.hud() || ''
+        : R.bossI >= 4
+          ? 'Has vencido'
+          : `Se acerca: ${BINFO[BOSS_ORDER[R.bossI]].t}`;
+    }
+
+    if (d.waves && !R.cleared) {
+      const n = enemies.filter((e) => !e.dead).length + cola.length;
+      const o = `Acometida ${Math.max(1, wave + 1)} de ${d.waves.length} · ${n} en pie`;
+      return prueba ? `${o}. ${prueba.hud()}` : o;
+    }
+
+    if (LEC.on) {
+      return 'Una lección. L para dejarla';
+    }
+
+    if (FU.frasco) {
+      return 'Hay un frasco en el suelo';
+    }
+
+    if (nearShop) {
+      return 'X: tratar con el usurero';
+    }
+
+    if (epi) {
+      return 'La cuenta se cierra';
+    }
+
+    if (ecoOn && narr.on) {
+      return 'Los ecos hablan';
+    }
+
+    return d.hint || (d.exits.length > 1 ? 'Elige una puerta' : 'La reja está abierta');
+  }
+
+  // ---------------- mercader: puesto de piedra y figura encapuchada
+  const shopG = new THREE.Group();
+
+  {
+    const b = Bag();
+    setSeed(5);
+    b.add('wall', block(3, 0.95, 1.1, { b: 0.08, amp: 0.04 }), xf(0, 0.47, 0.9), {});
+    b.add('wood', block(3.3, 0.12, 1.35, { b: 0.03, amp: 0.02 }), xf(0, 1.0, 0.9), {});
+
+    for (const [x, h, c] of [
+      [-1.1, 0.34, [0.5, 0.1, 0.1]],
+      [-0.75, 0.26, [0.1, 0.3, 0.55]],
+      [0.3, 0.3, [0.35, 0.12, 0.5]],
+      [1.1, 0.4, [0.5, 0.35, 0.1]],
+    ]) {
+      b.add('wood', new THREE.CylinderGeometry(0.09, 0.12, h, 9), xf(x, 1.06 + h / 2, 0.85), {
+        tint: c.map((v) => v * 6),
+        grime: false,
+      });
+    }
+
+    for (const x of [-1.75, 1.75]) {
+      b.add('wood', new THREE.CylinderGeometry(0.07, 0.09, 3, 7), xf(x, 1.5, 0.3), {});
+    }
+
+    b.add('wood', block(4.2, 0.1, 2.4, { b: 0.03, amp: 0.05 }), xf(0, 3.0, 0.5, 0, 0.16), {
+      tint: 0.7,
+    });
+    b.add(
+      'wood',
+      new THREE.LatheGeometry(
+        [
+          [0.52, 0],
+          [0.5, 0.3],
+          [0.4, 0.9],
+          [0.36, 1.2],
+          [0.4, 1.4],
+          [0.3, 1.55],
+          [0.2, 1.62],
+          [0.235, 1.75],
+          [0.22, 1.93],
+          [0.1, 2.05],
+          [0, 2.08],
+        ].map((p) => new THREE.Vector2(...p)),
+        14,
+      ),
+      xf(0, 0, -0.25),
+      { tint: [1.1, 0.55, 0.5], smooth: true, grime: false },
+    );
+    b.add('iron', new THREE.SphereGeometry(0.15, 10, 8), xf(0, 1.8, -0.08), {
+      tint: 0.05,
+      grime: false,
+    });
+
+    for (const x of [-0.055, 0.055]) {
+      b.add('glow', new THREE.SphereGeometry(0.022, 6, 5), xf(x, 1.82, 0.07), {
+        tint: [2.4, 1.2, 0.2],
+        grime: false,
+      });
+    }
+
+    for (const x of [-1.5, 1.5]) {
+      b.add('glow', new THREE.BoxGeometry(0.16, 0.24, 0.16), xf(x, 2.45, 1.45), {
+        tint: [1.8, 0.8, 0.15],
+        grime: false,
+      });
+    }
+
+    b.build(shopG, room.mats);
+    dyn(shopG);
+    shopG.visible = false;
+    scene.add(shopG);
+  }
+
+  // ---------------- salas
+  function enter(id, from) {
+    const d = ROOMS[id];
+
+    if (narr?.id === id || id === 'mesa') {
+      narr?.stop();
+    }
+
+    epi = 0;
+    cola = [];
+
+    if (LEC.on) {
+      LEC.acaba(false);
+    }
+
+    quitaEntrada();
+    clearAll();
+    PR.usar(null);
+    prueba = null;
+    ecoOn = false;
+    ecos.quita();
+    X.ui.cine.prompt(null);
+    promptOn = false;
+    X.titan.fondo?.(false);
+    mech?.end();
+    mech = null;
+    ctx.mech = null;
+    foe = null;
+    show(false, false, false);
+    R.id = id;
+
+    if (!R.visited.includes(id)) {
+      R.visited.push(id);
+    }
+
+    stage.show(d);
+    R.cleared = !d.waves && !d.boss && !d.prueba;
+    wave = -1;
+    pend = 0.9;
+    hazT = 5;
+    wait = d.boss ? 2.5 : 0;
+
+    if (d.titan) {
+      R.cleared = false;
+    }
+
+    X.resetHero();
+    P.hp = Math.min(P.maxHp, P.hp);
+    addT = 6;
+    ctx.maxAttackers = d.boss ? 3 : Math.min(5, 2 + ((d.at[1] / 3) | 0));
+    audio.zona?.(id);
+    P.pos.set(from === 'w' ? d.hx - 1.6 : 0, 0, from === 'w' ? 0 : d.hz - 1.6);
+    P.ry = from === 'w' ? -Math.PI / 2 : Math.PI;
+
+    if (d.titan) {
+      P.pos.set(5.6, 0, 5.6);
+      P.ry = Math.PI * 1.25;
+    }
+
+    const h = getHero();
+    h.root.position.copy(P.pos);
+    h.root.rotation.y = P.ry;
+    h.reset?.();
+    camP.copy(P.pos);
+
+    for (const f of [h]) {
+      f.env.bounds = CFG.bounds;
+    }
+
+    shopG.visible = !!d.shop;
+    shopPos = null;
+
+    if (d.shop) {
+      shopG.position.set(d.hx - 3.4, 0, -d.hz + 2.0);
+      shopG.traverse((o) => {
+        if (o.isMesh) {
+          o.matrixAutoUpdate = true;
+        }
+      });
+      shopPos = V(d.hx - 3.4, 0, -d.hz + 3.6);
+
+      for (const x of [-1.2, 0, 1.2]) {
+        room.colliders.push({ x: shopPos.x + x, z: -d.hz + 2.7, r: 0.75 });
+      }
+
+      R.pot = R.potMax;
+    }
+
+    if (d.shop) {
+      const L = Object.keys(REL)
+        .filter((q) => !R.rel[q])
+        .sort(() => Math.random() - 0.5);
+      R.oferta = L.slice(0, 2);
+      R.precioRel = 150 + d.at[1] * 9;
+    }
+
+    FU.entra(id, d);
+
+    if (d.prueba) {
+      prueba = PR.usar(d.prueba);
+    }
+
+    if (d.calma) {
+      P.pos.set(8.2, 0, 8.2);
+      P.ry = Math.PI * 1.25;
+      getHero().root.position.copy(P.pos);
+      getHero().root.rotation.y = P.ry;
+      camP.copy(P.pos);
+    }
+
+    if (d.next) {
+      for (const q of Object.values(d.next)) {
+        if (HISTORIA[q]) {
+          narr?.load(q);
+        }
+      }
+    }
+
+    if (HISTORIA[id] && !R.trialOn) {
+      narr?.load(id);
+    }
+
+    if (R.cleared && !d.titan) {
+      if (id === 'umbral' && !aprendido() && !R.trialOn && !R.oido.umbrale) {
+        LEC.empieza(() => ecoListo(0.8));
+      } else {
+        ecoListo(1.8);
+      }
+    }
+
+    if (R.cleared) {
+      for (const s of d.exits) {
+        stage.openGate(s);
+      }
+    }
+
+    if (d.titan) {
+      foe = X.titan.spawn(ctx, { phase: R.tPhase, short: R.tSeen });
+      API.onSpawn(foe);
+      R.tSeen = true;
+    } else {
+      panels.banner(
+        d.name,
+        [
+          PARTES[R.id] ? PARTES[R.id].join('. ') : '',
+          MARGEN[getCls()]?.[R.id] ? '«' + MARGEN[getCls()][R.id] + '»' : LEMA[R.id],
+          d.tag ||
+            (d.boss
+              ? 'No hay salida hasta que caigan los cuatro'
+              : d.shop
+                ? 'Aquí nadie te busca'
+                : ''),
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        'sala',
+      );
+    }
+
+    if (!d.titan) {
+      audio.setBoss?.(false);
+    }
+
+    save();
+    paint();
+    X.paintSlots();
+
+    if (id === 'antesala' && !R.oido.frasco && !R.trialOn) {
+      R.oido.frasco = true;
+      X.after(
+        4.4,
+        () =>
+          R.id === 'antesala' &&
+          ui.toast('El usurero te pone un frasco en la mano. Dentro no parece haber nada'),
+      );
+    }
+  }
+
+  const go = (fn) => {
+    if (fade) {
+      return;
+    }
+
+    fade = { t: 0, fn, done: false };
+  };
+
+  function nextWave() {
+    const d = ROOMS[R.id];
+    wave++;
+
+    if (wave >= d.waves.length) {
+      despeja();
+      return;
+    }
+
+    cola = [];
+
+    for (const [t, n] of d.waves[wave]) {
+      for (let i = 0; i < n; i++) {
+        cola.push(t);
+      }
+    }
+
+    cola.sort((a, b) => (a === 'melee' ? 0 : 1) - (b === 'melee' ? 0 : 1) || Math.random() - 0.5);
+
+    for (let i = 0; i < Math.min(3, cola.length);) {
+      sale(cola.shift());
+      i++;
+    }
+
+    if (cola.length > 1) {
+      cola.sort(() => Math.random() - 0.5);
+    }
+
+    gota = 1.6;
+  }
+
+  const tope = () => 3 + Math.ceil(ROOMS[R.id].at[1] / 3);
+
+  const vivos = () => {
+    let n = 0;
+
+    for (const e of enemies) {
+      if (!e.dead && !e.limb && !e.titan) {
+        n++;
+      }
+    }
+
+    return n;
+  };
+
+  /** entra uno por el borde, lejos de ti */
+  function sale(t, add) {
+    const d = ROOMS[R.id];
+    let x;
+    let z;
+    let k = 0;
+
+    do {
+      x = rnd(-d.hx + 1.5, d.hx - 1.5);
+      z = rnd(-d.hz + 1.5, d.hz - 1.5);
+    } while (
+      ++k < 50 &&
+      (Math.hypot(x - P.pos.x, z - P.pos.z) < (add ? 6.5 : 5) ||
+        room.colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1) ||
+        enemies.some((e) => Math.hypot(e.pos.x - x, e.pos.z - z) < 1.3))
+    );
+
+    refu = !!add;
+    const e = spawnAt(t, x, z);
+    refu = false;
+
+    if (e) {
+      e.aware = true;
+    }
+
+    return e;
+  }
+
+  const barre = () => {
+    for (const e of enemies) {
+      if (e.add && !e.dead) {
+        e.hp = 1;
+        X.hurt(e, 9, { el: null, noReact: true, dot: true });
+      }
+    }
+  };
+
+  /** los jefes no pelean solos: mientras aguanta su protección los refuerzos no paran; expuesto, aflojan */
+  function refuerzos(dt, tipo, tope, cada) {
+    if ((addT -= dt) > 0) {
+      return;
+    }
+
+    let n = 0;
+
+    for (const e of enemies) {
+      if (e.add && !e.dead) {
+        n++;
+      }
+    }
+
+    if (n >= tope) {
+      addT = 1;
+      return;
+    }
+
+    addT = cada * rnd(0.85, 1.15);
+    const L = REF[tipo];
+    sale(L[(Math.random() * L.length) | 0], true);
+  }
+
+  // ---------------- entrada de los jefes: tres latidos para mirarlo y saber quién fue
+  function quitaEntrada() {
+    if (!ent) {
+      return;
+    }
+
+    ent = null;
+    P.cine = null;
+    X.CAM.cine = null;
+    ui.cine.bars(false);
+    ui.cine.skip(false);
+  }
+
+  function entrada(dt) {
+    const a = ent.t;
+    ent.t += dt;
+    const t = ent.t;
+    const k = Math.min(1, t / 3.8);
+    const e = foe;
+
+    if (!e || e.dead) {
+      return quitaEntrada();
+    }
+
+    const h = e.height || 2;
+    const dx = P.pos.x - e.pos.x;
+    const dz = P.pos.z - e.pos.z;
+    const b = Math.atan2(dx, dz) + 0.36 + k * 0.36;
+    const D = (3.6 + h * 1.25) * (1.12 - k * 0.16);
+    X.CAM.cine = {
+      p: V(e.pos.x + Math.sin(b) * D, h * (0.42 + k * 0.22), e.pos.z + Math.cos(b) * D),
+      l: V(e.pos.x, h * 0.62, e.pos.z),
+      cut: a === 0 || t < 0.1,
+      fov: 36,
+      in: 0.5,
+    };
+    P.cine = { p: P.pos.clone(), ry: Math.atan2(-dx, -dz), run: 0 };
+
+    if ('vis' in e) {
+      e.vis = true;
+    }
+
+    if (a < 0.7 && t >= 0.7) {
+      ui.cine.title(ent.b.t, ent.id === 'legendario' ? SN[R.sn] : PASO_JEFE[ent.id]);
+      sfx('boss_phase', e.pos, { vol: 0.8, pitch: 0.7 });
+      shake(0.35);
+    }
+
+    if (t > 4.3) {
+      const q = ent.b;
+      quitaEntrada();
+      ui.cine.hint(q.h);
+      addT = 4.5;
+
+      if (e.cool !== undefined) {
+        e.cool = 1.2;
+      }
+    }
+  }
+
+  function startBoss() {
+    const id = BOSS_ORDER[R.bossI];
+    const b = BINFO[id];
+    clearAll();
+    RECUERDO.cls = R.sn;
+    show(false, false, false);
+    mech?.end();
+    foe = spawnAt(id, 0, -7, b.el);
+    foe.aware = true;
+
+    if (foe.cool !== undefined) {
+      foe.cool = 1.5;
+    }
+
+    mech = MECH[id](foe);
+    ctx.mech = mech;
+    ent = { t: 0, b, id };
+    panels.sinBanner();
+    ui.cine.bars(true);
+    ui.cine.skip(true);
+    audio.zona?.(id);
+
+    if (id === 'legendario') {
+      X.after(3, () => audio.nana?.(false, 0.5));
+    }
+
+    audio.setBoss?.(true);
+    paint();
+  }
+
+  function hazard(dt) {
+    const h = ROOMS[R.id].hazard;
+
+    if (!h || R.cleared || !P.alive || (hazT -= dt) > 0) {
+      return;
+    }
+
+    const hit = (o, d, f) => {
+      fx.telegraph?.(o.shape, o.pos, {
+        ...o,
+        dur: d,
+        unblockable: true,
+        element: 'fuego',
+      });
+      X.after(d, () => {
+        ctx.areaHit({ ...o, dmg: 21, heavy: false, unblockable: true });
+
+        for (const e of enemies) {
+          if (!e.dead) {
+            const x = e.pos.x - o.pos.x;
+            const z = e.pos.z - o.pos.z;
+
+            if (
+              o.shape === 'circle'
+                ? Math.hypot(x, z) < o.r
+                : Math.abs(x * o.dir.z - z * o.dir.x) < o.w / 2
+            ) {
+              X.hurt(e, 60, { el: null, noReact: true, stagger: 0.5 });
+            }
+          }
+        }
+
+        f();
+      });
+    };
+
+    if (h === 'geiser') {
+      hazT = 3.1;
+
+      for (let i = 0; i < 3; i++) {
+        const p = i
+          ? V(rnd(-11, 11), 0.03, rnd(-10, 10))
+          : P.pos
+              .clone()
+              .add(V(rnd(-1, 1), 0, rnd(-1, 1)))
+              .setY(0.03);
+        hit({ shape: 'circle', pos: p, r: 1.7 }, 1.1, () => {
+          fx.geyser?.(p, { element: 'fuego', scale: 1.2 });
+          sfx('geyser', p, { vol: 0.5 });
+        });
+      }
+    } else {
+      hazT = 3.9;
+      const z = Math.round(P.pos.z / 2.4) * 2.4;
+      const d = V(1, 0, 0);
+
+      for (const o of [0, rnd(0, 1) < 0.5 ? 4.8 : -4.8]) {
+        if (Math.abs(z + o) > ROOMS[R.id].hz) {
+          continue;
+        }
+
+        const p = V(-ROOMS[R.id].hx, 0.03, z + o);
+        hit({ shape: 'line', pos: p, dir: d, len: ROOMS[R.id].hx * 2, w: 1.7 }, 1.15, () => {
+          fx.spikes?.(p, d, { element: 'tierra', len: ROOMS[R.id].hx * 2 });
+          sfx('jaws', p, { vol: 0.5 });
+        });
+      }
+    }
+  }
+
+  // ---------------- guardado
+  const KEY = 'hallgrim_run';
+
+  const save = () => {
+    if (R.trialOn) {
+      return;
+    }
+
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({
+          cls: getCls(),
+          id: R.id,
+          lvl: R.lvl,
+          xp: R.xp,
+          gold: R.gold,
+          pts: R.pts,
+          owned: R.owned,
+          vup: R.vup,
+          upg: R.upg,
+          potMax: R.potMax,
+          kills: R.kills,
+          time: R.time,
+          deaths: R.deaths,
+          bossI: R.bossI,
+          visited: R.visited,
+          oido: R.oido,
+          ...Object.fromEntries(Object.keys(NUEVO()).map((k) => [k, R[k]])),
+          tPhase: R.tPhase,
+          trialOn: R.trialOn,
+          tal: TAL[getCls()],
+        }),
+      );
+    } catch {}
+  };
+
+  const SB = {};
+  const API = {
+    sig,
+    needXP,
+    saved() {
+      try {
+        return JSON.parse(localStorage.getItem(KEY));
+      } catch {
+        return null;
+      }
+    },
+    begin(c, s) {
+      clearAll();
+
+      for (const e of ELS) {
+        TAL[c][e] = { v: 0, el: e };
+      }
+
+      Object.assign(R, NUEVO(), {
+        active: true,
+        lvl: 1,
+        xp: 0,
+        gold: 130,
+        pts: 0,
+        owned: { [sig(c)]: true, [PAREJA[c]]: true },
+        vup: {},
+        upg: {},
+        pot: 2,
+        potMax: 2,
+        kills: 0,
+        time: 0,
+        deaths: 0,
+        bossI: 0,
+        visited: [],
+        oido: {},
+        cleared: false,
+        tPhase: 1,
+        tSeen: false,
+        trialOn: !!s?.trialOn,
+      });
+
+      if (s) {
+        if (s.tPhase) {
+          R.tPhase = s.tPhase;
+        }
+
+        for (const k of [
+          'lvl',
+          'xp',
+          'gold',
+          'pts',
+          'owned',
+          'vup',
+          'upg',
+          'potMax',
+          'kills',
+          'time',
+          'deaths',
+          'bossI',
+          'visited',
+        ]) {
+          R[k] = s[k];
+        }
+
+        R.oido = s.oido || {};
+
+        for (const k of Object.keys(NUEVO())) {
+          if (s[k] != null) {
+            R[k] = s[k];
+          }
+        }
+
+        for (const e of ELS) {
+          if (s.tal?.[e]) {
+            TAL[c][e] = s.tal[e];
+          }
+        }
+
+        R.pot = R.potMax;
+      }
+
+      stats();
+      P.hp = P.maxHp;
+      enter(s?.id && ROOMS[s.id] ? s.id : 'umbral');
+    },
+    leave() {
+      if (!R.active) {
+        return;
+      }
+
+      if (LEC.on) {
+        LEC.acaba(false);
+      }
+
+      quitaEntrada();
+      FU.entra('', {});
+      cola = [];
+      audio.zona?.('');
+      R.active = false;
+      narr?.stop();
+      epi = 0;
+      PR.usar(null);
+      prueba = null;
+      ecoOn = false;
+      ecos.quita();
+      X.ui.cine.prompt(null);
+      X.titan.fondo?.(false);
+      clearAll();
+      mech?.end();
+      mech = null;
+      ctx.mech = null;
+      foe = null;
+      show(false, false, false);
+      shopG.visible = false;
+      stage.toArena();
+      P.maxHp = CFG.hp;
+      P.pulsoMax = 100;
+      P.pow = P.armor = 1;
+      P.hp = P.maxHp;
+
+      for (const e of ELS) {
+        TAL[getCls()][e] = { v: 0, el: e };
+      }
+
+      X.resetHero();
+      P.pos.set(0, 0, 0);
+      getHero().env.bounds = 19.3;
+      panels.hud(null);
+      X.paintSlots();
+      audio.setBoss?.(false);
+    },
+    /** desafío directo: héroe ya formado contra Anomalía */
+    trial(c) {
+      API.begin(c, {
+        lvl: 12,
+        xp: 0,
+        gold: 0,
+        pts: 11,
+        owned: Object.fromEntries(ELS.map((e) => [e, true])),
+        vup: {},
+        upg: { filo: 3, malla: 3, frasco: 2 },
+        potMax: 4,
+        kills: 0,
+        time: 0,
+        deaths: 0,
+        bossI: 4,
+        visited: ['herida'],
+        id: 'herida',
+        tal: null,
+        trialOn: true,
+      });
+    },
+    titanPhase(n) {
+      if (!R.active) {
+        return;
+      }
+
+      R.tPhase = n;
+      save();
+      X.after(3.4, () => R.active && foe && !foe.dead && cuenta('f' + n));
+    },
+    titanDown() {
+      barre();
+      R.kills++;
+      gain(600, 500);
+      audio.setBoss?.(false);
+
+      if (R.trialOn) {
+        X.after(1.4, () => panels.victory(R));
+        return;
+      }
+
+      narr.load('final');
+      narr.stop();
+      epi = 1;
+      X.after(3.4, () => {
+        if (!R.active || !epi) {
+          return;
+        }
+
+        ecoOn = ecos.pon('final', true);
+        panels.banner(cantoDe('final'));
+        X.after(1.8, () => {
+          if (R.active && epi === 1) {
+            R.oido.finale = true;
+            leido('herida');
+            leido('final');
+            audio.nana?.(false, 0.5);
+            narr.say('final', 'e');
+          }
+        });
+      });
+    },
+    respawn() {
+      R.deaths++;
+      R.penas[R.id] = (R.penas[R.id] || 0) + 1;
+
+      if (!R.trialOn) {
+        const o = Math.round(R.gold * 0.4);
+        R.gold -= o;
+        R.huella = o > 0 ? { id: R.id, x: P.pos.x, z: P.pos.z, oro: o } : null;
+
+        if (o) {
+          X.after(
+            2.2,
+            () =>
+              R.active &&
+              ui.toast(`Dejaste ${o} de oro donde caíste. Vuelve por él antes de caer otra vez`),
+          );
+        }
+      }
+
+      ui.hideDeath();
+      P.hp = P.maxHp;
+      R.pot = Math.max(R.pot, Math.min(2, R.potMax));
+      go(() => {
+        P.hp = P.maxHp;
+        enter(R.id);
+      });
+    },
+    locked: (c, s) => R.active && !R.owned[s],
+    onSpawn(e) {
+      if (!R.active || e.limb) {
+        return;
+      }
+
+      if (e.titan) {
+        e._dk = R.trialOn ? 1.35 : 1.5;
+        return;
+      }
+
+      const i = ROOMS[R.id].at?.[1] || 0;
+      const b = e.tier >= 5;
+      const T = e.tier || 1;
+      const pena = Math.max(0.7, 1 - 0.1 * Math.max(0, (R.penas[R.id] || 0) - 1));
+      e.add = refu;
+      e.maxHp *= b ? 1 : (0.95 + i * 0.085) * (refu ? 0.55 : 1);
+      e.hp = e.maxHp;
+      e._dk =
+        (b ? (e.type === 'legendario' ? 1.05 : 1.15 + R.bossI * 0.1) : 0.8 + i * 0.045) * pena;
+
+      if (!b && !refu && T >= 2 && i >= 3 && e.element) {
+        e.costra = e.costraMax = 40 + T * 18;
+      }
+    },
+    onKill(e) {
+      if (!R.active) {
+        return;
+      }
+
+      R.kills++;
+
+      if (prueba?.muere && !R.cleared) {
+        prueba.muere(e);
+
+        if (!prueba.premio()) {
+          return;
+        }
+      }
+
+      if (e.leccion) {
+        return;
+      }
+
+      X.pulso((e.add ? 4 : 6) + (R.rel.hambre ? 10 : 0));
+      const T = e.tier || 1;
+      const k = (ROOMS[R.id].gold || 1) * (e.add ? 0.3 : 1);
+      const g = Math.max(1, Math.round(GOLD[T] * k * rnd(0.85, 1.2)));
+      gain(Math.round(XP[T] * (e.add ? 0.3 : 1)), g);
+      const s = toScreen(t1.copy(e.pos).setY(2.4));
+      ui.damage(s.x, s.y, `+${g} oro`, 'oro');
+
+      if (e === foe) {
+        X.after(0.3, barre);
+        audio.zona?.('trono');
+        mech?.end();
+        show(false, false, false);
+        mech = null;
+        ctx.mech = null;
+        R.bossI++;
+        wait = 7;
+        ctx.slowmo(1);
+        shake(1);
+        G.heal(P.maxHp * 0.45);
+        R.pot = Math.min(R.potMax, R.pot + 1);
+        R.pts++;
+        audio.setBoss?.(false);
+        save();
+
+        if (R.bossI >= 4) {
+          R.cleared = true;
+          X.after(2.2, () => {
+            stage.openGate('n');
+            sfx('quake', P.pos);
+            shake(0.6);
+            ecoListo(5);
+          });
+        }
+
+        X.after(0.9, () => R.active && adios(e.type));
+      }
+    },
+    potion() {
+      if (!R.active || R.pot <= 0 || !P.alive || P.hp >= P.maxHp || (P.act && P.act.lock)) {
+        return;
+      }
+
+      R.pot--;
+      G.heal(P.maxHp * 0.42);
+
+      if (R.rel.brasa) {
+        X.pulso(100);
+      }
+
+      sfx('heal');
+      paint();
+    },
+    buy(kind, id) {
+      const c = getCls();
+
+      if (kind === 'skill') {
+        const s = SKILLS[c][id];
+
+        if (R.owned[id] || R.gold < s.cost) {
+          return false;
+        }
+
+        R.gold -= s.cost;
+        R.owned[id] = true;
+      } else if (kind === 'rel') {
+        if (R.rel[id] || R.gold < R.precioRel) {
+          return false;
+        }
+
+        R.gold -= R.precioRel;
+        R.rel[id] = 1;
+      } else {
+        const u = UPG[id];
+        const n = R.upg[id] || 0;
+
+        if (n >= u.max || R.gold < u.cost(n)) {
+          return false;
+        }
+
+        R.gold -= u.cost(n);
+        R.upg[id] = n + 1;
+
+        if (id === 'frasco') {
+          R.potMax++;
+          R.pot++;
+        }
+
+        stats(0);
+      }
+
+      sfx('barrier_gain');
+      save();
+      paint();
+      X.paintSlots();
+      return true;
+    },
+    /** beber el recuerdo de un compañero o guardárselo */
+    elige(b) {
+      const q = FU.frasco;
+
+      if (!q) {
+        return;
+      }
+
+      R.frascos[R.id] = 1;
+      FU.quitaFrasco();
+
+      if (b) {
+        R.rel[q.rel] = 1;
+        R.bebi.push(q.h);
+        fx.pillar?.(P.pos.clone().setY(0.03), {
+          color: 0x9a5cff,
+          h: 5,
+          dur: 1,
+        });
+        sfx('heal', P.pos, { pitch: 0.6 });
+        ui.cine.note(REL[q.rel][0], REL[q.rel][1]);
+      } else {
+        R.vinc.push(q.h);
+        sfx('barrier_gain');
+        ui.cine.note('Guardado', 'Alguien, arriba, se acuerda de ti y sonríe');
+      }
+
+      stats(0);
+      save();
+      paint();
+    },
+    devuelvePiedras() {
+      const n = Object.keys(R.piedras).length;
+
+      if (!n || R.devueltas) {
+        return;
+      }
+
+      R.devueltas = true;
+
+      if (n >= 9) {
+        R.nueve = true;
+        R.potMax++;
+        R.pot++;
+      }
+
+      stats(0);
+      G.heal(P.maxHp * 0.3);
+      sfx('fury_max');
+      ui.toast(
+        n >= 9
+          ? 'Nueve. Están todas. A Ebbe se le cierran los ojos un momento'
+          : `Cuenta ${n}. Le faltan ${9 - n}, y siempre le faltan`,
+      );
+      save();
+      paint();
+    },
+    vinculo: (e) => FU.vinculo(e),
+    get entrada() {
+      return !!ent;
+    },
+    saltaEntrada() {
+      if (ent && ent.t > 0.5) {
+        ent.t = 9;
+      }
+    },
+    leccion: LEC,
+    FU,
+    get cola() {
+      return cola;
+    },
+    /** árbol: puntos por nodo. En la sala de pruebas hay un juego aparte por clase y no se gastan */
+    puntos: (c) => (R.active ? R.vup : (SB[c] ||= {})),
+    rango: (c, s, k) => +API.puntos(c)[s + k] || 0,
+    guardar() {
+      save();
+      paint();
+      X.paintSlots();
+    },
+    aprender(c, s, k) {
+      const u = API.puntos(c);
+      const n = +u[s + k] || 0;
+
+      if (
+        n >= (RANGO[k] || 1) ||
+        API.locked(c, s) ||
+        gastado(u, s) < pide[k] ||
+        (R.active && R.pts <= 0)
+      ) {
+        return false;
+      }
+
+      if (R.active) {
+        R.pts--;
+      }
+
+      u[s + k] = n + 1;
+      return true;
+    },
+    devolver(c, s, k) {
+      const u = API.puntos(c);
+      const n = +u[s + k] || 0;
+
+      if (!n) {
+        return false;
+      }
+
+      const q = { ...u, [s + k]: n - 1 };
+
+      if (!valida(q, s)) {
+        return false;
+      }
+
+      if (n > 1) {
+        u[s + k] = n - 1;
+      } else {
+        delete u[s + k];
+      }
+
+      if (R.active) {
+        R.pts++;
+      }
+
+      return true;
+    },
+    reiniciar(c) {
+      const u = API.puntos(c);
+
+      for (const s of ELS) {
+        if (R.active) {
+          R.pts += gastado(u, s);
+        }
+      }
+
+      for (const k in u) {
+        delete u[k];
+      }
+    },
+    interactuar() {
+      if (!R.active || ent) {
+        return false;
+      }
+
+      if (prueba?.cine) {
+        prueba.saltar(st);
+        return true;
+      }
+
+      const q = cerca();
+
+      if (!q) {
+        return false;
+      }
+
+      q.f();
+      return true;
+    },
+    saltar() {
+      if (R.active && prueba?.cine) {
+        prueba.saltar(st);
+        return true;
+      }
+
+      return false;
+    },
+    get prueba() {
+      return prueba;
+    },
+    PR,
+    ecos,
+    inCombat: () => R.active && enemies.some((e) => !e.dead),
+    canShop: () => R.active && nearShop,
+    get foe() {
+      return foe;
+    },
+    get mech() {
+      return mech;
+    },
+    get wave() {
+      return wave;
+    },
+    enter,
+    startBoss,
+    gain,
+    go,
+    get shopPos() {
+      return shopPos;
+    },
+    warm(draw) {
+      stage.show(ROOMS.umbral);
+
+      for (const p of PIL) {
+        p.g.visible = p.up = true;
+      }
+
+      show(true, true, true);
+      PR.ver(true);
+      ecos.ver(true);
+      FU.ver(true);
+
+      for (const p of [...BRA]) {
+        p.f.visible = p.g.visible = p.ring.visible = true;
+      }
+
+      for (const p of PLA) {
+        p.g.visible = true;
+      }
+
+      for (const p of PIL) {
+        p.g.visible = true;
+      }
+
+      for (const s of SKY) {
+        s.visible = true;
+      }
+
+      ember.visible = shopG.visible = true;
+      stage.warm(draw);
+      draw();
+      PR.ver(false);
+      ecos.ver(false);
+      FU.ver(false);
+
+      for (const p of PIL) {
+        p.up = false;
+      }
+
+      show(false, false, false);
+      shopG.visible = false;
+      stage.toArena();
+    },
+    update(dt, rdt) {
+      stage.update(performance.now() / 1000, rdt);
+
+      if (fade) {
+        fade.t += rdt;
+
+        if (!fade.done && fade.t > 0.38) {
+          fade.done = true;
+          fade.fn();
+        }
+
+        panels.fade(
+          fade.done ? Math.max(0, 1 - (fade.t - 0.5) / 0.45) : Math.min(1, fade.t / 0.34),
+        );
+
+        if (fade.t > 0.95) {
+          fade = null;
+        }
+      }
+
+      if (!R.active) {
+        return;
+      }
+
+      const d = ROOMS[R.id];
+
+      if (prueba) {
+        prueba.update(dt, performance.now() / 1000, st);
+      }
+
+      if (!P.alive) {
+        if (promptOn) {
+          X.ui.cine.prompt(null);
+          promptOn = false;
+        }
+
+        return;
+      }
+
+      R.time += rdt;
+
+      if (ent) {
+        entrada(rdt);
+        return;
+      }
+
+      FU.update(rdt, performance.now() / 1000);
+      LEC.update(dt);
+      ecos.update(rdt, performance.now() / 1000);
+
+      {
+        const q = cerca();
+
+        if (q) {
+          const s = toScreen(q.p);
+          X.ui.cine.prompt({ key: 'X', label: q.l, x: s.x, y: s.y, on: true });
+          promptOn = true;
+        } else if (promptOn) {
+          X.ui.cine.prompt(null);
+          promptOn = false;
+        }
+      }
+
+      nearShop = !!shopPos && Math.hypot(P.pos.x - shopPos.x, P.pos.z - shopPos.z) < 3;
+
+      if (R.id === 'fosa' && !R.cleared && !fade) {
+        if (prueba.lleno()) {
+          for (const e of enemies) {
+            if (!e.dead) {
+              e.hp = 1;
+              X.hurt(e, 9, { el: null, noReact: true, dot: true });
+            }
+          }
+
+          despeja();
+        } else if ((pend -= dt) <= 0) {
+          pend = 1.9;
+          const n = enemies.filter((e) => !e.dead).length;
+
+          if (n < 4) {
+            const T = ['melee', 'melee', 'melee', 'melee', 'archer', 'huskarl'];
+            const t = T[(Math.random() * 6) | 0];
+            const s = Math.random() < 0.5 ? -1 : 1;
+            const e = spawnAt(t, s * rnd(4, 11), rnd(-8, 8));
+
+            if (e) {
+              e.aware = true;
+            }
+          }
+        }
+      }
+
+      if (d.waves && !R.cleared && !fade) {
+        if (cola.length) {
+          if ((gota -= dt) <= 0 && vivos() < tope()) {
+            gota = 1.1;
+            sale(cola.shift());
+          }
+        } else if (!enemies.some((e) => !e.dead) && (pend -= dt) <= 0) {
+          pend = 1.3;
+          nextWave();
+        }
+      }
+
+      if (d.titan && foe && !foe.dead) {
+        if (foe.mode !== 'combate') {
+          barre();
+          addT = 7;
+        } else if ((R.tPhase || 1) >= 2) {
+          refuerzos(dt, 'anomalia', R.tPhase - 1, 9);
+        }
+      }
+
+      if (d.boss && R.bossI < 4) {
+        if (!foe || foe.dead) {
+          if (R.bossI < 4 && !fade && (wait -= dt) <= 0) {
+            startBoss();
+          }
+        }
+
+        mech?.update(dt, performance.now() / 1000);
+
+        if (foe && !foe.dead && !fade && !ent) {
+          const w = foe.ward;
+          const f = foe.phase || 1;
+          const L = foe.type === 'legendario';
+          refuerzos(dt, foe.type, L ? 1 + (f > 1) : w ? 2 + f : 2, L ? 9 : w ? 5.2 - f * 0.4 : 8);
+        }
+      }
+
+      hazard(dt);
+
+      if (R.cleared && !fade) {
+        for (const s of d.exits) {
+          const g = stage.cur.gates[s];
+
+          if (
+            g?.open &&
+            g.k > 0.6 &&
+            Math.hypot(P.pos.x - g.pos.x, P.pos.z - g.pos.z) < 1.35 &&
+            d.next[s]
+          ) {
+            sfx('swap');
+            const n = d.next[s];
+            go(() => enter(n, s));
+            break;
+          }
+        }
+      }
+
+      if ((snapHint -= rdt) < 0) {
+        snapHint = 0.25;
+        paint();
+      }
+    },
+  };
+  Object.defineProperties(R, Object.getOwnPropertyDescriptors(API));
+  return R;
+}
