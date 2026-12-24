@@ -1602,3 +1602,64 @@ html:has(.hay-menu) .hgp {
     animation-duration: 4s !important;
   }
 }
+
+/* ───── indicaciones: teclado o control ───── */
+html:not(.con-control) .ct,
+html.con-control .tc {
+  display: none !important;
+}
+.hg var {
+  font-style: inherit;
+}
+.gl::before {
+  content: attr(data-x);
+}
+html.ps .gl::before {
+  content: attr(data-p);
+}
+.kc-p {
+  color: #f4ecd9;
+  background: linear-gradient(#4a4550, #26232b);
+  border-radius: 1em;
+  box-shadow:
+    inset 0 0 0 0.08em rgba(244, 236, 217, 0.5),
+    0 0.3em 0.7em rgba(0, 0, 0, 0.6);
+}
+html.con-control,
+html.con-control * {
+  cursor: none !important;
+}
+
+/* ───── configurar botones ───── */
+.mn-map {
+  gap: 14px;
+}
+.mn-map-n,
+.mn-map-h {
+  font-size: 17px;
+  color: var(--hue2);
+}
+.mn-map-n {
+  margin-top: 20px !important;
+}
+.mn-map-q {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 2em;
+  font: 600 38px/1.2 var(--lapida);
+  color: #fff8e8;
+}
+.mn-map-b {
+  display: block;
+  height: 4px;
+  background: rgba(236, 226, 205, 0.16);
+}
+.mn-map-b u {
+  display: block;
+  height: 100%;
+  background: var(--oro1);
+}
+.mn-map .mn-l {
+  margin-top: 26px;
+}

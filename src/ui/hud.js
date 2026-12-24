@@ -10,6 +10,7 @@
 // 6/7/8 y 0 son de main: al cambiar de clase, main llama a ui.setClass(id).
 
 import { createCine } from './cinematic.js';
+import { keyLabel } from './glyphs.js';
 import { createMenu } from './menu.js';
 import { medalla, pintarGrietas } from './broken-clock.js';
 
@@ -38,6 +39,10 @@ const DEF = {
   brillo: 0.5,
   resplandor: 0.5,
   hud: 0.5,
+  vibra: 0.7,
+  padZona: 0.3,
+  padAyuda: true,
+  padIconos: 'auto',
 };
 
 // ---------- elementos: color + silueta propia (se distinguen también sin color) ----------
@@ -419,12 +424,16 @@ const FOE_GUIDE = {
       ['Barrido', 'r', 'Cruza la mano con una esquiva o sal de su franja.'],
       ['Garra', 'r', 'Colócate entre los surcos de los dedos.'],
       ['Rayo del corazón', 'r', 'Rodea el haz y castiga las manos que lo sujetan.'],
-      ['Agarre', 'r', 'Círculo de fuego: esquiva justo antes. Si te atrapa, pulsa X muy rápido.'],
+      [
+        'Agarre',
+        'r',
+        `Círculo de fuego: esquiva justo antes. Si te atrapa, pulsa <kbd>${keyLabel('X', 'A')}</kbd> muy rápido.`,
+      ],
       ['Sima', 'r', 'Corre hacia fuera antes de que se cierre.'],
       [
         'Brazo quebrado',
         '',
-        'Llena la barra fina, acércate y pulsa X: trepas y golpeas el corazón cuando el anillo se vuelva dorado.',
+        `Llena la barra fina, acércate y pulsa <kbd>${keyLabel('X')}</kbd>: trepas y golpeas el corazón cuando el anillo se vuelva dorado.`,
       ],
     ],
   ],
@@ -820,6 +829,7 @@ export function createUI(opts = {}, cb = {}) {
   const valid = (k, v) =>
     typeof v === typeof DEF[k] &&
     (typeof v !== 'number' || (v >= 0 && v <= 1)) &&
+    (k !== 'padIconos' || ['auto', 'xbox', 'playstation'].includes(v)) &&
     (k !== 'quality' || ['auto', 'baja', 'media', 'alta', 'ultra'].includes(v)) &&
     (k !== 'spawnElement' || v === 'random' || !!EL[v]);
   const restored = [];
@@ -1182,7 +1192,7 @@ export function createUI(opts = {}, cb = {}) {
     const veil = h('i', 'hg-veil', face);
     const num = h('b', 'hg-secs', face);
     const flash = h('i', 'hg-flash', face);
-    const kbd = h('kbd', '', s, key);
+    const kbd = h('kbd', '', s, keyLabel(key));
     const label = h('span', 'hg-sname', s, name);
 
     if (EL[id]) {
@@ -1360,7 +1370,7 @@ export function createUI(opts = {}, cb = {}) {
   const toastEl = h('div', 'hg-toast', root);
   let toastAnim = null;
 
-  function toast(txt) {
+  function toast(txt, ms = 1800) {
     toastEl.textContent = txt;
     toastAnim?.cancel();
     toastAnim = toastEl.animate(
@@ -1370,7 +1380,7 @@ export function createUI(opts = {}, cb = {}) {
         { opacity: 1, transform: 'translate(-50%,0)', offset: 0.75 },
         { opacity: 0, transform: 'translate(-50%,0)' },
       ],
-      { duration: 1800 },
+      { duration: ms },
     );
   }
 
@@ -1898,7 +1908,7 @@ export function createUI(opts = {}, cb = {}) {
       const name = sk?.name || e.name;
       const key = sk?.key || e.key;
       slot.label.textContent = name;
-      slot.kbd.textContent = key;
+      slot.kbd.innerHTML = keyLabel(key);
     }
   }
 
@@ -1976,7 +1986,7 @@ export function createUI(opts = {}, cb = {}) {
   gp.setAttribute('aria-label', 'Guía de combate');
   const gh = h('header', '', gp, '<h2>Guía de combate</h2>');
   const tabs = h('div', 'hg-seg hg-tabs', gh);
-  btn(gh, 'Cerrar <kbd>Esc</kbd>', () => toggleGuide(false), 'small');
+  btn(gh, `Cerrar <kbd>${keyLabel('Esc', 'B')}</kbd>`, () => toggleGuide(false), 'small');
   const cols = h('div', 'hg-cols', gp);
   const left = h('div', 'hg-rules', cols, wheelSvg());
   const chartEl = h('div', 'hg-chart', left);
@@ -2315,6 +2325,7 @@ export function createUI(opts = {}, cb = {}) {
     setClass,
     setGuide,
     toggleGuide,
+    scrollGuide: (d) => gp.scrollBy(0, d),
     buffs,
     reaction,
     boss,

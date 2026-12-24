@@ -1,0 +1,134 @@
+import { expect, test } from '@playwright/test';
+
+/** Control de mentira: el juego lo ve como si estuviera conectado por USB. */
+async function plugPad(page, id, mapping, axes) {
+  await page.addInitScript(
+    ([padId, padMapping, padAxes]) => {
+      const pad = {
+        id: padId,
+        mapping: padMapping,
+        index: 0,
+        connected: true,
+        axes: padAxes,
+        buttons: Array.from({ length: padMapping ? 17 : 12 }, () => ({ pressed: false, value: 0 })),
+        rumbles: 0,
+        vibrationActuator: {
+          playEffect() {
+            pad.rumbles++;
+            return Promise.resolve('complete');
+          },
+        },
+      };
+      window.__pad = pad;
+      navigator.getGamepads = () => [pad];
+    },
+    [id, mapping, axes],
+  );
+}
+
+const frames = (page, n) =>
+  page.evaluate(
+    (count) =>
+      new Promise((done) => {
+        const tick = () => (count-- > 0 ? requestAnimationFrame(tick) : done());
+        tick();
+      }),
+    n,
+  );
+
+async function tap(page, i) {
+  await page.evaluate((k) => (window.__pad.buttons[k] = { pressed: true, value: 1 }), i);
+  await frames(page, 2);
+  await page.evaluate((k) => (window.__pad.buttons[k] = { pressed: false, value: 0 }), i);
+  await frames(page, 2);
+}
+
+const ready = async (page) => {
+  await page.goto('/');
+  await page.waitForFunction(() => window.__game, null, { timeout: 180_000 });
+  await frames(page, 2);
+};
+
+test('se juega solo con el control, del título a la pelea', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await plugPad(page, 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'standard', [0, 0, 0, 0]);
+  await ready(page);
+
+  const menu = () => page.evaluate(() => window.__game.MENU.v);
+  await tap(page, 0);
+  expect(await menu()).toBe('principal');
+  await expect(page.locator('html')).toHaveClass(/con-control/);
+
+  await tap(page, 0); // Nueva partida
+  expect(await menu()).toBe('clase');
+  await tap(page, 0);
+  expect(await menu()).toBe('prologo');
+  await tap(page, 1); // saltar el prólogo
+  expect(await page.evaluate(() => window.__game.RUN.active)).toBe(true);
+
+  // caminar, esquivar y golpear
+  await expect(async () => {
+    await page.evaluate(() => (window.__pad.axes[0] = 1));
+    await frames(page, 20);
+    const moved = await page.evaluate(() => {
+      window.__pad.axes[0] = 0;
+      return window.__game.P.vel.length();
+    });
+    expect(moved).toBeGreaterThan(1);
+    await tap(page, 0);
+    await frames(page, 6);
+    expect(await page.evaluate(() => window.__game.P.esquivas || 0)).toBeGreaterThan(0);
+  }).toPass({ timeout: 240_000 });
+
+  // pausa, seguir y dones
+  await tap(page, 9);
+  expect(await menu()).toBe('pausa');
+  await tap(page, 1);
+  await tap(page, 14);
+  expect(await page.evaluate(() => window.__game.panels.open)).toBe(true);
+  await tap(page, 1);
+  expect(await page.evaluate(() => window.__game.panels.open)).toBe(false);
+
+  // al desconectarlo, el juego se detiene
+  await page.evaluate(() => {
+    navigator.getGamepads = () => [];
+    const event = new Event('gamepaddisconnected');
+    event.gamepad = window.__pad;
+    dispatchEvent(event);
+  });
+  await frames(page, 2);
+  expect(await menu()).toBe('pausa');
+  await expect(page.locator('html')).not.toHaveClass(/con-control/);
+  expect(errors).toEqual([]);
+});
+
+test('un control USB genérico entra al menú y se puede configurar', async ({ page }) => {
+  await plugPad(page, 'USB Gamepad (Vendor: 0079 Product: 0006)', '', [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    9 / 7,
+  ]);
+  await ready(page);
+  await tap(page, 2); // su botón de abajo
+  expect(await page.evaluate(() => window.__game.MENU.v)).toBe('principal');
+
+  await page.evaluate(() => {
+    window.__game.ui.menu.show('opciones');
+    window.__game.ui.menu.nav('prev');
+  });
+  await page.getByRole('button', { name: 'Configurar botones' }).click();
+  await expect(page.locator('.mn-map-q')).toContainText('botón de abajo');
+  await frames(page, 30);
+  await tap(page, 5); // se le asigna otro
+  await expect(page.locator('.mn-map-q')).toContainText('botón de la derecha', { timeout: 60_000 });
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => window.__game.MENU.v)).toBe('opciones');
+});

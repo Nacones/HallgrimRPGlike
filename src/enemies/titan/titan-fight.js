@@ -2682,6 +2682,10 @@ export function createTitan(X) {
     },
     key: (e) => !!B?.key(e.code),
     click: (b) => !!B?.click(b),
+    /** hay una prueba de reflejos en pantalla */
+    get reflejos() {
+      return !!B?.qte;
+    },
     warm(draw) {
       show(true);
       c.update(0.016);

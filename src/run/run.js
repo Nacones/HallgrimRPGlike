@@ -1260,7 +1260,7 @@ export function createRun(X) {
     }
 
     if (LEC.on) {
-      return 'Una lección. L para dejarla';
+      return 'Una lección. Cruza la reja para dejarla';
     }
 
     if (FU.frasco) {

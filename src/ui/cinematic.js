@@ -1,4 +1,6 @@
 // Capa de cine y acción: franjas, rótulos, consejos, indicaciones de tecla, anillos cronometrados y salto de escena.
+import { both, cue } from './glyphs.js';
+
 const mk = (c, p, h = '') => {
   const e = document.createElement('div');
   e.className = c;
@@ -6,14 +8,6 @@ const mk = (c, p, h = '') => {
   p.appendChild(e);
   return e;
 };
-
-const PADK = { X: '▲', Clic: 'RB', Espacio: 'A' };
-const L = (k) => (document.querySelector('.con-mando') ? PADK[k] || k : k);
-
-export const keycap = (k) =>
-  /^clic/i.test(k)
-    ? `<i class="kc kc-m${/der/i.test(k) ? ' r' : ''}"></i>`
-    : `<i class="kc${k.length > 2 ? ' w' : ''}">${k}</i>`;
 
 export function createCine(root) {
   const el = mk('hc', root);
@@ -27,7 +21,7 @@ export function createCine(root) {
     el,
     '<svg viewBox="-60 -60 120 120"><circle class="z" r="26"/><circle class="b" r="26"/><circle class="a" r="26"/></svg><span></span><em></em><u><s></s></u>',
   );
-  const sk = mk('hc-skip', el, `${keycap('Espacio')}<em>Saltar</em>`);
+  const sk = mk('hc-skip', el, `${cue('Espacio')}<em>Saltar</em>`);
 
   const tms = {};
 
@@ -66,17 +60,10 @@ export function createCine(root) {
       b.textContent = o.t;
       k.innerHTML = o.k
         .split(' y ')
-        .map((q) =>
-          /^Clic/.test(q)
-            ? keycap(q)
-            : q
-                .split(' ')
-                .map((z) => keycap(z))
-                .join(''),
-        )
+        .map((q) => cue(q))
         .join('<em>y luego</em>');
-      p.textContent = o.d;
-      i.textContent = 'L: dejar la lección';
+      p.innerHTML = o.d;
+      i.innerHTML = both('L: dejar la lección', 'Select: dejar la lección');
       lc.classList.toggle('ok', !!o.ok);
     },
     bars(v) {
@@ -112,7 +99,7 @@ export function createCine(root) {
 
       if (k !== pk) {
         pk = k;
-        pr.children[0].innerHTML = keycap(L(o.key));
+        pr.children[0].innerHTML = cue(o.key);
         pr.children[1].textContent = o.label;
         pr.classList.add('on');
       }
@@ -143,7 +130,7 @@ export function createCine(root) {
 
       if (qk !== k) {
         qk = k;
-        q.children[1].innerHTML = keycap(L(o.key));
+        q.children[1].innerHTML = cue(o.key, o.kind === 'mash' ? 'A' : undefined);
         q.children[2].textContent = o.label || '';
         q.className = 'hc-qte on ' + o.kind;
       }

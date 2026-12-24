@@ -8,6 +8,7 @@ import { applyOption } from '../core/quality.js';
 import { restartGame, returnToMenu, startGame } from '../core/session.js';
 import { clearAll, spawnGroup } from '../enemies/spawner.js';
 import { setHero, switchHero } from '../player/hero-switch.js';
+import { gamepad } from '../core/gamepad.js';
 import { createUI } from './hud.js';
 
 export const ui = createUI(options, {
@@ -45,6 +46,7 @@ export const ui = createUI(options, {
       ui.menu.show('principal');
     });
   },
+  onControl: (a) => gamepad.setup?.(a),
   onPanel: (k) => (k === 't' ? game.panels.talents() : game.panels.map()),
   onQuit: () => returnToMenu(),
 });

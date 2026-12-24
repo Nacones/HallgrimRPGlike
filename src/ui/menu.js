@@ -1,5 +1,6 @@
-// Menús: título, principal, elección de campeón, pausa, opciones, controles y muerte. Todo se maneja con teclado, ratón o mando; cada opción tiene su tecla.
-import { keycap } from './cinematic.js';
+// Menús: título, principal, elección de campeón, pausa, opciones, controles y muerte. Todo se maneja con teclado, mouse o control; cada opción tiene su tecla.
+import { keyLabel, keycap, padcap } from './glyphs.js';
+import { SETUP_STEPS } from '../core/gamepad.js';
 import { esfera, caida, PROLOGO } from './broken-clock.js';
 import { ROOMS } from '../world/dungeon-rooms.js';
 import { VOTO } from '../story/lore.js';
@@ -54,24 +55,44 @@ export const OPTS = {
     ['vozVol', 'Voz de los ecos', 'Chronos y Kālī, cuando cuentan lo que hicieron.', 's'],
     ['subtitulos', 'Subtítulos', 'Escribe en pantalla lo que dicen los ecos.', 'b'],
   ],
+  Control: [
+    ['vibra', 'Vibración', 'Fuerza con la que tiembla el control en cada impacto.', 's'],
+    ['padAyuda', 'Ayuda para apuntar', 'Dirige tus golpes al enemigo que tengas delante.', 'b'],
+    ['padZona', 'Zona muerta', 'Súbela si el campeón camina solo sin tocar el stick.', 's'],
+    [
+      'padIconos',
+      'Botones en pantalla',
+      'Automáticos según tu control, o los que prefieras ver.',
+      'q',
+      ['auto', 'xbox', 'playstation'],
+    ],
+    [
+      'configurar',
+      'Configurar botones',
+      'Si algún botón de tu control USB no hace lo que debe, asígnalos uno por uno.',
+      'a',
+    ],
+    ['fabrica', 'Botones de fábrica', 'Olvida lo que configuraste para este control.', 'a'],
+  ],
 };
 
+/** acción, teclado y mouse, control */
 const CTL = [
-  ['Moverse', 'W A S D', 'Stick izq.'],
-  ['Apuntar', 'Ratón', 'Stick der.'],
+  ['Moverse', 'W A S D', 'LS'],
+  ['Apuntar', 'Mouse', 'RS'],
   ['Golpe ligero (cadena de 3)', 'Clic izq.', 'RB'],
   ['Golpe pesado (mantén para cargar)', 'Clic der.', 'RT'],
   ['Bloquear y parar', 'Shift', 'LB'],
   ['Esquivar', 'Espacio', 'A'],
   ['Fuego · Hielo · Rayo', 'Q · E · R', 'X · Y · B'],
   ['Tierra · Sombra · Luz', 'F · C · V', 'LT + X · Y · B'],
-  ['Acción: asalto, rematar, ecos, velas, usurero', 'X', 'D-pad ▲'],
-  ['Poción', '1', 'D-pad ▼'],
-  ['Dones', 'T', 'D-pad ◀'],
-  ['Mapa', 'M', 'D-pad ▶'],
-  ['Libro de Horas: los cantos ya oídos', 'H', '—'],
-  ['Guía de combate', 'G', 'Select'],
-  ['Pausa', 'Esc', 'Start'],
+  ['Acción: asalto, rematar, ecos, velas, usurero', 'X', 'UP'],
+  ['Poción', '1', 'DOWN'],
+  ['Dones', 'T', 'LEFT'],
+  ['Mapa', 'M', 'RIGHT'],
+  ['Libro de Horas: los cantos ya oídos', 'H', 'R3'],
+  ['Guía de combate', 'G', 'SEL'],
+  ['Pausa', 'Esc', 'START'],
   ['Invocar enemigos (sala de pruebas)', 'Tab', '—'],
 ];
 
@@ -115,7 +136,7 @@ export function createMenu(root, U) {
       'button',
       'mn-i ' + (o.c || ''),
       o.p || s.list || s.e,
-      `${o.key ? `<kbd>${o.key}</kbd>` : ''}<span>${label}</span>${o.r || ''}`,
+      `${o.key ? `<kbd class="tc">${o.key}</kbd>` : ''}<span>${label}</span>${o.r || ''}`,
     );
     b.type = 'button';
     b.tabIndex = -1;
@@ -282,27 +303,29 @@ export function createMenu(root, U) {
       ['Esc', 'B', 'Saltar'],
     ],
     clase: [
-      ['↑ ↓', '✚', 'Campeón'],
+      ['↑ ↓', 'CROSS', 'Campeón'],
       ['Enter', 'A', 'Empezar'],
       ['Esc', 'B', 'Volver'],
     ],
     opciones: [
-      ['↑ ↓', '✚', 'Moverse'],
-      ['← →', '✚', 'Cambiar'],
+      ['↑ ↓', 'CROSS', 'Moverse'],
+      ['← →', 'CROSS', 'Cambiar'],
       ['Q E', 'LB RB', 'Pestaña'],
       ['Esc', 'B', 'Volver'],
     ],
     controles: [['Esc', 'B', 'Volver']],
+    mapear: [],
   };
 
   const paintFoot = () => {
     const L = FOOT[cur?.id] || [
-      ['↑ ↓', '✚', 'Moverse'],
+      ['↑ ↓', 'CROSS', 'Moverse'],
       ['Enter', 'A', 'Elegir'],
       ...(cur?.id === 'pausa' ? [['Esc', 'B', 'Seguir jugando']] : []),
     ];
     foot.innerHTML = L.map(
-      ([k, p, t]) => `<span>${(pad ? p : k).split(' ').map(keycap).join('')}${t}</span>`,
+      ([k, p, t]) =>
+        `<span>${(pad ? p.split(' ').map(padcap) : k.split(' ').map(keycap)).join('')}${t}</span>`,
     ).join('');
   };
 
@@ -366,7 +389,7 @@ export function createMenu(root, U) {
   // ───── título
   {
     const s = scr('titulo');
-    s.e.innerHTML = `<h1>${roto('Hallgrim')}</h1><p class="mn-any">Pulsa cualquier tecla</p>`;
+    s.e.innerHTML = `<h1>${roto('Hallgrim')}</h1><p class="mn-any">Pulsa cualquier tecla o botón</p>`;
     s.e.onclick = () => enter();
   }
 
@@ -471,7 +494,7 @@ export function createMenu(root, U) {
     });
     item(s, 'Controles', () => show('controles'), {
       key: 'K',
-      tip: 'Teclado, ratón y mando.',
+      tip: 'Teclado, mouse y control.',
     });
     item(s, 'Opciones', () => show('opciones'), {
       key: 'O',
@@ -507,7 +530,7 @@ export function createMenu(root, U) {
 
     const paint = (c) => {
       U.setClass(c.id);
-      d.innerHTML = `<h3>${c.title || c.hero || ''}</h3><p class="cl">${c.label}</p><p class="vo">${VOTO[c.id]}</p>${c.arma ? `<p class="ar">${c.arma}</p>` : ''}${c.stat ? `<dl>${['Cadencia', 'Daño', 'Alcance'].map((n, i) => `<div><dt>${n}</dt><dd>${c.stat[i]}</dd></div>`).join('')}</dl>` : ''}${c.passive ? `<p class="pa"><b>${c.passive.name}.</b> ${c.passive.desc}</p>` : ''}<ul>${c.skills.map((k) => `<li>${U.elSvg(k.id)}<div><b>${k.name}</b><span>${k.desc || ''}</span></div><kbd>${k.key}</kbd></li>`).join('')}</ul><button type="button" tabindex="-1" class="mn-go">Empezar <kbd>Enter</kbd></button>`;
+      d.innerHTML = `<h3>${c.title || c.hero || ''}</h3><p class="cl">${c.label}</p><p class="vo">${VOTO[c.id]}</p>${c.arma ? `<p class="ar">${c.arma}</p>` : ''}${c.stat ? `<dl>${['Cadencia', 'Daño', 'Alcance'].map((n, i) => `<div><dt>${n}</dt><dd>${c.stat[i]}</dd></div>`).join('')}</dl>` : ''}${c.passive ? `<p class="pa"><b>${c.passive.name}.</b> ${c.passive.desc}</p>` : ''}<ul>${c.skills.map((k) => `<li>${U.elSvg(k.id)}<div><b>${k.name}</b><span>${k.desc || ''}</span></div><kbd>${keyLabel(k.key)}</kbd></li>`).join('')}</ul><button type="button" tabindex="-1" class="mn-go">Empezar <kbd>${keyLabel('Enter', 'A')}</kbd></button>`;
       d.lastChild.onclick = () => ok();
       d.getAnimations?.().forEach((a) => a.cancel());
       d.animate?.(
@@ -706,6 +729,12 @@ export function createMenu(root, U) {
 
       for (const [k, n, d, ty, vals] of OPTS[tab]) {
         const it = item(s, n, null, { tip: d, c: 'op' });
+
+        if (ty === 'a') {
+          it.fn = () => U.cb('onControl', k);
+          continue;
+        }
+
         const v = mk('div', 'mn-v', it.b);
 
         const set = (x) => {
@@ -754,7 +783,10 @@ export function createMenu(root, U) {
           it.fn = () => set(!U.state[k]);
         } else {
           v.classList.add('ch');
-          const nm = { auto: 'Automática' };
+          const nm = {
+            auto: k === 'padIconos' ? 'Automáticos' : 'Automática',
+            playstation: 'PlayStation',
+          };
 
           paint = () => {
             v.innerHTML = `<em>‹</em><b>${nm[U.state[k]] || U.state[k][0].toUpperCase() + U.state[k].slice(1)}</b><em>›</em>`;
@@ -785,7 +817,7 @@ export function createMenu(root, U) {
       'div',
       'mn-win',
       s.e,
-      `<header><h2>Controles</h2></header><table><thead><tr><th></th><th>Teclado y ratón</th><th>Mando</th></tr></thead><tbody>${CTL.map(
+      `<header><h2>Controles</h2></header><table><thead><tr><th></th><th>Teclado y mouse</th><th>Control</th></tr></thead><tbody>${CTL.map(
         ([a, k, p]) =>
           `<tr><td>${a}</td><td>${k
             .split(' · ')
@@ -795,7 +827,7 @@ export function createMenu(root, U) {
               ? '—'
               : p
                   .split(' · ')
-                  .map((q) => q.split(' + ').map(keycap).join('<s>+</s>'))
+                  .map((q) => q.split(' + ').map(padcap).join('<s>+</s>'))
                   .join('')
           }</td></tr>`,
       ).join('')}</tbody></table>`,
@@ -803,6 +835,46 @@ export function createMenu(root, U) {
     void w;
     s.list = mk('div', 'mn-ol', s.e.firstChild);
     item(s, 'Volver', () => back(), { c: 'vol' });
+  }
+
+  // ───── configurar los botones de un control
+  let setupEl = null;
+  {
+    const s = scr('mapear', 'mn-p');
+    const w = mk('div', 'mn-win mn-map', s.e, '<header><h2>Configurar botones</h2></header>');
+    setupEl = {
+      name: mk('p', 'mn-map-n', w),
+      ask: mk('p', 'mn-map-q', w),
+      bar: mk('i', 'mn-map-b', w, '<u></u>'),
+      hint: mk('p', 'mn-map-h', w, 'Si tu control no lo tiene, espera o sáltalo.'),
+      last: '',
+    };
+    s.list = mk('nav', 'mn-l', w);
+    item(s, 'Saltar este botón', () => U.cb('onControl', 'saltar'));
+    item(s, 'Cancelar', () => back());
+
+    s.back = () => {
+      U.cb('onControl', 'cancelar');
+      stack.pop();
+      show('opciones', false);
+    };
+  }
+
+  function paintSetup(setup, name) {
+    const q = SETUP_STEPS[setup.index];
+
+    if (!q) {
+      return;
+    }
+
+    if (setupEl.last !== q[0]) {
+      setupEl.last = q[0];
+      setupEl.name.textContent = `${name} · ${setup.index + 1} de ${SETUP_STEPS.length}`;
+      setupEl.ask.innerHTML = `${q[1]}${q[2] === 'b' ? padcap(q[0]) : ''}`;
+      U.move();
+    }
+
+    setupEl.bar.firstChild.style.width = setup.left * 100 + '%';
   }
 
   // ───── muerte
@@ -844,10 +916,11 @@ export function createMenu(root, U) {
   const setPad = (v) => {
     if (pad !== v) {
       pad = v;
-      root.classList.toggle('con-mando', v);
+      document.documentElement.classList.toggle('con-control', v);
 
       if (cur) {
         paintFoot();
+        arco();
       }
     }
   };
@@ -889,7 +962,9 @@ export function createMenu(root, U) {
       return false;
     }
 
-    setPad(false);
+    if (e.isTrusted) {
+      setPad(false);
+    }
 
     if (e.repeat && !/^Arrow|^Key[WS]$/.test(e.code)) {
       return true;
@@ -950,6 +1025,7 @@ export function createMenu(root, U) {
     nav,
     back,
     setPad,
+    paintSetup,
     resume,
     get id() {
       return cur?.id || null;

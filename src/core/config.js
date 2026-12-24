@@ -71,4 +71,8 @@ export const options = {
   resplandor: 0.5,
   vozVol: 0.85,
   subtitulos: true,
+  vibra: 0.7,
+  padZona: 0.3,
+  padAyuda: true,
+  padIconos: 'auto',
 };

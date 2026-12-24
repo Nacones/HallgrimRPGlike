@@ -243,7 +243,7 @@ export function createPruebas(X, { glowM, dyn, colAdd, colDel }) {
     let tic;
     DT.reloj = {
       g,
-      hud: () => 'Los brazos de la Rueda barren la sala: crúzalos con Espacio',
+      hud: () => 'Los brazos de la Rueda barren la sala: crúzalos esquivando',
       start() {
         a = 0.6;
         k = 3.6;

@@ -4,6 +4,7 @@ import { options } from './config.js';
 import { game, player } from './state.js';
 import { tmpS } from './scratch.js';
 import { audio, camera } from './engine.js';
+import { rumble } from './gamepad.js';
 import { EL } from '../combat/elements.js';
 
 export const sfx = (n, p = player.pos, o = {}) => {
@@ -19,6 +20,7 @@ export const sfx = (n, p = player.pos, o = {}) => {
 
 export const shake = (a) => {
   game.trauma = Math.min(1, game.trauma + a * options.shake);
+  rumble(a * options.vibra * 1.4);
 };
 
 export const hitStop = (s) => {

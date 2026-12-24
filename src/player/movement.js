@@ -3,7 +3,7 @@ import { clamp, vec3 } from '../core/math.js';
 import { CFG } from '../core/config.js';
 import { keys } from '../core/state.js';
 import { room } from '../core/engine.js';
-import { gamepad } from '../core/input.js';
+import { gamepad } from '../core/gamepad.js';
 
 export function moveDir(o) {
   let x = 0;

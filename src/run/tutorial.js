@@ -1,4 +1,6 @@
 // La primera lección, en La Víspera: el cuerpo recuerda cómo se pelea. Un inacabado se levanta y espera. Se puede dejar cruzando la reja o con L.
+import { both } from '../ui/glyphs.js';
+
 const KEYN = {
   fuego: 'Q',
   hielo: 'E',
@@ -44,7 +46,7 @@ export function createLeccion(X, R) {
     return [
       {
         t: 'Camina',
-        d: 'Muévete por la sala. El cursor marca hacia dónde miras.',
+        d: `Muévete por la sala. ${both('El cursor marca', 'El stick derecho marca')} hacia dónde miras.`,
         k: 'W A S D',
         ok: () => Math.hypot(P.pos.x - p0.x, P.pos.z - p0.z) > 2.6,
       },

@@ -1,4 +1,5 @@
 // Calidad gráfica: medición del equipo, niveles y opciones de imagen y sonido.
+import { gamepad } from './gamepad.js';
 import { game } from './state.js';
 import { audio, fx, post, renderer, resize } from './engine.js';
 import { hitboxLines } from './debug-hitboxes.js';
@@ -83,6 +84,10 @@ export function applyOption(k, v) {
     } else {
       setQuality(v);
     }
+  }
+
+  if (k === 'padIconos') {
+    gamepad.setup?.('estilo');
   }
 
   if (k === 'gore') {

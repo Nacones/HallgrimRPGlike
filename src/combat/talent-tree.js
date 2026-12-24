@@ -1,4 +1,7 @@
 // Árbol de talentos: seis ramas (una por habilidad) con nodos, rangos, requisitos y conexiones. Las reglas viven aquí; run/run.js guarda los puntos y skill-commands.js aplica los efectos.
+import { both, glyph, keyLabel } from '../ui/glyphs.js';
+
+const CLIC = both('Clic', glyph('A'));
 const isVariant = (node) => Number(node) === 1 || Number(node) === 2;
 
 export const RANGO = { p: 3, r: 3 };
@@ -148,21 +151,21 @@ export function pintarArbol(box, o) {
     if (k === 's') {
       T = S.name;
       d = S.desc;
-      sub = `Tecla ${KEYS[s]} · recarga ${cd(rank(s, 'r'))} latidos`;
-      uso = t.v ? 'Clic: volver a la forma original' : 'Forma original activa';
+      sub = `${keyLabel(KEYS[s])} · recarga ${cd(rank(s, 'r'))} latidos`;
+      uso = t.v ? `${CLIC}: volver a la forma original` : 'Forma original activa';
     } else if (isVariant(k)) {
       [T, d] = S.v[k - 1];
       sub = `Variante de ${S.name}`;
       uso = n
         ? t.v === Number(k)
-          ? 'Activa. Clic: volver a la original'
-          : 'Clic: usar esta variante'
+          ? `Activa. ${CLIC}: volver a la original`
+          : `${CLIC}: usar esta variante`
         : '';
     } else if (k === 'el') {
       T = 'Infusión';
       d = `Cambia el elemento de ${S.name} por cualquiera de los seis.`;
       sub = `Ahora: ${EL[t.el].label}`;
-      uso = n ? 'Clic: elegir elemento' : '';
+      uso = n ? `${CLIC}: elegir elemento` : '';
     } else if (k === 'p') {
       T = 'Filo';
       d = `${S.name} hace un ${n ? n * 6 : 6} % más de daño.`;
@@ -192,7 +195,7 @@ export function pintarArbol(box, o) {
         : e === 'sp' || (e === 'si' && k !== 's' && n < tope(k) && act && !R.pts)
           ? 'No te quedan dones por repartir.'
           : '';
-    return `<b>${T}</b>${sub ? `<small>${sub}</small>` : ''}${k !== 's' ? `<i>Rango ${n} de ${tope(k)}</i>` : ''}<p>${d}</p>${next ? `<p class="nx">${next}</p>` : ''}${falta ? `<p class="no">${falta}</p>` : ''}${!falta && !R.inCombat() && k !== 's' && n < tope(k) ? '<p class="ok">Clic: entregar un don</p>' : ''}${uso && !R.inCombat() ? `<p class="us">${uso}</p>` : ''}${n && k !== 's' && !R.inCombat() ? '<p class="us">Clic derecho: recuperar el don</p>' : ''}`;
+    return `<b>${T}</b>${sub ? `<small>${sub}</small>` : ''}${k !== 's' ? `<i>Rango ${n} de ${tope(k)}</i>` : ''}<p>${d}</p>${next ? `<p class="nx">${next}</p>` : ''}${falta ? `<p class="no">${falta}</p>` : ''}${!falta && !R.inCombat() && k !== 's' && n < tope(k) ? `<p class="ok">${CLIC}: entregar un don</p>` : ''}${uso && !R.inCombat() ? `<p class="us">${uso}</p>` : ''}${n && k !== 's' && !R.inCombat() ? `<p class="us">${both('Clic derecho', glyph('X'))}: recuperar el don</p>` : ''}`;
   };
 
   const ficha = (b, s, k) => {

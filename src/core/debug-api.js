@@ -28,7 +28,7 @@ import { triggerReaction } from '../combat/reactions.js';
 import { BASIC, SKILLS } from '../combat/skills.js';
 import { setMark } from '../combat/statuses.js';
 import { cameraDirector } from './camera.js';
-import { gamepad } from './input.js';
+import { gamepad } from './gamepad.js';
 import { step } from './loop.js';
 import { restartGame, returnToMenu, startGame } from './session.js';
 import { enemyContext } from '../enemies/enemy-context.js';

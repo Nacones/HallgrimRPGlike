@@ -4,6 +4,7 @@ import { pintarArbol } from '../combat/talent-tree.js';
 import { HISTORIA, CANTO, PARTES } from '../story/verses.js';
 import { REL } from '../combat/resources.js';
 import { QUIEN, JARRA } from '../story/dialogues.js';
+import { keyLabel } from './glyphs.js';
 import { MARGEN, USURERO, EBBE, EPILOGO } from '../story/lore.js';
 
 const ICON = {
@@ -128,19 +129,19 @@ export function createPanels({
     const hd = h('header', '', w);
 
     if (tabs) {
-      const n = h('nav', '', hd, '<kbd>Q</kbd>');
+      const n = h('nav', '', hd, `<kbd>${keyLabel('Q', 'LB')}</kbd>`);
 
       for (const [id, l, k] of TABS()) {
-        B(n, `${l}<kbd>${k}</kbd>`, () => open(id), id === mode ? 'on' : '');
+        B(n, `${l}<kbd class="tc">${k}</kbd>`, () => open(id), id === mode ? 'on' : '');
       }
 
-      h('kbd', '', n, 'E');
+      h('kbd', '', n, keyLabel('E', 'RB'));
     }
 
     h('div', 'hgp-tt', hd, `<h2>${title}</h2><p>${sub || ''}</p>`);
 
     if (tabs) {
-      B(hd, '<kbd>Esc</kbd> Volver', close, 'hgp-x');
+      B(hd, `<kbd>${keyLabel('Esc', 'B')}</kbd> Volver`, close, 'hgp-x');
     }
 
     return h('div', 'hgp-body', w);
@@ -162,14 +163,14 @@ export function createPanels({
       sfx,
       refresh,
       tabs: (hd) => {
-        const n = h('nav', '', hd, '<kbd>Q</kbd>');
+        const n = h('nav', '', hd, `<kbd>${keyLabel('Q', 'LB')}</kbd>`);
 
         for (const [id, l, k] of TABS()) {
-          B(n, `${l}<kbd>${k}</kbd>`, () => open(id), id === mode ? 'on' : '');
+          B(n, `${l}<kbd class="tc">${k}</kbd>`, () => open(id), id === mode ? 'on' : '');
         }
 
-        h('kbd', '', n, 'E');
-        B(hd, '<kbd>Esc</kbd> Volver', close, 'hgp-x');
+        h('kbd', '', n, keyLabel('E', 'RB'));
+        B(hd, `<kbd>${keyLabel('Esc', 'B')}</kbd> Volver`, close, 'hgp-x');
       },
     });
   }
@@ -207,7 +208,7 @@ export function createPanels({
         'article',
         own ? 'own' : '',
         g,
-        `${svg(s, EL)}<h3>${k.name}</h3><p>${k.desc}</p><small>Recarga ${k.cd} latidos · tecla <kbd>${KEYS[s]}</kbd></small>`,
+        `${svg(s, EL)}<h3>${k.name}</h3><p>${k.desc}</p><small>Recarga ${k.cd} latidos · <kbd>${keyLabel(KEYS[s])}</kbd></small>`,
       );
       B(
         a,
@@ -412,7 +413,7 @@ export function createPanels({
     b.classList.add('lb');
 
     if (solo) {
-      B(box.querySelector('header'), '<kbd>Esc</kbd> Volver', close, 'hgp-x');
+      B(box.querySelector('header'), `<kbd>${keyLabel('Esc', 'B')}</kbd> Volver`, close, 'hgp-x');
     }
 
     const n = h('nav', 'lb-i', b);
@@ -601,6 +602,11 @@ export function createPanels({
       return;
     }
 
+    if (a === 'alt') {
+      c?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      return;
+    }
+
     if (i < 0) {
       L[0]?.focus();
       return;
@@ -637,6 +643,10 @@ export function createPanels({
     },
     close,
     nav,
+    /** desplaza lo que haya para leer (stick derecho) */
+    scroll(d) {
+      (box.querySelector('.lb-p') || box.querySelector('.hgp-body'))?.scrollBy(0, d);
+    },
     talents: () => open('t'),
     shop: () => open('x'),
     map: () => open('m'),
@@ -846,7 +856,7 @@ export function createPanels({
 
       last = s;
       document.querySelector('.hg-med')?.style.setProperty('--xp', d.xp.toFixed(3));
-      hudEl.innerHTML = `<div class="re"><p class="oro"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5"/><path d="M10 4.5l3.4 5.5-3.4 5.5L6.6 10z"/></svg><b>${d.gold}</b></p>${d.pts ? `<p class="pt"><b>${d.pts}</b> ${d.pts === 1 ? 'don por repartir' : 'dones por repartir'} <kbd>T</kbd></p>` : ''}</div><div class="xp"><i style="transform:scaleX(${d.xp.toFixed(3)})"></i></div><div class="pot" aria-label="Pociones"><kbd>1</kbd>${'<i class="on"></i>'.repeat(d.pot)}${'<i></i>'.repeat(Math.max(0, d.potMax - d.pot))}</div>`;
+      hudEl.innerHTML = `<div class="re"><p class="oro"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5"/><path d="M10 4.5l3.4 5.5-3.4 5.5L6.6 10z"/></svg><b>${d.gold}</b></p>${d.pts ? `<p class="pt"><b>${d.pts}</b> ${d.pts === 1 ? 'don por repartir' : 'dones por repartir'} <kbd>${keyLabel('T')}</kbd></p>` : ''}</div><div class="xp"><i style="transform:scaleX(${d.xp.toFixed(3)})"></i></div><div class="pot" aria-label="Pociones"><kbd>${keyLabel('1')}</kbd>${'<i class="on"></i>'.repeat(d.pot)}${'<i></i>'.repeat(Math.max(0, d.potMax - d.pot))}</div>`;
       goalEl.innerHTML = `<small>${d.room || ''}</small><b></b>`;
       goalEl.lastChild.textContent = d.goal;
     },

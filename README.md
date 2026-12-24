@@ -29,7 +29,7 @@ Abre la dirección que muestra la consola. La galería de las cinco Anomalías e
 
 ## Controles
 
-| Acción                 | Teclado y ratón          |
+| Acción                 | Teclado y mouse          |
 | ---------------------- | ------------------------ |
 | Moverse                | `W` `A` `S` `D`          |
 | Golpe ligero y fuerte  | Clic izquierdo y derecho |
@@ -42,7 +42,20 @@ Abre la dirección que muestra la consola. La galería de las cinco Anomalías e
 | Guía                   | `G`                      |
 | Pausa                  | `Esc`                    |
 
-También se juega con mando.
+### Control USB o Bluetooth
+
+Conéctalo y pulsa cualquier botón. Los de Xbox y PlayStation funcionan sin configurar nada. Si es genérico y algún botón no cuadra, asígnalos en **Opciones → Control → Configurar botones**.
+
+| Acción                | Control                             |
+| --------------------- | ----------------------------------- |
+| Moverse y apuntar     | Stick izquierdo y derecho           |
+| Golpe ligero y fuerte | `RB` y `RT`                         |
+| Esquivar              | `A`                                 |
+| Bloquear y parar      | `LB`                                |
+| Habilidades           | `X` `Y` `B`, y con `LT` las otras 3 |
+| Usar, poción          | Cruceta arriba, abajo               |
+| Dones, mapa y libro   | Cruceta izquierda, derecha, y `R3`  |
+| Guía y pausa          | `Select` y `Start`                  |
 
 ## Comandos
 
