@@ -10,6 +10,12 @@ El tiempo se partió, los dioses cayeron al barro y del hueco salieron las Anoma
 - **Cuatro jefes** con refuerzos y un jefe gigante de tres fases.
 - **Historia en quince cantos**, contada con voz por dos ecos.
 
+## Jugar
+
+**https://nacones.github.io/HallgrimRPGlike/**
+
+Funciona en un navegador de computador con WebGL 2, sin instalar nada. Cada cambio en `main` actualiza el juego solo (`.github/workflows/pages.yml`).
+
 ## Empezar
 
 Necesitas [Node.js](https://nodejs.org) 20.19 o superior y un navegador con WebGL 2.

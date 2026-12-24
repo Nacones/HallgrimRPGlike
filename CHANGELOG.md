@@ -7,3 +7,4 @@
 - Refuerzos constantes en los jefes y entrada propia para cada uno.
 - Lección inicial, compañeros junto al fuego, frascos, reliquias y piedras de Ebbe.
 - Proyecto reorganizado en módulos, con Vite, linter, pruebas y documentación.
+- El juego se compila y se sube solo a GitHub Pages.
