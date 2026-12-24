@@ -1,0 +1,71 @@
+# Arquitectura
+
+## Arranque
+
+`src/main.js` es el único punto de entrada y monta el juego en este orden:
+
+1. `core/engine.js` crea el renderizador, la escena, la sala, los efectos, los campeones y el audio.
+2. `core/warm-up.js` dibuja una vez todo lo que existe, para que nada se compile en plena pelea.
+3. `core/systems.js` crea lo que depende del combate: salas, jefe gigante, narrador, paneles y partida.
+4. `core/loop.js` arranca el bucle.
+
+## Un paso del juego
+
+`step(dt)` avanza la simulación y `runFrame` la llama una vez por fotograma. El orden importa:
+
+```
+entrada → jugador → temporizadores → zonas → partida → enemigos → proyectiles → efectos → cámara → interfaz
+```
+
+`step` no necesita pantalla ni reloj real. Por eso las pruebas pueden jugar una mazmorra entera en un minuto.
+
+## Estado
+
+`core/state.js` reúne lo que comparten los módulos:
+
+- `game`: valores que cambian, como el campeón actual, el tiempo o la partida en curso.
+- `player`: el jugador (vida, aliento, pulso, posición).
+- `enemies`, `projectiles`, `zones`, `tasks`, `timers`: colecciones que se modifican en su sitio.
+
+Un módulo que necesita cambiar un valor compartido escribe en `game`. El resto de variables son privadas de su archivo.
+
+## Del botón al golpe
+
+```
+core/input.js            traduce la tecla a una orden
+combat/commands.js       la guarda un instante y la ejecuta cuando se puede
+combat/actions.js        lanza la animación y espera su evento de golpe
+combat/melee.js          busca a quién alcanza (o projectiles.js, o areas.js)
+combat/damage.js         ventaja elemental, crítico, costra y marca
+combat/reactions.js      si había otra marca, la reacción
+```
+
+Las habilidades (`combat/skills.js`) no tocan el motor: reciben `abilityKit`, un conjunto de herramientas. Si un talento les cambia el elemento, `infuseKit` les entrega ese mismo conjunto ya traducido.
+
+## Dónde tocar cada cosa
+
+| Quiero cambiar…                                                | Archivo                                                               |
+| -------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Vida, aliento y coste de esquivar de un campeón                | `combat/resources.js` (`CUERPO`)                                      |
+| Cuánto pulso se gana y se gasta                                | `combat/resources.js` (`PULSO`, `coste`)                              |
+| Daño y recarga de una habilidad                                | `combat/skills.js`                                                    |
+| Ventajas y reacciones                                          | `combat/elements.js`, `combat/reactions.js`                           |
+| Oleadas y forma de una sala                                    | `world/dungeon-rooms.js`                                              |
+| Dificultad según la profundidad, refuerzos y mecánicas de jefe | `run/run.js`                                                          |
+| Reliquias                                                      | `combat/resources.js` (`REL`)                                         |
+| Un enemigo nuevo                                               | `enemies/foes/`, con el formato de [enemy-format.md](enemy-format.md) |
+| Diálogos junto al fuego                                        | `story/dialogues.js`                                                  |
+| El Libro de Horas                                              | `story/*.txt`, y después `npm run story`                              |
+
+## Convenciones
+
+- Carpetas, archivos y funciones del núcleo en inglés. El vocabulario del juego se queda en español: `guerrero`, `costra`, `pulso`, `fosa`.
+- Los identificadores de campeones, elementos y salas son claves de datos y se guardan en las partidas. No los renombres sin migrar el guardado.
+- Nada se crea en cada fotograma: los vectores temporales viven en `core/scratch.js` y las mallas se reutilizan.
+- Los archivos de `src/data/` los generan los programas de `tools/`.
+
+## Deuda conocida
+
+- `core/engine.js`, `ui/interface.js` y otros módulos se importan en círculo. Funciona porque las referencias se usan después del arranque, pero obliga a no ejecutar lógica al cargar un módulo.
+- `enemies/enemy.js`, `run/run.js`, `world/room.js` y los tres archivos de `effects/` siguen siendo grandes. Son el siguiente paso si se quiere dividir más.
+- Dentro de esos archivos quedan nombres cortos (`P`, `V`, `R`) heredados del prototipo.
