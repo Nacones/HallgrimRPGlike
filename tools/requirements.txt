@@ -1,0 +1,8 @@
+numpy
+scipy
+scikit-image
+fast-simplification
+# Solo para build_voices.py
+soundfile
+praat-parselmouth
+sherpa-onnx
