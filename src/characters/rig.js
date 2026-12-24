@@ -2891,6 +2891,7 @@ else if(kd==4){float l=LOD(260.),y=vP.y*260.*6.2832,x=(vP.x*.82+vP.z*.57)*260.*6
  diffuseColor.rgb*=(.70+.60*nn)*(1.+.20*wv*l)*(1.+(fz-.5)*.45*z);hgt=nn*.55+wv*.045*l+(fz-.5)*.14*z;rgM=.08;}
 else{float l=LOD(150.),g=l>0.?n3(vec3(vP.x*150.,vP.y*22.,vP.z*150.)):.5,c=LOD(34.)*(1.-smoothstep(.0,.045,abs(n3(vP*34.+3.)-.5)));
  diffuseColor.rgb*=(.80+.40*nn)*(1.-.22*(1.-g)*l)*(1.-.55*c);hgt=nn*.35+(g-.5)*.10*l-.16*c;rgM=(nn-.5)*.3+.15*c;}
+float hx=dFdx(hgt),hy=dFdy(hgt);vec3 bX=dFdx(-vViewPosition),bY=dFdy(-vViewPosition); // antes del discard
 if(uDis>0.){float d=n3(vP*14.)*.7+n3(vP*40.)*.3;if(d<uDis)discard;}`,
       )
       .replace(
@@ -2900,7 +2901,7 @@ if(uDis>0.){float d=n3(vP*14.)*.7+n3(vP*40.)*.3;if(d<uDis)discard;}`,
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vR.y;')
       .replace(
         '#include <normal_fragment_maps>',
-        `{vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);float hx=dFdx(hgt),hy=dFdy(hgt);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float det=dot(dx,r1);normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2)*uBmp.x);}`,
+        `{vec3 r1=cross(bY,normal),r2=cross(normal,bX);float det=dot(bX,r1);vec3 bN=abs(det)*normal-sign(det)*(hx*r1+hy*r2)*uBmp.x;float bL=dot(bN,bN);if(bL>1e-16)normal=bN*inversesqrt(bL);}`,
       )
       .replace(
         '#include <emissivemap_fragment>',

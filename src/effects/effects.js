@@ -1436,7 +1436,10 @@ export function createFX(scene, camera, room) {
       )
       .replace(
         '#include <color_fragment>',
-        `float tl=floor(vI.x+.5);vec3 at=texture2D(dA,(vec2(mod(tl,4.),floor(tl/4.))+vQ)*vec2(.25,.5)).rgb;float er=texture2D(dN,vQ*.6+vI.w).r;float fa=vI.y;float al,wet=0.;
+        `float tl=floor(vI.x+.5);vec3 at=texture2D(dA,(vec2(mod(tl,4.),floor(tl/4.))+vQ)*vec2(.25,.5)).rgb;float er=texture2D(dN,vQ*.6+vI.w).r;
+// Las derivadas van antes del discard: después no están definidas y en algunas gráficas salen NaN.
+vec3 bX=dFdx(-vViewPosition),bY=dFdy(-vViewPosition);float hh=at.g*.005+at.r*.004;float hX=dFdx(hh),hY=dFdy(hh);
+float fa=vI.y;float al,wet=0.;
 if(tl<3.5){float cut=.5+(1.-fa)*.65*(.4+er);al=smoothstep(cut-.07,cut+.06,at.r)*.97;diffuseColor.rgb=mix(vec3(.105,.0016,.0014),vec3(.030,.0005,.0006),smoothstep(.2,.8,at.g))*(.75+.5*er);wet=1.;}
 else if(tl<5.5){al=smoothstep(.12,.55,at.r)*fa;diffuseColor.rgb=vec3(.004);}
 else if(tl<6.5){al=smoothstep(.15,.9,at.r+(er-.5)*.3)*.86*fa;diffuseColor.rgb=vec3(.006,.0055,.005);}
@@ -1449,7 +1452,7 @@ diffuseColor.a=al;if(al<.01)discard;`,
       )
       .replace(
         '#include <normal_fragment_maps>',
-        'if(wet>.5){float hh=at.g*.005+at.r*.004;vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float det=dot(dx,r1);normal=normalize(abs(det)*normal-sign(det)*(dFdx(hh)*r1+dFdy(hh)*r2));}',
+        'if(wet>.5){vec3 r1=cross(bY,normal),r2=cross(normal,bX);float det=dot(bX,r1);vec3 bN=abs(det)*normal-sign(det)*(hX*r1+hY*r2);float bL=dot(bN,bN);if(bL>1e-16)normal=bN*inversesqrt(bL);}',
       )
       .replace(
         '#include <emissivemap_fragment>',

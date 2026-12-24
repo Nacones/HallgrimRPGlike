@@ -6,14 +6,21 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const NL = 6;
 const LV = 6;
-const VP = `uniform sampler2D tDepth;uniform mat4 uPI;uniform vec2 uUV;
-vec3 vp(vec2 u){float d=textureLod(tDepth,u*uUV,0.).x;vec4 p=uPI*vec4(u*2.-1.,d*2.-1.,1.);return p.xyz/p.w;}`;
+// La profundidad se lee por píxel exacto. A media resolución el centro cae justo entre dos píxeles y cada gráfica
+// redondea a un lado distinto: con una lectura normal la oclusión dibujaba bandas negras en el suelo.
+const VP = `uniform highp sampler2D tDepth;uniform mat4 uPI;uniform vec2 uUV,uPix;
+vec3 vt(ivec2 t){t=clamp(t,ivec2(0),ivec2(uPix)-1);float d=texelFetch(tDepth,t,0).x;vec4 p=uPI*vec4((vec2(t)+.5)/uPix*2.-1.,d*2.-1.,1.);return p.xyz/p.w;}
+ivec2 px2(vec2 u){return ivec2(floor(u*uPix-.25));}
+vec3 vp(vec2 u){return vt(px2(u));}`;
+// Un solo valor inválido (NaN o infinito) se convertía en una mancha blanca al difuminar el resplandor.
+const SANO =
+  'vec3 sano(vec3 c){return all(greaterThanEqual(c,vec3(-6e4)))&&all(lessThanEqual(c,vec3(6e4)))?c:vec3(0.);}';
 // rgb = luz dispersada en la bruma por fuegos y hechizos (integral analítica) · a = oclusión
-const AIR = `${VP}uniform vec2 uP,uPx;uniform float uN,uAO;uniform vec4 uL[${NL}];uniform vec3 uC[${NL}];varying vec2 v;
-void main(){vec3 p=vp(v);float ao=1.;
+const AIR = `${VP}${SANO}uniform vec2 uP;uniform float uN,uAO;uniform vec4 uL[${NL}];uniform vec3 uC[${NL}];varying vec2 v;
+void main(){ivec2 T=px2(v);vec3 p=vt(T);float ao=1.;
  if(uAO>0.){
-  vec3 r=vp(v+vec2(uPx.x,0.))-p,l=p-vp(v-vec2(uPx.x,0.)),t=vp(v+vec2(0.,uPx.y))-p,b=p-vp(v-vec2(0.,uPx.y));
-  vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b));
+  vec3 r=vt(T+ivec2(1,0))-p,l=p-vt(T-ivec2(1,0)),t=vt(T+ivec2(0,1))-p,b=p-vt(T-ivec2(0,1));
+  vec3 n=cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b);n/=max(length(n),1e-9);
   float a=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))*6.2831853,occ=0.,w=0.;
   vec2 R=uP*.5/-p.z;
   for(int i=0;i<10;i++){float fi=float(i);if(fi>=uN)break;float k=(fi+.5)/uN;float an=a+fi*2.39996;k=mix(.05,.75,k*k);
@@ -23,13 +30,12 @@ void main(){vec3 p=vp(v);float ao=1.;
  float L=length(p);vec3 rd=p/L,air=vec3(0.);
  for(int i=0;i<${NL};i++){if(uL[i].w<=0.)continue;vec3 q=uL[i].xyz;float b=dot(q,rd);float h2=max(dot(q,q)-b*b,.0)+.12;float h=sqrt(h2);
   float I=(atan((L-b)/h)+atan(b/h))/h;float f=smoothstep(uL[i].w,0.,h);air+=uC[i]*I*f*f;}
- gl_FragColor=vec4(air,ao);}`;
+ gl_FragColor=vec4(sano(air),ao>=0.&&ao<=1.?ao:1.);}`;
 const BLUR = `${VP}uniform sampler2D tS;uniform vec2 uPx;varying vec2 v;
 void main(){float z=vp(v).z;vec4 s=vec4(0.);float w=0.;
  for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec2 u=v+(vec2(x,y)-1.5)*uPx;float k=1./(.02+abs(vp(u).z-z));s+=texture2D(tS,u*uUV)*k;w+=k;}
  gl_FragColor=s/w;}`;
-const CL =
-  'uniform sampler2D tS;uniform vec2 uPx,uMax;varying vec2 v;vec3 S(vec2 o){return textureLod(tS,min(v*uMax+o*uPx,uMax-uPx*.5),0.).rgb;}';
+const CL = `${SANO}uniform sampler2D tS;uniform vec2 uPx,uMax;varying vec2 v;vec3 S(vec2 o){return sano(textureLod(tS,min(v*uMax+o*uPx,uMax-uPx*.5),0.).rgb);}`;
 const DOWN = `${CL}uniform float uTh;float kw(vec3 c){return 1./(1.+max(c.r,max(c.g,c.b)));}
 void main(){vec3 a=S(vec2(-2.,-2.)),b=S(vec2(0.,-2.)),c=S(vec2(2.,-2.)),d=S(vec2(-2.,0.)),e=S(vec2(0.)),f=S(vec2(2.,0.)),g=S(vec2(-2.,2.)),h=S(vec2(0.,2.)),i=S(vec2(2.,2.)),j=S(vec2(-1.,-1.)),k=S(vec2(1.,-1.)),l=S(vec2(-1.,1.)),m=S(vec2(1.,1.));vec3 o;
  if(uTh>0.){vec3 q0=(j+k+l+m)*.25,q1=(a+b+d+e)*.25,q2=(b+c+e+f)*.25,q3=(d+e+g+h)*.25,q4=(e+f+h+i)*.25;
@@ -38,9 +44,9 @@ void main(){vec3 a=S(vec2(-2.,-2.)),b=S(vec2(0.,-2.)),c=S(vec2(2.,-2.)),d=S(vec2
  else o=e*.125+(a+c+g+i)*.03125+(b+d+f+h)*.0625+(j+k+l+m)*.125;
  gl_FragColor=vec4(max(o,0.),1.);}`;
 const UP = `${CL}uniform float uK;void main(){vec3 o=S(vec2(0.))*4.+(S(vec2(-1.,0.))+S(vec2(1.,0.))+S(vec2(0.,-1.))+S(vec2(0.,1.)))*2.+S(vec2(-1.,-1.))+S(vec2(1.,-1.))+S(vec2(-1.,1.))+S(vec2(1.,1.));gl_FragColor=vec4(o/16.*uK,1.);}`;
-const FINAL = `uniform sampler2D tS,tB,tA;${VP}uniform vec2 uPx,uBM,uAPx,uAUV,uRes;uniform float uBloom,uAO,uAir,uSharp,uFxaa,uExp,uTime,hurt,slow,flash,uHN,uAsp;
+const FINAL = `uniform sampler2D tS,tB,tA;${VP}${SANO}uniform vec2 uPx,uBM,uAPx,uAUV,uRes;uniform float uBloom,uAO,uAir,uSharp,uFxaa,uExp,uTime,hurt,slow,flash,uHN,uAsp;
 uniform vec4 uH[8];uniform float uHI[8];uniform vec3 uLift,uGain,uMidC;uniform float uSat;varying vec2 v;
-vec3 S(vec2 u){return textureLod(tS,clamp(u*uUV,uPx*.5,uUV-uPx*.5),0.).rgb;}
+vec3 S(vec2 u){return sano(textureLod(tS,clamp(u*uUV,uPx*.5,uUV-uPx*.5),0.).rgb);}
 vec3 tw(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}vec3 ti(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b)),.002);}
 vec3 rrt(vec3 v){vec3 a=v*(v+.0245786)-.000090537;vec3 b=v*(.983729*v+.4329510)+.238081;return a/b;}
 vec3 aces(vec3 c){const mat3 i=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777);const mat3 o=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);return clamp(o*rrt(i*(c*uExp/.6)),0.,1.);}
@@ -141,6 +147,7 @@ export function createPost(renderer, scene, camera) {
   const uD = U(main.depthTexture);
   const uPI = U(null);
   const uUV = U(V2(1, 1));
+  const uPix = U(V2(1, 1)); // tamaño útil de la escena en píxeles
   const uA = U(airB.texture);
   const Lp = Array.from({ length: NL }, () => new THREE.Vector4());
   const Lc = Array.from({ length: NL }, () => new THREE.Vector3());
@@ -148,8 +155,8 @@ export function createPost(renderer, scene, camera) {
     tDepth: uD,
     uPI,
     uUV,
+    uPix,
     uP: U(V2()),
-    uPx: U(V2()),
     uN: U(8),
     uAO: U(1),
     uL: U(Lp),
@@ -159,6 +166,7 @@ export function createPost(renderer, scene, camera) {
     tDepth: uD,
     uPI,
     uUV,
+    uPix,
     tS: U(airA.texture),
     uPx: U(V2()),
   });
@@ -192,6 +200,7 @@ export function createPost(renderer, scene, camera) {
     tDepth: uD,
     uPI,
     uUV,
+    uPix,
     uPx: U(V2()),
     uBM: U(V2(1, 1)),
     uAPx: U(V2()),
@@ -260,12 +269,12 @@ export function createPost(renderer, scene, camera) {
     }
 
     uUV.value.set(w / fw, h / fh);
+    uPix.value.set(w, h);
     u.uPx.value.set(1 / fw, 1 / fh);
     u.uAPx.value.set(1 / hw, 1 / hh);
     u.uAUV.value.set(lw(airB), lh(airB));
     u.uBM.value.set(lw(up[0]), lh(up[0]));
     u.uAsp.value = w / h;
-    mAir.uniforms.uPx.value.set(1 / w, 1 / h);
   }
 
   function setSize(w, h, dpr = DPR) {
