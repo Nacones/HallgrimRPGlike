@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.16.2
+
+- Golpes al suelo: en cada ataque un solo golpe castiga. Las demás ondas conservan el 18 % del daño y ya no derriban.
+- La onda fuerte se reconoce: levanta piedras o fuego y brilla. Las débiles son bajas y tenues.
+- Cuando un ataque trae varias ondas propias, la fuerte es la última, algo más lenta y con huecos más anchos.
+- Tras recibir un golpe fuerte del suelo, lo que llegue encima en el siguiente latido casi no duele.
+
 ## 0.16.1
 
 - Las flechas de Ylva ya no vuelven solas, ni con esquivas ni con habilidades: solo al herir de cerca con los básicos. Un golpe bloqueado, esquivado o a un enemigo inmune no devuelve nada.

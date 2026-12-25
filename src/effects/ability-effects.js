@@ -69,7 +69,18 @@ export function createV3(K) {
   function telegraph(
     shape,
     pos,
-    { dir, r, r0 = 0, len, w = 1.6, arc = 1.6, dur = 0.9, unblockable = false, element } = {},
+    {
+      dir,
+      r,
+      r0 = 0,
+      len,
+      w = 1.6,
+      arc = 1.6,
+      dur = 0.9,
+      unblockable = false,
+      element,
+      soft = false,
+    } = {},
   ) {
     let s = tels.find((o) => !o.on);
 
@@ -104,7 +115,8 @@ export function createV3(K) {
     s.dur = Math.max(dur, 0.05);
     s.t = 0;
     s.out = -1;
-    s.un = unblockable ? 1 : 0;
+    s.un = unblockable && !soft ? 1 : 0;
+    s.k = soft ? 0.45 : 1;
     s.c = el(element) ? el(element).c : DARK;
     return {
       pos: s.pos,
@@ -152,7 +164,7 @@ export function createV3(K) {
       }
 
       s.t += dt;
-      let I = Math.min(1, s.t / 0.07 + 0.25);
+      let I = Math.min(1, s.t / 0.07 + 0.25) * s.k;
       let fl = 0;
 
       if (s.out >= 0) {
@@ -1964,7 +1976,16 @@ export function createV3(K) {
   /** r avanza LINEAL de r0 a r1 en dur (r1<r0 = se cierra). gap = ángulo TOTAL del hueco centrado en gapDir (Vector3 o ángulo rotation.y); o gaps:[[dir,total],…] hasta 4. */
   function shockring(
     pos,
-    { r0 = 0.6, r1 = 11, dur = 1.4, gap = 0, gapDir = 0, gaps, element = 'tierra' } = {},
+    {
+      r0 = 0.6,
+      r1 = 11,
+      dur = 1.4,
+      gap = 0,
+      gapDir = 0,
+      gaps,
+      element = 'tierra',
+      soft = false,
+    } = {},
   ) {
     const s = grab(shk);
     const g = s.gen;
@@ -1975,6 +1996,8 @@ export function createV3(K) {
     s.e = elm(element, 'tierra');
     s.seed = Math.random();
     s.acc = 0;
+    // un eco: la misma onda, baja y tenue
+    s.k = soft ? 0.38 : 1;
     const L = gaps || (gap > 0 ? [[gapDir, gap]] : []);
     s.ng = Math.min(4, L.length);
 
@@ -2021,7 +2044,7 @@ export function createV3(K) {
       }
 
       s.t += dt;
-      let I = clamp(s.t / 0.08);
+      let I = clamp(s.t / 0.08) * s.k;
       const k = s.t / s.dur;
 
       if (k >= 1 && s.out < 0) {
@@ -2116,7 +2139,7 @@ export function createV3(K) {
         }
       }
 
-      s.acc += dt * Math.min(r, 8) * 9 * K.qual;
+      s.acc += dt * Math.min(r, 8) * 9 * K.qual * s.k;
 
       while (s.acc > 1) {
         s.acc--;

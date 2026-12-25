@@ -107,6 +107,8 @@ export const player = {
   bowOut: false,
   /** respiro entre golpes débiles: uno por clic */
   lightCd: 0,
+  /** tras un golpe fuerte del suelo, los siguientes casi no duelen */
+  groundT: 0,
 };
 
 export const cooldowns = {};

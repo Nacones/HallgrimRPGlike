@@ -503,10 +503,11 @@ export default {
         e.sfx('charge_boss');
         const c = e.pos.clone();
         e.tele('circle', c, { r: 2.4, dur: 0.9, unblockable: true });
-        const w = (t) =>
+        const w = (t, fuerte) =>
           e.at(t, () => {
             const g = rnd(0, TAU);
             e.wave(c, {
+              fuerte,
               r0: 1.2,
               r1: 22,
               speed: 7.5 + e.phase,
@@ -526,11 +527,11 @@ export default {
             e.sfx('icewall');
             e.shake(0.35);
           });
-        w(0.92);
-        w(1.9);
+        w(0.92, false);
+        w(1.9, e.phase === 0);
 
         if (e.phase > 0) {
-          w(2.5);
+          w(2.5, true);
         }
       },
     },

@@ -3,6 +3,7 @@
 import { NPC, toughness } from '../../core/config.js';
 import * as THREE from 'three';
 import { Colossus, F, RT, UP } from './titan-body.js';
+import { ECO } from '../shared/ground.js';
 import { createRift } from '../../world/rift.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -661,7 +662,7 @@ export function createTitan(X) {
         (function* (B) {
           yield 0.35;
           c.glitch = 0.3;
-          B.tele('circle', p, { r, dur: 0.95, element: 'rayo' });
+          B.tele('circle', p, { r, dur: 0.95, element: 'rayo', soft: true });
           B.hint('eco', 'Los golpes dejan un eco: no te quedes en el mismo sitio');
           yield 0.95;
 
@@ -673,7 +674,7 @@ export function createTitan(X) {
             shape: 'circle',
             pos: p,
             r,
-            dmg: TITAN.dmg.eco,
+            dmg: TITAN.dmg.eco * 0.4,
             heavy: false,
           });
           fx.nova(p.clone().setY(0.05), {
@@ -791,7 +792,8 @@ export function createTitan(X) {
         const q = s;
         C = this.keep(this.aim(0.32));
         const T = (fin ? 0.82 : 0.6) * sp;
-        this.tele('circle', C, { r: fin ? 3.3 : 2.7, dur: T });
+        // solo el último puño castiga; los demás marcan el ritmo
+        this.tele('circle', C, { r: fin ? 3.3 : 2.7, dur: T, soft: !fin });
         c.hand(q).go(T - 0.2, this.lift(q, C, fin ? 13.5 : 10.5, { c: 1 }), 'io');
         c.body.go(T - 0.2, { yaw: -q * 0.12, lean: -0.02 });
         yield T - 0.2;
@@ -802,7 +804,8 @@ export function createTitan(X) {
           shape: 'circle',
           pos: C,
           r: fin ? 3.3 : 2.7,
-          dmg: TITAN.dmg.puno * (fin ? 1.35 : 1),
+          dmg: TITAN.dmg.puno * (fin ? 1.35 : ECO),
+          heavy: fin,
         });
         this.impact(C, fin ? 3.3 : 2.5, fin ? 1 : 0.6);
         c.kick(fin ? 5 : 2.5);
@@ -1116,7 +1119,7 @@ export function createTitan(X) {
       c.rest(1, 0.9);
       c.rest(-1, 0.9);
     }
-    /** onda por el suelo con huecos: hay que cruzarla por un hueco o esquivando */
+    /** eco del impacto que corre por el suelo: empuja a moverse, casi no duele */
     wave(C, r1, dur, ng, el = 'sombra') {
       const a0 = rnd(0, TAU);
       const gaps = [];
@@ -1132,6 +1135,7 @@ export function createTitan(X) {
         dur,
         gaps,
         element: el,
+        soft: true,
       });
       sfx('wave', C, { pitch: 0.6 });
       let hit = false;
@@ -1157,7 +1161,7 @@ export function createTitan(X) {
                   shape: 'circle',
                   pos: P.pos.clone().addScaledVector(V(x, 0, z).normalize(), -0.4),
                   r: 1,
-                  dmg: 24,
+                  dmg: 24 * ECO,
                   heavy: false,
                 });
               }

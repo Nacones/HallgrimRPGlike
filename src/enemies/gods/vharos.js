@@ -25,6 +25,7 @@ import {
   sgn,
   wrap,
 } from './god.js';
+import { only } from '../shared/ground.js';
 import { cube, disc, dome, plasma, water } from './props.js';
 
 const S = 8.6;
@@ -329,12 +330,13 @@ export class Vharos extends God {
       this.set({ tw: s === 'R' ? -0.3 : 0.3, hp: 0.3, tp: 0.35, nw: s === 'R' ? 0.35 : -0.35 }, 5);
       this.move(s, C.clone().addScaledVector(F, -2).setY(12), 7, -0.8);
       this.sfx('charge_boss', C, { pitch: 0.7, vol: 0.6 });
-      this.tele('circle', C, { r: 3.7, dur: T });
+      this.tele('circle', C, { r: 3.7, dur: T, soft: !fin });
       yield T - 0.2;
       this.move(s, C, 34, 0.2);
       this.set({ tw: s === 'R' ? 0.35 : -0.35, hp: 0.48, tp: 0.5 }, 16);
       yield 0.2;
-      this.area({ shape: 'circle', pos: C, r: 3.7, dmg: 46 });
+      // de la serie solo castiga la última palma
+      this.area({ shape: 'circle', pos: C, r: 3.7, ...only(fin, 50) });
       this.blow(C);
 
       if (this.phase > 2) {
@@ -343,7 +345,7 @@ export class Vharos extends God {
           r1: 10,
           speed: 8,
           dmg: 22,
-          heavy: false,
+          fuerte: false,
           gaps: [
             [rnd(0, TAU), 0.5],
             [rnd(0, TAU), 0.5],
@@ -477,17 +479,18 @@ export class Vharos extends God {
     for (let i = 0; i < n; i++) {
       C = this.heard(0.35);
       this.reach(C);
+      const fin = i === n - 1;
       const T = (i ? 0.85 : 1.2) * this.fast;
       this.set({ tw: -0.5, hp: 0.1, tp: 0.1, np: -0.2, nw: 0.4 }, 6);
       this.move('R', C.clone().addScaledVector(F, -5).setY(15), 8, 0.9);
-      this.tele('circle', C, { r: 3.2, dur: T });
+      this.tele('circle', C, { r: 3.2, dur: T, soft: !fin });
       this.sfx('chain', C, { pitch: 0.6 });
       yield T - 0.24;
       this.cu.ball(C.clone().setY(1.2), 0.24);
       this.move('R', C.clone().addScaledVector(F, -4).setY(6), 16, 0.9);
       this.set({ tw: 0.45, hp: 0.5, tp: 0.5, np: -0.6 }, 14);
       yield 0.24;
-      this.area({ shape: 'circle', pos: C, r: 3.2, dmg: 48 });
+      this.area({ shape: 'circle', pos: C, r: 3.2, ...only(fin, 52) });
       this.blow(C, 3.2);
       this.ctx.zone('burn', C, { r: 1.6, dur: 3.4, dps: 14, element: 'tierra' });
       yield 0.22;
@@ -602,7 +605,8 @@ export class Vharos extends God {
         r1: 25,
         speed: 11,
         w: 1,
-        dmg: 28,
+        dmg: 34,
+        fuerte: i === 1 + this.phase,
         gaps: [
           [a, 0.2],
           [a + (a > RY ? -0.75 : 0.75), 0.16],
@@ -627,14 +631,14 @@ export class Vharos extends God {
       const T = 0.78 * this.fast;
       this.lean = { x: x * 0.45, d: 1 };
       this.move(s, W(x, 9, -EDGE), 9, 0.9);
-      this.tele('line', C, { dir: F, len: 22, w: 2.8, dur: T });
+      this.tele('line', C, { dir: F, len: 22, w: 2.8, dur: T, soft: i < n - 1 });
       yield T - 0.14;
       this.move(s, C, 34, 0.9);
       this.set({ tw: s === 'R' ? 0.3 : -0.3, hp: 0.42, tp: 0.45 }, 14);
       yield 0.14;
       this.blow(C, 2.6, 0.7);
       this.ctx.fx.fissure(C, F, { element: 'tierra', len: 20, dur: 0.9 });
-      this.area({ shape: 'line', pos: C, dir: F, len: 22, w: 2.8, dmg: 36 });
+      this.area({ shape: 'line', pos: C, dir: F, len: 22, w: 2.8, ...only(i === n - 1, 44) });
 
       if (i === n - 1) {
         this.view(50, 0.5, 0.54, 5.6, 1.6);

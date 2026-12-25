@@ -139,6 +139,7 @@ export function updatePlayer(dt, rdt) {
   }
 
   player.lightCd = Math.max(0, player.lightCd - dt);
+  player.groundT = Math.max(0, player.groundT - dt);
 
   player.bashCd = Math.max(0, player.bashCd - dt);
 

@@ -498,6 +498,7 @@ export default {
 
           if (e.phase > 0 || !e.ward) {
             e.wave(p, {
+              fuerte: false,
               r0: 2.4,
               r1: 9,
               speed: 7.5,

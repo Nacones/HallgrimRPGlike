@@ -1,5 +1,6 @@
 // Enemigos base: draugr (melee), brujo arquero (archer) y coloso (brute).
 import { K, V3, rnd, deaths, getups } from '../shared/foe-kit.js';
+import { only } from '../shared/ground.js';
 import { ENEMIES } from '../../data/enemies-data.js';
 import { OFF as O } from '../../characters/rig.js';
 
@@ -1004,19 +1005,21 @@ const headTic = (e, o, tt, w) => {
   o[O.hL + 2] += 0.12 * w;
 };
 
+// los dos primeros golpes avisan; el tercero, con su onda, es el que castiga
 const RING = (e, ctx, i) => {
+  const last = i === 2;
   const p = V3(e.pos.x, 0, e.pos.z).addScaledVector(e.dir, 1.7);
   const a = Math.atan2(e.look.x - p.x, e.look.z - p.z) + rnd(0.5, 1.25) * (i % 2 ? 1 : -1);
-  e.slam(p, 2.6);
+  e.slam(p, last ? 2.6 : 1.8);
   e.area({
     shape: 'circle',
     pos: p,
     r: 1.9,
-    dmg: 52,
-    heavy: true,
+    ...only(last, 52),
     unblockable: true,
   });
   e.wave(p, {
+    fuerte: last,
     r0: 1.6,
     r1: 12,
     speed: 7.2,
@@ -1312,7 +1315,15 @@ export const brute = {
           r: 1.9,
           dur: 1.02,
           unblockable: true,
+          soft: true,
         });
+        e.at(1.62, () =>
+          e.tele('circle', V3(e.pos.x, 0, e.pos.z).addScaledVector(e.dir, 1.7), {
+            r: 1.9,
+            dur: 0.56,
+            unblockable: true,
+          }),
+        );
         [1.02, 1.6, 2.18].forEach((t, i) => e.at(t, () => RING(e, ctx, i)));
       },
     },

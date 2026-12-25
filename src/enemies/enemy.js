@@ -25,6 +25,7 @@ import { NPC, toughness } from '../core/config.js';
 import { REFLEXES, wantsToEvade } from './evade.js';
 import * as BASE from './foes/base.js';
 import { props } from './shared/falling-props.js';
+import { marksBlow, strongBlow, tuneWave } from './shared/ground.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const { clamp, lerp } = THREE.MathUtils;
@@ -1311,6 +1312,10 @@ class Enemy {
     return h;
   }
   area(o) {
+    if (marksBlow(o)) {
+      strongBlow(this, this.time);
+    }
+
     return (
       this.ctx?.areaHit?.({
         e: this,
@@ -1415,20 +1420,22 @@ class Enemy {
     });
   }
   /** anillo sólido en movimiento: pega una vez a quien toca la banda fuera de los huecos */
-  wave(
-    p,
-    {
-      r0 = 0.5,
-      r1 = 10,
-      speed = 7,
-      w = 0.8,
-      gap = null,
-      gaps = gap ? [gap] : [],
-      dmg = 40,
-      heavy = true,
-      unblockable = true,
-    } = {},
-  ) {
+  wave(p, o = {}) {
+    const { r0, r1, speed, w, gaps, dmg, heavy, unblockable, soft } = tuneWave(
+      this,
+      {
+        r0: 0.5,
+        r1: 10,
+        speed: 7,
+        w: 0.8,
+        dmg: 40,
+        heavy: true,
+        unblockable: true,
+        ...o,
+        gaps: o.gaps || (o.gap ? [o.gap] : []),
+      },
+      this.time,
+    );
     const pos = V(p.x, 0, p.z);
     const dur = Math.abs(r1 - r0) / speed;
     const fx = this.ctx?.fx;
@@ -1436,6 +1443,7 @@ class Enemy {
       r0,
       r1,
       dur,
+      soft,
       w,
       element: this.element,
       gap: gaps[0] ? gaps[0][1] * 2 : 0,
@@ -1465,6 +1473,7 @@ class Enemy {
               !gaps.some((g) => Math.abs(wrap(a - g[0])) < g[1]) &&
               this.area({
                 shape: 'ring',
+                onda: true,
                 pos,
                 r: r + w / 2,
                 r0: Math.max(0, r - w / 2),

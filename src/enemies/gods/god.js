@@ -11,6 +11,7 @@ import { favors } from '../../combat/favors.js';
 import { ui } from '../../ui/interface.js';
 import { buildAnomaly } from '../anomaly-model.js';
 import { enemyContext } from '../enemy-context.js';
+import { marksBlow, strongBlow, tuneWave } from '../shared/ground.js';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const UP = V(0, 1, 0);
@@ -306,6 +307,10 @@ export class God {
   }
   /** daño en zona. Si toca, suma marcas */
   area(o) {
+    if (marksBlow(o)) {
+      strongBlow(this, game.time);
+    }
+
     const r = this.ctx.areaHit({ e: this, heavy: true, unblockable: true, dir: this.dir, ...o });
 
     if (r === 'hit' && o.marks !== 0) {
@@ -352,7 +357,21 @@ export class God {
     this.ctx.shake(0.5 * k);
   }
   /** anillo por el suelo; se cruza por sus huecos o esquivando */
-  wave(p, { r0 = 0.5, r1 = 12, speed = 7, w = 0.8, gaps = [], dmg = 26, heavy = true } = {}) {
+  wave(p, o = {}) {
+    const { r0, r1, speed, w, gaps, dmg, heavy, marks, soft } = tuneWave(
+      this,
+      {
+        r0: 0.5,
+        r1: 12,
+        speed: 7,
+        w: 0.8,
+        gaps: [],
+        dmg: 26,
+        heavy: true,
+        ...o,
+      },
+      game.time,
+    );
     const pos = V(p.x, 0, p.z);
     const dur = Math.abs(r1 - r0) / speed;
     const h = this.ctx.fx.shockring(pos, {
@@ -360,6 +379,7 @@ export class God {
       r1,
       dur,
       w,
+      soft,
       element: this.element,
       gap: gaps[0] ? gaps[0][1] * 2 : 0,
       gapDir: gaps[0] ? gaps[0][0] : 0,
@@ -385,6 +405,8 @@ export class God {
           ) {
             const s = g.area({
               shape: 'ring',
+              onda: true,
+              marks,
               pos,
               r: r + w / 2,
               r0: Math.max(0, r - w / 2),

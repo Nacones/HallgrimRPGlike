@@ -9,6 +9,7 @@ import { receiveHit } from '../combat/defense.js';
 import { fireProjectile } from '../combat/projectiles.js';
 import { RED, traceArc } from '../core/debug-hitboxes.js';
 import { sfx, shake } from '../core/feedback.js';
+import { ECO } from './shared/ground.js';
 import { spawnAt } from './spawner.js';
 import { ui } from '../ui/interface.js';
 
@@ -124,7 +125,24 @@ Object.assign(enemyContext, {
       d.copy(o.dir || d.set(0, 0, 1));
     }
 
-    return receiveHit(o.dmg, o.heavy !== false, d.normalize(), o.e, null, o.unblockable);
+    // un golpe fuerte del suelo por vez: lo que llegue encima, mientras te repones, casi no duele
+    const ground = o.unblockable && o.shape !== 'cone';
+    const eco = ground && player.groundT > 0;
+    const heavy = o.heavy !== false && !eco;
+    const res = receiveHit(
+      eco ? Math.max(2, o.dmg * ECO) : o.dmg,
+      heavy,
+      d.normalize(),
+      o.e,
+      null,
+      o.unblockable,
+    );
+
+    if (ground && heavy && res === 'hit') {
+      player.groundT = 1.2;
+    }
+
+    return res;
   },
   spawnEnemy: (t, o) => spawnAt(t, clamp(o.x, -18, 18), clamp(o.z, -18, 18), o.element),
   shake,
