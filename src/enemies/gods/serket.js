@@ -9,7 +9,7 @@ const S = 1.3;
 const D = {
   type: 'serket',
   label: 'Serket, la que Cierra las Gargantas',
-  hp: 21000,
+  hp: 18000,
   scale: S,
   element: 'sombra',
   color: VIO,

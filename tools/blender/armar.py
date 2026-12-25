@@ -136,7 +136,7 @@ def soldar(V, N, T, W, ex, L, mascara):
     return dict(V=V[sel], N=N[sel], T=T[sel], si=si, sw=sw, ex=ex[sel].astype("u1"), F=inv, m=mascara)
 
 
-def malla_ropa(o, G, D, uv):
+def malla_ropa(o, G, D, uv, grupos=GRUPOS):
     me = o.data
     me.calc_loop_triangles()
     nt = len(me.loop_triangles)
@@ -150,7 +150,7 @@ def malla_ropa(o, G, D, uv):
     ln = base.a_juego(ln.reshape(-1, 3))
     tl = tl.reshape(-1, 3)
     out = {}
-    for gi, g in enumerate(GRUPOS):
+    for gi, g in enumerate(grupos):
         t = G[tp] == gi
         if not t.any():
             continue
@@ -285,8 +285,8 @@ def espalda(C):
     return out
 
 
-def guardar(hid, mallas, D, ruta):
-    C = D["C3"]
+def empacar(mallas):
+    """los búferes de cada malla, cuantizados y seguidos, y la tabla que dice dónde está cada uno"""
     blob, meshes = b"", {}
 
     def poner(a):
@@ -312,13 +312,25 @@ def guardar(hid, mallas, D, ruta):
             si=poner(m["si"]), sw=poner(m["sw"]), ex=poner(ex), i=poner(m["F"].astype("<u4" if ancho else "<u2")),
             m=poner(m["m"]) if m["m"].any() else -1,
         )
-    cad = [{**c, "pts": np.round(np.array(c["pts"]), 5).tolist()} for c in D["cadenas"]]
-    cab = json.dumps(dict(v=1, id=hid, rest={k: v.round(5).tolist() for k, v in C.J.items()}, ojos=C.ojos.round(5).tolist(), chains=cad, patas=patas(C), espalda=espalda(C), meshes=meshes), separators=(",", ":")).encode()
+    return blob, meshes
+
+
+def escribir(cab, blob, ruta):
+    cab = json.dumps(cab, separators=(",", ":")).encode()
     cab += b" " * (-(len(cab) + 8) % 4)
     datos = b"HGM1" + struct.pack("<I", len(cab)) + cab + blob
     with open(ruta, "wb") as f:
         f.write(gzip.compress(datos, 9, mtime=0))
-    return {g: (m["n"], m["t"]) for g, m in meshes.items()}, len(datos), os.path.getsize(ruta)
+    return len(datos), os.path.getsize(ruta)
+
+
+def guardar(hid, mallas, D, ruta):
+    C = D["C3"]
+    blob, meshes = empacar(mallas)
+    cad = [{**c, "pts": np.round(np.array(c["pts"]), 5).tolist()} for c in D["cadenas"]]
+    cab = dict(v=1, id=hid, rest={k: v.round(5).tolist() for k, v in C.J.items()}, ojos=C.ojos.round(5).tolist(), chains=cad, patas=patas(C), espalda=espalda(C), meshes=meshes)
+    a, b = escribir(cab, blob, ruta)
+    return {g: (m["n"], m["t"]) for g, m in meshes.items()}, a, b
 
 
 def webp(img, ruta, lado, q):

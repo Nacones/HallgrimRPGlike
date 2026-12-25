@@ -1,6 +1,6 @@
 // EL SIN NOMBRE: vendió su nombre letra a letra y una anomalía ocupó el hueco. Cada partida recuerda UN oficio, el del guerrero o el de la pícara, y no lo cambia: esquiva, para, finta, bebe y aprende como un jugador.
 // Misma interfaz que Enemy (enemy.js), pero por dentro usa los peleadores de los héroes, vestidos de roca, hierro y vacío.
-import { NPC } from '../core/config.js';
+import { NPC, toughness } from '../core/config.js';
 import * as THREE from 'three';
 import { HEROES } from '../characters/heroes/index.js';
 import { createFighter } from '../characters/fighter.js';
@@ -331,8 +331,8 @@ export class Legend {
       tier: 5,
       element,
       kit: { ai: 'melee' },
-      hp: 6200 * NPC.hp,
-      maxHp: 6200 * NPC.hp,
+      hp: 6200 * NPC.god * toughness()[0],
+      maxHp: 6200 * NPC.god * toughness()[0],
       radius: 0.5,
       height: 2.25,
       dead: false,

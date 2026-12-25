@@ -442,6 +442,7 @@ export const ROOMS = {
   },
 
   reloj: {
+    ritmo: 0.62,
     theme: 'reloj',
     name: 'La Rueda de las Horas',
     hx: 13,
@@ -461,6 +462,11 @@ export const ROOMS = {
       [
         ['huskarl', 2],
         ['melee', 3],
+      ],
+      [
+        ['berserker', 1],
+        ['huskarl', 1],
+        ['archer', 2],
       ],
     ],
     windows: [
@@ -629,6 +635,7 @@ export const ROOMS = {
   },
 
   fragua: {
+    ritmo: 0.9,
     theme: 'fragua',
     name: 'La Fragua que No Acaba',
     hx: 13,
@@ -793,6 +800,7 @@ export const ROOMS = {
   },
 
   galeria: {
+    ritmo: 0.75,
     theme: 'galeria',
     name: 'Galería de las Agujas',
     hx: 15,
@@ -886,6 +894,7 @@ export const ROOMS = {
   },
 
   lecho: {
+    ritmo: 1.7,
     theme: 'lecho',
     name: 'El Lecho a Deshora',
     hx: 12,
@@ -906,6 +915,11 @@ export const ROOMS = {
         ['berserker', 1],
         ['huskarl', 1],
         ['archer', 1],
+      ],
+      [
+        ['brute', 1],
+        ['melee', 3],
+        ['archer', 2],
       ],
     ],
     windows: [
@@ -1047,6 +1061,7 @@ export const ROOMS = {
   },
 
   caida: {
+    ritmo: 1.15,
     theme: 'caida',
     name: 'Donde Cayeron los Dioses',
     hx: 13,
@@ -1229,6 +1244,7 @@ export const ROOMS = {
   },
 
   capilla: {
+    ritmo: 0.6,
     theme: 'capilla',
     name: 'Capilla del Último Canto',
     hx: 13,
@@ -1534,6 +1550,7 @@ export const ROOMS = {
   },
 
   vacio: {
+    ritmo: 1.6,
     theme: 'vacio',
     name: 'El Suelo sin Memoria',
     hx: 11.5,
@@ -1559,6 +1576,12 @@ export const ROOMS = {
       [
         ['berserker', 2],
         ['melee', 4],
+      ],
+      [
+        ['brute', 1],
+        ['nigromante', 1],
+        ['huskarl', 2],
+        ['archer', 1],
       ],
     ],
     corners: false,

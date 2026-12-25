@@ -1,6 +1,7 @@
 // Partida de mazmorra: mapa, encuentros, niveles, oro, talentos, tienda, puntos de control y mecánicas de los jefes con la sala.
 import { resetBond } from '../combat/summons.js';
 import { ECOS } from '../core/config.js';
+import { markEnemy } from '../enemies/marked.js';
 import { godReady, loadEgypt, loadGod } from '../enemies/egypt.js';
 import { createScenes } from './scenes.js';
 import { LEMA } from '../ui/broken-clock.js';
@@ -112,7 +113,8 @@ const BINFO = {
 };
 const XP = [0, 14, 24, 60, 110, 420];
 const GOLD = [0, 7, 12, 30, 55, 160];
-const needXP = (l) => 55 + l * 42;
+// hasta la Herida, un nivel por sala; después cada uno cuesta más, para que el último llegue con Apofis
+const needXP = (l) => 55 + l * 42 + Math.max(0, l - 14) * 105;
 
 export const UPG = {
   filo: {
@@ -125,7 +127,7 @@ export const UPG = {
   malla: {
     name: 'Malla de eslabón doble',
     desc: 'Aguantas más golpes.',
-    now: (n) => (n ? `−${n * 6} % de daño recibido, +${n * 15} de vida` : 'Sin reforzar'),
+    now: (n) => (n ? `−${n * 4} % de daño recibido, +${n * 14} de vida` : 'Sin reforzar'),
     max: 5,
     cost: (n) => 80 + n * 50,
   },
@@ -1257,13 +1259,13 @@ export function createRun(X) {
     const gb = gearBonus(getCls(), R.conj, R.ropa);
     P.gear = gb;
     P.maxHp =
-      Math.round((185 + (R.lvl - 1) * 11 + (R.upg.malla || 0) * 15) * CUERPO[getCls()].hp) +
+      Math.round((185 + (R.lvl - 1) * 9 + (R.upg.malla || 0) * 14) * CUERPO[getCls()].hp) +
       (R.devueltas ? Object.keys(R.piedras).length * 6 : 0) +
       gb.hp;
     P.pulsoMax = (R.nueve ? 125 : 100) + gb.pulse;
     P.staMax = CUERPO[getCls()].sta + gb.sta;
     P.pow = (1 + (R.lvl - 1) * 0.04) * (1 + (R.upg.filo || 0) * 0.08) * (1 + gb.pow);
-    P.armor = (1 - (R.upg.malla || 0) * 0.06) * (1 - gb.armor);
+    P.armor = (1 - (R.upg.malla || 0) * 0.04) * (1 - gb.armor);
 
     if (heal) {
       P.hp = Math.min(P.maxHp, P.hp + (P.maxHp - old) + P.maxHp * heal);
@@ -1601,7 +1603,7 @@ export function createRun(X) {
     X.resetHero();
     P.hp = Math.min(P.maxHp, P.hp);
     addT = 6;
-    ctx.maxAttackers = d.boss ? 3 : Math.min(6, 3 + (((d.nivel ?? d.at[1]) / 3) | 0));
+    ctx.maxAttackers = d.boss ? 3 : Math.min(7, 3 + Math.round((d.nivel ?? d.at[1]) / 3.2));
     audio.zona?.(id);
     P.pos.set(from === 'w' ? d.hx - 1.6 : 0, 0, from === 'w' ? 0 : d.hz - 1.6);
     P.ry = from === 'w' ? -Math.PI / 2 : Math.PI;
@@ -1770,7 +1772,7 @@ export function createRun(X) {
     shake(0.9);
     R.pts++;
     R.pot = Math.min(R.potMax, R.pot + 1);
-    G.heal(P.maxHp * 0.5);
+    G.heal(P.maxHp * 0.4);
     R.cleared = true;
     R.dioses = [...new Set([...R.dioses, e.type])];
     save();
@@ -1814,9 +1816,14 @@ export function createRun(X) {
     fade = { t: 0, fn, done: false };
   };
 
+  let marcados = 0;
+  /** cada marca se explica la primera vez que aparece */
+  const marcasVistas = new Set();
+
   function nextWave() {
     const d = ROOMS[R.id];
     wave++;
+    marcados = 0;
 
     if (wave >= d.waves.length) {
       despeja();
@@ -1845,7 +1852,7 @@ export function createRun(X) {
     gota = 1.6;
   }
 
-  const tope = () => ROOMS[R.id].tope ?? 3 + Math.ceil(ROOMS[R.id].at[1] / 3);
+  const tope = () => ROOMS[R.id].tope ?? 4 + Math.ceil(ROOMS[R.id].at[1] / 3);
 
   const vivos = () => {
     let n = 0;
@@ -2397,6 +2404,8 @@ export function createRun(X) {
         enter(R.id);
       });
     },
+    /** vuelve a sumar nivel, mejoras y prendas */
+    recalc: () => stats(),
     locked: (c, s) => R.active && !R.owned[s],
     onSpawn(e) {
       if (!R.active || e.limb) {
@@ -2413,21 +2422,42 @@ export function createRun(X) {
       const T = e.tier || 1;
       const pena = Math.max(0.7, 1 - 0.1 * Math.max(0, (R.penas[R.id] || 0) - 1));
       e.add = refu;
-      e.maxHp *= b ? 1 : (0.95 + i * 0.085) * (refu ? 0.55 : 1);
+      // la segunda mazmorra ya trae enemigos más duros de cuna: su curva es más tendida
+      const dos = i >= 14;
+      // `ritmo`: afina cada sala para que la dificultad suba sin saltos
+      const ritmo = Math.sqrt(ROOMS[R.id].ritmo || 1);
+      e.maxHp *= b
+        ? 1
+        : ritmo * (dos ? 1.9 + (i - 14) * 0.05 : 0.92 + i * 0.125) * (refu ? 0.55 : 1);
       e.hp = e.maxHp;
       e._dk =
         (b
           ? e.type === 'legendario'
             ? 1.05
             : e.god
-              ? 1.1 + (i - 14) * 0.07
-              : 1.15 + R.bossI * 0.1
-          : 0.92 + i * 0.05) * pena;
+              ? 1.2 + (i - 14) * 0.07
+              : 1.25 + R.bossI * 0.1
+          : ritmo * (dos ? 1.38 + (i - 14) * 0.045 : 0.8 + i * 0.082)) * pena;
       // al fondo de la mazmorra reaccionan antes y atacan más a la vez
       ctx.hurry = Math.min(1, i / 11);
 
       if (!b && !refu && T >= 2 && i >= 3 && e.element) {
         e.costra = e.costraMax = 40 + T * 18;
+      }
+
+      // desde el tercer escalón, uno por oleada lleva una marca; al fondo, dos
+      if (!b && !refu && !e.leccion && wave >= 0 && i >= 3 && !ROOMS[R.id].prueba) {
+        const cupo = i >= 9 && wave > 0 ? 2 : 1;
+
+        if (marcados < cupo && Math.random() < (marcados ? 0.3 : 0.6)) {
+          marcados++;
+          const M = markEnemy(e, null, Math.min(1.7, 1.2 + i * 0.05));
+
+          if (!marcasVistas.has(e.marked)) {
+            marcasVistas.add(e.marked);
+            ui.cine.note(M.name, M.tip);
+          }
+        }
       }
     },
     onKill(e) {
@@ -2462,7 +2492,7 @@ export function createRun(X) {
 
       X.pulso((e.add ? 4 : 6) + (R.rel.hambre ? 10 : 0));
       const T = e.tier || 1;
-      const k = (ROOMS[R.id].gold || 1) * (e.add ? 0.3 : 1);
+      const k = (ROOMS[R.id].gold || 1) * (e.add ? 0.3 : 1) * (e.marked ? 2.5 : 1);
       const g = Math.max(1, Math.round(GOLD[T] * k * rnd(0.85, 1.2)));
       gain(Math.round(XP[T] * (e.add ? 0.3 : 1)), g);
       const s = toScreen(t1.copy(e.pos).setY(2.4));
@@ -2490,7 +2520,7 @@ export function createRun(X) {
         wait = 7;
         ctx.slowmo(1);
         shake(1);
-        G.heal(P.maxHp * 0.45);
+        G.heal(P.maxHp * 0.35);
         R.pot = Math.min(R.potMax, R.pot + 1);
         R.pts++;
         audio.setBoss?.(false);
@@ -2521,7 +2551,7 @@ export function createRun(X) {
       }
 
       R.pot--;
-      G.heal(P.maxHp * 0.42);
+      G.heal(P.maxHp * 0.36);
 
       if (R.rel.brasa) {
         X.pulso(100);

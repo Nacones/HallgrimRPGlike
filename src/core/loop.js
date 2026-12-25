@@ -9,7 +9,6 @@ import {
   enemies,
   game,
   menuState,
-  mouse,
   player,
   projectiles,
   talents,
@@ -20,7 +19,6 @@ import { tmp, tmp2 } from './scratch.js';
 import { audio, camera, fx, post, room, scene } from './engine.js';
 import { buffs } from '../combat/ability-kit.js';
 import { updateZones } from '../combat/areas.js';
-import { canAct, requestCommand } from '../combat/commands.js';
 import { damageEnemy } from '../combat/damage.js';
 import { EL, ELS } from '../combat/elements.js';
 import { CRIT_PER_FURY, MAX_BARRIER, MAX_FURY } from '../combat/passives.js';
@@ -84,10 +82,6 @@ export function step(rdt) {
   game.time += dt;
   enemyContext.time = game.time;
   updateAim();
-
-  if (mouse.l && !game.buffered && canAct() && !player.blocking && !player.act?.charge) {
-    requestCommand('light');
-  }
 
   updatePlayer(dt, rdt);
 
@@ -282,6 +276,7 @@ export function step(rdt) {
       b.y = s.y;
       b.frac = e.hp / e.maxHp;
       b.element = e.element;
+      b.name = e.markName || '';
       b.mark = e.mark;
       b.tier = e.tier || 1;
       b.poise = e.poiseMax ? clamp(e.poise / e.poiseMax, 0, 1) : 0;
@@ -353,7 +348,8 @@ export function step(rdt) {
           ? {
               label: 'Carcaj',
               frac: player.carcaj / CARCAJ,
-              text: Math.floor(player.carcaj) + ' flechas',
+              text: `${Math.floor(player.carcaj)} de ${CARCAJ}`,
+              pips: [Math.floor(player.carcaj), CARCAJ],
             }
           : game.heroId === 'sacerdote'
             ? {

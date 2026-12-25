@@ -54,7 +54,7 @@ export function createLeccion(X, R) {
         t: `${m(c)} tres veces`,
         d:
           c === 'cazador'
-            ? 'Tu carcaj tiene doce flechas. De cerca, el mismo gesto se vuelve patada y las recupera.'
+            ? 'Llevas cinco flechas. De cerca, el mismo gesto gira las cuchillas y te las devuelve.'
             : 'Cada golpe que acierta te devuelve pulso, la barra violeta.',
         k: 'Clic',
         foe: 1,
@@ -65,7 +65,10 @@ export function createLeccion(X, R) {
       },
       {
         t: 'Golpe fuerte',
-        d: 'Mantén y suelta. Gasta aliento, la barra gris, y rompe la guardia.',
+        d:
+          c === 'cazador'
+            ? 'La flecha se carga medio latido y lo atraviesa todo. Gasta aliento, la barra gris.'
+            : 'Mantén y suelta. Gasta aliento, la barra gris, y rompe la guardia.',
         k: 'Clic der',
         foe: 1,
         ini: () => {

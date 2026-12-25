@@ -26,6 +26,13 @@ const pct = (v) => Math.round(v * 100) + ' %';
 
 export const OPTS = {
   Juego: [
+    [
+      'dureza',
+      'Dureza',
+      'Cuánto aguantan y cuánto duelen los enemigos. Vale desde la próxima sala.',
+      'q',
+      ['piadosa', 'justa', 'cruel'],
+    ],
     ['shake', 'Sacudida de cámara', 'Cuánto tiembla la imagen con los impactos.', 's'],
     ['camDin', 'Cámara dinámica', 'La cámara se aleja y se acerca según el combate.', 'b'],
     ['destellos', 'Reducir destellos', 'Quita los fogonazos de pantalla completa.', 'b'],

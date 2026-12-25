@@ -328,7 +328,7 @@ export const SKILLS = {
       name: 'Flecha de Brea Viva',
       cd: 8,
       sig: true,
-      desc: 'Se clava y late hasta estallar. Cada flecha que aciertes después la hace más fuerte.',
+      desc: 'Se clava y late hasta estallar. Cada flecha que aciertes la hace más fuerte; un tajo la revienta al instante y te devuelve dos flechas.',
       v: [
         ['Racimo', 'Al estallar suelta cinco brasas pequeñas.'],
         ['Brea Ardiente', 'Explosión menor, pero deja un charco en llamas que frena.'],
@@ -371,7 +371,7 @@ export const SKILLS = {
           r: 0.28,
           onHit(s, e) {
             if (!e.dead) {
-              G.stick(e, { dur: 1.5, el: 'fuego', onBoom: bang });
+              G.stick(e, { dur: 3, el: 'fuego', onBoom: bang });
             } else {
               bang(e.pos.clone().setY(0.05), 0);
             }
@@ -385,114 +385,100 @@ export const SKILLS = {
       },
     },
     hielo: {
-      name: 'Trampa de Escarcha',
-      cd: 11,
+      name: 'Molino de Escarcha',
+      cd: 10,
       cost: 110,
-      desc: 'Salta atrás y deja una trampa que congela al primero que la pise.',
+      desc: 'Avanzas girando con las cuchillas heladas. Cada vuelta que corta te devuelve una flecha y la última congela.',
       v: [
-        ['Campo de Cepos', 'Siembra tres trampas más pequeñas.'],
-        ['Cepo de Colmillos', 'No congela: inmoviliza 3 latidos y el siguiente golpe es certero.'],
+        ['Vendaval', 'Las vueltas arrastran a los enemigos hacia ti y dejan el suelo helado.'],
+        ['Molino con Cepo', 'Al frenar saltas atrás y dejas una trampa que congela.'],
       ],
-      start(G, S) {
-        const put = (o, r) =>
-          G.trap({
-            off: o,
-            r: 1.1,
-            arm: 0.35,
-            life: 14,
-            el: 'hielo',
-            onFire(p) {
-              G.fx.nova(p, { element: 'hielo', r, dur: 0.5 });
-              G.area({
-                pos: p,
-                r,
-                dmg: S.v === 2 ? 90 : S.v ? 40 : 66,
-                el: 'hielo',
-                heavy: true,
-                status: S.v === 2 ? ['root', 3] : ['freeze', S.v ? 1.8 : 2.8],
-                expose: S.v === 2 ? 5 : 0,
-              });
+      start(G) {
+        G.iframes(0.3);
+      },
+      run(G, i, S) {
+        const p = G.pos();
+        const last = i === 3;
+        const n = G.area({
+          pos: p,
+          r: last ? 3.4 : 2.8,
+          dmg: last ? 46 : 24,
+          el: 'hielo',
+          heavy: last,
+          knock: S.v === 1 ? -4 : last ? 5 : 1.5,
+          status: last && S.v !== 2 ? ['freeze', 1.6] : ['slow', 1.5],
+        });
 
-              if (!S.v) {
-                G.zone('frost', p, {
-                  r: 3.4,
-                  dur: 4,
-                  el: 'hielo',
-                  slow: true,
-                  dps: 4,
-                });
-              }
+        if (n) {
+          G.arrows(1);
+        }
 
-              G.shake(0.4);
-            },
-          });
-        const s = side(G.fwd());
+        G.sfx('swing_heavy', p, { pitch: 1 + i * 0.1, vol: 0.7 });
+
+        if (!last) {
+          G.push(G.fwd(), 8);
+          G.fx.ring(p.setY(0.05), { color: 0x9fe0ff, r0: 1, r1: 2.8, dur: 0.25 });
+          return;
+        }
+
+        G.fx.nova(p.setY(0.05), { element: 'hielo', r: 3.4, dur: 0.45 });
+        G.shake(0.4);
 
         if (S.v === 1) {
-          for (const k of [-1, 0, 1]) {
-            put(s.clone().multiplyScalar(k * 2.2), 2.8);
-          }
-        } else {
-          put(V(), S.v ? 2 : 4);
+          G.zone('frost', p, { r: 3.6, dur: 4, el: 'hielo', slow: true, dps: 6 });
+        } else if (S.v === 2) {
+          G.trap({
+            off: V(),
+            r: 1.2,
+            arm: 0.3,
+            life: 12,
+            el: 'hielo',
+            onFire(q) {
+              G.fx.nova(q, { element: 'hielo', r: 3, dur: 0.5 });
+              G.area({ pos: q, r: 3, dmg: 52, el: 'hielo', heavy: true, status: ['freeze', 2.4] });
+            },
+          });
+          G.leap(-6, 0.28);
+          G.iframes(0.32);
         }
-
-        G.leap(-6.5, 0.3);
-        G.iframes(0.35);
       },
-      run() {},
     },
     rayo: {
-      name: 'Asta del Trueno',
-      cd: 17,
+      name: 'Arco del Trueno',
+      cd: 14,
       cost: 160,
-      desc: 'Clava una flecha-asta 6 latidos que fulmina. Tus flechas atraen sus rayos.',
+      desc: 'Lanzas el arco girando: corta a la ida, a la vuelta y descarga rayos. Mientras vuela, peleas a patadas.',
       v: [
-        ['Doble Asta', 'Clavas dos astas separados, algo más débiles.'],
-        ['Jaula del Trueno', 'Círculo pequeño que fulmina el doble de rápido y frena.'],
+        ['Filos Gemelos', 'Dos arcos abren en curva a cada lado, algo más débiles.'],
+        [
+          'Rueda del Trueno',
+          'Se queda girando casi tres latidos donde apuntas y frena a quien muerde.',
+        ],
       ],
       run(G, i, S) {
-        const c = G.aimPoint(12);
-        const s = side(G.fwd());
-        const L = S.v === 1 ? [-2.6, 2.6] : [0];
+        const d = Math.max(4, Math.min(S.v === 2 ? 11 : 9.5, G.aimDist()));
 
-        for (const k of L) {
-          const p = c.clone().addScaledVector(s, k);
-          G.fx.strike(p, { element: 'rayo', scale: 1 });
-          G.area({
-            pos: p,
-            r: 2.2,
-            dmg: 40,
+        for (const side of S.v === 1 ? [-1, 1] : [0]) {
+          G.throwBow({
+            dist: d,
+            side,
+            stay: S.v === 2 ? 2.8 : 0.3,
+            r: 1.7,
+            dmg: S.v === 1 ? 20 : S.v ? 19 : 30,
+            every: S.v === 2 ? 0.36 : 0.3,
+            status: S.v === 2 ? ['slow', 1] : undefined,
             el: 'rayo',
-            heavy: true,
-            knock: 4,
           });
-          G.rod(p, {
-            r: S.v === 2 ? 3.4 : 6,
-            dur: 6,
-            el: 'rayo',
-            every: S.v === 2 ? 0.27 : 0.55,
-            dmg: S.v === 1 ? 12 : 15,
-          });
-
-          if (S.v === 2) {
-            G.zone('storm', p, {
-              r: 3.4,
-              dur: 6,
-              el: 'rayo',
-              dps: 0,
-              slow: true,
-            });
-          }
         }
 
-        G.shake(0.3);
+        G.shake(0.25);
       },
     },
     tierra: {
       name: 'Raíces Atadoras',
       cd: 14,
       cost: 140,
-      desc: 'Ata hasta 5 enemigos, los arrastra entre sí y los aplasta.',
+      desc: 'Una flecha que ata hasta 5 enemigos y los junta. Mientras están atados, cada tajo te da una flecha de más. Al final los aplasta.',
       v: [
         ['Selva Viva', 'Ata a 8 y los retiene casi el doble de tiempo.'],
         ['Hilera de Espinas', 'En vez de atar, una línea de estacas brota hacia delante.'],
@@ -531,6 +517,11 @@ export const SKILLS = {
             const p = s.pos.clone().setY(0.03);
             const dur = S.v ? 3.4 : 1.9;
             G.zone('roots', p, { r: 2, dur: dur + 0.3, el: 'tierra', dps: 0 });
+
+            for (const e of G.near(p, S.v ? 6.5 : 5.5)) {
+              e._presa = G.time() + dur;
+            }
+
             G.tie(p, {
               r: S.v ? 6.5 : 5.5,
               max: S.v ? 8 : 5,
@@ -556,39 +547,59 @@ export const SKILLS = {
       },
     },
     sombra: {
-      name: 'Cuervos',
-      cd: 12,
+      name: 'Paso del Cuervo',
+      cd: 11,
       cost: 120,
-      desc: 'Tres cuervos persiguen y picotean varias veces.',
+      desc: 'Te deshaces en cuervos, cruzas cortando a todos en tu camino y ganas una flecha por cada uno. Dos cuervos se quedan picoteando.',
       v: [
-        ['Bandada', 'Siete cuervos pequeños que se reparten.'],
-        [
-          'Cuervo Centinela',
-          'Un solo cuervo enorme: cada picotazo deja al enemigo expuesto a un golpe certero.',
-        ],
+        ['Bandada', 'Cruzas menos, pero sueltas seis cuervos.'],
+        ['Emboscada', 'Apareces a la espalda de quien apuntas y tu próximo golpe es certero.'],
       ],
       run(G, i, S) {
-        const n = S.v === 1 ? 7 : S.v ? 1 : 3;
+        const from = G.pos();
+        const prey = S.v === 2 && G.nearAim(11);
+        const d = G.fwd();
+        G.iframes(0.4);
+        G.fx.burst('ash', from.clone().setY(1), null, 1.6);
+
+        if (prey) {
+          G.behind(prey);
+          G.hurt(prey, 64, { el: 'sombra', heavy: true, stagger: 0.6, dir: G.fwd() });
+          G.arrows(2);
+          G.P.crit = 3;
+        } else {
+          const to = G.blink(S.v === 1 ? 4.5 : 7);
+          const L = Math.hypot(to.x - from.x, to.z - from.z);
+          let n = 0;
+
+          for (const e of G.near(from, L + 3)) {
+            if (G.onLine(e, from, d, L + 1.2) < 1.9) {
+              G.hurt(e, 54, { el: 'sombra', knock: 1, stagger: 0.5, dir: d.clone() });
+              n++;
+            }
+          }
+
+          G.arrows(n);
+        }
+
+        G.fx.burst('ash', G.pos().setY(1), null, 1.6);
+        G.sfx('swing_heavy', G.pos(), { pitch: 1.25 });
+        const n = S.v === 1 ? 6 : 2;
 
         for (let k = 0; k < n; k++) {
           G.shot({
             kind: 'raven',
             el: 'sombra',
-            pos: G.at(0.6, 1.6),
-            dir: dirA(G.ry() + (k - (n - 1) / 2) * (S.v === 1 ? 0.45 : 0.8)),
+            pos: from.clone().setY(1.6),
+            dir: dirA(G.ry() + (k - (n - 1) / 2) * 0.7),
             speed: 11,
-            dmg: S.v === 1 ? 13 : S.v ? 48 : 24,
-            range: S.v === 2 ? 46 : 34,
-            pierce: S.v === 2 ? 6 : 4,
+            dmg: S.v === 1 ? 8 : 12,
+            range: 32,
+            pierce: 4,
             home: 7,
             rehit: 0.55,
-            r: S.v === 2 ? 0.8 : 0.4,
+            r: 0.4,
             knock: 1,
-            onHit(s, e) {
-              if (S.v === 2 && !e.dead) {
-                e._expose = G.time() + 2.5;
-              }
-            },
           });
         }
       },
@@ -597,7 +608,7 @@ export const SKILLS = {
       name: 'Flecha del Alba',
       cd: 20,
       cost: 220,
-      desc: 'Flecha enorme que atraviesa todo y ciega.',
+      desc: 'Vacías el carcaj en un solo disparo que lo atraviesa todo y ciega. Cuantas más flechas tengas, más fuerte.',
       v: [
         ['Tres Albas', 'Tres flechas en abanico, cada una más débil.'],
         ['Aurora', 'Pega menos, pero te cura por cada enemigo que atraviesa.'],
@@ -605,6 +616,8 @@ export const SKILLS = {
       run(G, i, S) {
         const d = G.fwd();
         const a = G.ry();
+        const n = G.emptyQuiver();
+        const k = (0.42 + 0.116 * n) * (S.v === 1 ? 0.38 : S.v ? 0.62 : 1);
 
         for (const o of S.v === 1 ? [-0.2, 0, 0.2] : [0]) {
           G.shot({
@@ -613,7 +626,7 @@ export const SKILLS = {
             pos: G.at(1.2, 1.3),
             dir: dirA(a + o),
             speed: 36,
-            dmg: S.v === 1 ? 74 : S.v ? 96 : 160,
+            dmg: Math.round(165 * k),
             range: 36,
             pierce: 99,
             r: 0.8,
@@ -1827,18 +1840,27 @@ export const BASIC = {
     stat: ['Media', 'Alto', 'Medio'],
   },
   cazador: {
-    arma: 'Arco largo',
+    arma: 'Arco de cuchillas',
     bow: true,
+    // flechas al vuelo: una por clic
     l: [
-      { dmg: 29, spd: 0.9 },
-      { dmg: 29, spd: 0.9 },
-      { dmg: 20, n: 3, spd: 0.82 },
+      { dmg: 32, spd: 1 },
+      { dmg: 32, spd: 1 },
+      { dmg: 38, spd: 1 },
     ],
-    h: { dmg: 104, spd: 0.9, charge: 1.05, sta: 16 },
+    // flecha cargada: medio latido justo
+    h: { dmg: 62, spd: 1, charge: 0.5, sta: 9 },
+    // giros: débiles, pero llenan el carcaj
     bash: [
-      { dmg: 36, range: 2.4, arc: 1.6, lunge: 1.1, spd: 1.1 },
-      { dmg: 40, range: 2.5, arc: 3.0, lunge: 0.5, spd: 1.1 },
-      { dmg: 84, range: 2.7, arc: 2.4, lunge: 1.5, spd: 1.05 },
+      { dmg: 15, range: 2.5, arc: 6.3, lunge: 0.7, spd: 1.05 },
+      { dmg: 15, range: 2.5, arc: 6.3, lunge: 0.6, spd: 1.05 },
+      { dmg: 17, range: 2.8, arc: 6.3, lunge: 1.1, spd: 1 },
+    ],
+    // con el arco en el aire
+    kick: [
+      { dmg: 20, range: 2.4, arc: 1.6, lunge: 1.1, spd: 1.1 },
+      { dmg: 22, range: 2.5, arc: 3.0, lunge: 0.5, spd: 1.1 },
+      { dmg: 36, range: 2.7, arc: 2.4, lunge: 1.5, spd: 1.05 },
     ],
     snd: ['bow', 'bow_heavy'],
     speed: 5.8,
@@ -1946,8 +1968,8 @@ export const PASSIVE = {
     desc: 'Cada golpe sube un 4 % tu suerte de golpe certero (hasta 48 %), y la furia te descubre: con ella llena recibes un 25 % más. Se enfría si dejas de pegar. El golpe fuerte lanza una onda.',
   },
   cazador: {
-    name: 'Doce flechas',
-    desc: 'Tu carcaj se acaba. De cerca pateas: cada patada que acierta recupera dos flechas, y las tres seguidas te curan y te vuelven invisible.',
+    name: 'Cinco flechas',
+    desc: 'Tus flechas pegan fuerte, pero solo llevas cinco. De cerca giras con las cuchillas: pega poco, y cada vuelta que corta te devuelve una flecha. Si toda la rueda acierta, te cura y te vuelve invisible.',
   },
   sacerdote: {
     name: 'Escudo de fe',

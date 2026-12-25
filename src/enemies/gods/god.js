@@ -2,7 +2,7 @@
 // La vida se detiene en unos umbrales (`gates`) y ahí empieza una mecánica propia que hay que resolver para seguir.
 import * as THREE from 'three';
 import { cameraDirector as CAM } from '../../core/camera.js';
-import { NPC } from '../../core/config.js';
+import { NPC, toughness } from '../../core/config.js';
 import { game, player } from '../../core/state.js';
 import { hitStop, toScreen } from '../../core/feedback.js';
 import { heal } from '../../combat/areas.js';
@@ -126,7 +126,7 @@ export class Prop {
 export class God {
   /** `D`: {id, type, label, hp, scale, element, color, radius, height, armor, gates, data, bound} */
   constructor(scene, D, { x = 0, z = -6 } = {}) {
-    const hp = D.hp * NPC.hp;
+    const hp = D.hp * NPC.god * toughness()[0];
     Object.assign(this, {
       scene,
       ctx: enemyContext,

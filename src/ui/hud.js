@@ -34,6 +34,7 @@ const DEF = {
   volume: 0.7,
   musicVol: 0.5,
   quality: 'auto',
+  dureza: 'justa',
   spawnElement: 'random',
   camDin: true,
   destellos: false,
@@ -160,18 +161,18 @@ const DEFAULT_CLASSES = [
     id: 'cazador',
     label: 'Cazador',
     hero: 'Ylva',
-    title: 'Arco largo. Castiga desde lejos.',
+    title: 'Arco de cuchillas. Dispara fuerte y gira de cerca.',
     passive: {
-      name: 'Patadas',
-      desc: 'Con un enemigo pegado encadena tres patadas. Si aciertan las tres: te curas y te vuelves invisible.',
+      name: 'Cinco flechas',
+      desc: 'Cada vuelta de cuchillas que corta te devuelve una flecha.',
     },
     skills: skills([
-      ['Flecha de Brea Viva', 'Estalla al impactar'],
-      ['Trampa de Escarcha', 'Salta atrás y deja una trampa'],
-      ['Lluvia de Rayos', 'Dispara al cielo y castiga un área'],
-      ['Raíces', 'Flecha al suelo que atrapa'],
-      ['Cuervos', 'Tres cuervos que persiguen'],
-      ['Flecha del Alba', 'Cargada, atraviesa todo'],
+      ['Flecha de Brea Viva', 'Se clava; un tajo la revienta'],
+      ['Molino de Escarcha', 'Tres vueltas que avanzan y congelan'],
+      ['Arco del Trueno', 'Lanza el arco girando y vuelve'],
+      ['Raíces Atadoras', 'Flecha que ata y junta'],
+      ['Paso del Cuervo', 'Cruza cortando entre cuervos'],
+      ['Flecha del Alba', 'Gasta todo el carcaj de un tiro'],
     ]),
   },
   {
@@ -1002,6 +1003,15 @@ export function createUI(opts = {}, cb = {}) {
         g.fillRect(x, y - 6, st.w * b.costra, 3);
       }
 
+      if (b.name) {
+        g.font = '600 13px system-ui, sans-serif';
+        g.textAlign = 'center';
+        g.fillStyle = '#050607';
+        g.fillText(b.name, b.x + 1, y - 9);
+        g.fillStyle = '#ffd9a0';
+        g.fillText(b.name, b.x, y - 10);
+      }
+
       if (b.exposed) {
         // expuesto: barra dorada que parpadea
         g.fillStyle = blink ? '#fff1c0' : '#c8901e';
@@ -1023,16 +1033,16 @@ export function createUI(opts = {}, cb = {}) {
         g.drawImage(drops[Math.min(8, b.poison | 0) - 1], x + st.w + 9, y + st.h / 2 - 10, 18, 18);
       }
 
-      if (x - 30 < dx0) {
-        dx0 = x - 30;
+      if (x - 62 < dx0) {
+        dx0 = x - 62;
       }
 
       if (y - 34 < dy0) {
         dy0 = y - 34;
       }
 
-      if (x + st.w + 30 > dx1) {
-        dx1 = x + st.w + 30;
+      if (x + st.w + 62 > dx1) {
+        dx1 = x + st.w + 62;
       }
 
       if (y + 24 > dy1) {
@@ -1144,6 +1154,7 @@ export function createUI(opts = {}, cb = {}) {
   const pasEl = h('div', 'hg-pas', vit);
   const pasName = h('span', '', pasEl);
   const pasFill = h('i', '', h('div', '', pasEl));
+  const pasPips = h('em', 'hg-pips', pasEl);
   const pasText = h('b', '', pasEl);
   pasEl.hidden = true;
   const ps = { on: false, label: null, text: null, f: -1 };
@@ -1171,6 +1182,20 @@ export function createUI(opts = {}, cb = {}) {
 
     if (text !== ps.text) {
       pasText.textContent = ps.text = text;
+    }
+
+    // las flechas se cuentan de un vistazo: una muesca por cada una
+    const pip = d.pips ? d.pips.join('/') : '';
+
+    if (pip !== ps.pip) {
+      ps.pip = pip;
+      pasEl.classList.toggle('pips', !!pip);
+      pasPips.innerHTML = d.pips
+        ? Array.from(
+            { length: d.pips[1] },
+            (_, i) => `<i${i < d.pips[0] ? ' class="on"' : ''}></i>`,
+          ).join('')
+        : '';
     }
 
     const f = Math.round(Math.max(0, Math.min(1, d.frac || 0)) * 100) / 100;

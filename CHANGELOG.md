@@ -1,5 +1,16 @@
 # Cambios
 
+## 0.16.0
+
+- Ylva cambia de arma y de forma de pelear: arco de cuchillas modelado en Blender, con carcaj donde se ven las flechas que quedan.
+- Cinco flechas. Clic izquierdo: flecha al vuelo. Clic derecho: flecha que se carga en medio latido y atraviesa. De cerca, giros con las cuchillas que pegan poco y devuelven flechas.
+- Guardia nueva: el arco va al costado y nada cruza el pecho. Animaciones nuevas de disparo, carga, giros y habilidades. Su parada no cambia.
+- Habilidades rehechas: Flecha de Brea Viva (un tajo la revienta), Molino de Escarcha, Arco del Trueno (lanza el arco y vuelve), Raíces Atadoras, Paso del Cuervo y Flecha del Alba (gasta todo el carcaj).
+- Los demás campeones dan un golpe débil por clic, con un pequeño respiro. Dejar el botón apretado ya no pega solo.
+- Esquivar cuesta más aliento y el aliento vuelve más despacio. La esquiva perfecta devuelve casi todo.
+- Enemigos marcados: uno o dos por oleada con brasa, escarcha, sangre, piedra o trueno. Cada marca obliga a pelear distinto y da más oro.
+- Más dureza en los dos niveles, oleadas nuevas en el primero y opción de Dureza: piadosa, justa o cruel.
+
 ## 0.15.0
 
 - La segunda mazmorra pasa de siete a catorce salas, con cuatro guardianes, tres corredores de trampas, dos usureros y el combate final a escala gigante.

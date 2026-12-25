@@ -116,6 +116,11 @@ for (const sl of ELS) {
       return denyCommand(sl);
     }
 
+    if (player.bowOut) {
+      ui.toast('El arco aún vuela: espera a que vuelva');
+      return denyCommand(sl);
+    }
+
     if (player.mute > 0) {
       ui.toast('Te quitaron la palabra');
       return denyCommand(sl);
@@ -230,8 +235,10 @@ for (const sl of ELS) {
     const id = game.heroId;
     startAction('sk_' + sl, {
       skill: el,
+      // el molino corta durante todas sus vueltas
+      ...(game.basic.bow && sl === 'hielo' && { lt: 0.72 }),
       trail:
-        game.basic.bow ||
+        (game.basic.bow && sl !== 'hielo' && sl !== 'sombra') ||
         id === 'brujo' ||
         id === 'mago' ||
         (id === 'guerrero' && (sl === 'rayo' || sl === 'tierra'))

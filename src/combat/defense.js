@@ -1,6 +1,6 @@
 // Golpes recibidos, bloqueo, esquiva perfecta y parada.
 import { angleDelta } from '../core/math.js';
-import { NPC, options } from '../core/config.js';
+import { NPC, options, toughness } from '../core/config.js';
 import { enemies, forward, game, player, projectiles } from '../core/state.js';
 import { dirT, tmp } from '../core/scratch.js';
 import { fx, room } from '../core/engine.js';
@@ -12,7 +12,8 @@ import { MAX_FURY, MAX_POISON, addRune, reduceCooldowns } from './passives.js';
 import { favors } from './favors.js';
 import { fireProjectile } from './projectiles.js';
 import { addPulse, damageShell, hasRelic } from './pulse.js';
-import { CARCAJ, CUERPO, PULSO } from './resources.js';
+import { addArrows } from './quiver.js';
+import { CUERPO, PULSO } from './resources.js';
 import { PARRY } from './skills.js';
 import { applyStatus } from './statuses.js';
 import { directionTo, enemiesNear } from './targeting.js';
@@ -36,6 +37,7 @@ export function receiveHit(dmg, heavy, dir, src, shot, unb) {
     // lo que no se puede bloquear, solo esquivar, castiga un 20 % más
     (unb ? NPC.dodgeOnly : 1) *
     NPC.dmg *
+    toughness()[1] *
     (src?._dk || 1) *
     player.armor *
     favors.guard() *
@@ -198,11 +200,11 @@ export function loseHealth(d, num, dir) {
 export function perfectDodge() {
   player.pdT = 1.2;
   player.edge = 2.5;
-  player.sta = Math.min(player.staMax, player.sta + CUERPO[game.heroId].dash * 0.8);
+  player.sta = Math.min(player.staMax, player.sta + CUERPO[game.heroId].dash * 0.9);
   player.staT = 0;
   addPulse(PULSO.perfecta);
   favors.add(8);
-  player.carcaj = Math.min(CARCAJ, player.carcaj + 2);
+  addArrows(1);
   reduceCooldowns(0.7);
 
   if (hasRelic('quieta')) {

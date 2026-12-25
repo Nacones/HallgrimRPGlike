@@ -43,7 +43,7 @@ const D = {
   type: 'vharos',
   label: 'Vharos, el Perro de las Mil Ciegas',
   corto: 'Vharos',
-  hp: 15500,
+  hp: 14000,
   scale: 1,
   element: 'tierra',
   color: VIO,

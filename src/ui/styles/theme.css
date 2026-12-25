@@ -2557,3 +2557,25 @@ button.hgp-don {
 .hg-has-boss .hgp-ruido {
   margin-bottom: 64px;
 }
+/* carcaj de Ylva: una muesca por flecha */
+.hg-pips {
+  display: none;
+}
+.hg-pas.pips .hg-pips {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.hg-pas.pips > div {
+  display: none;
+}
+.hg-pas .hg-pips i {
+  width: 9px;
+  height: 17px;
+  background: #2c2830;
+  clip-path: polygon(50% 0, 100% 34%, 64% 34%, 64% 100%, 36% 100%, 36% 34%, 0 34%);
+  transform: none;
+}
+.hg-pas .hg-pips i.on {
+  background: #7ff0d0;
+}

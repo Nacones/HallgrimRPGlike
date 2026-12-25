@@ -1,6 +1,6 @@
 {
   "name": "hallgrim",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "private": true,
   "description": "RPG de acción isométrico de fantasía oscura para el navegador, hecho con Three.js.",
   "license": "UNLICENSED",

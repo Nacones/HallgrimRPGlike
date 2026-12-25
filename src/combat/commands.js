@@ -13,58 +13,156 @@ import { addRune, reduceCooldowns } from './passives.js';
 import { fireProjectile } from './projectiles.js';
 import { addPulse, hasRelic, spendStamina } from './pulse.js';
 import { triggerReaction } from './reactions.js';
-import { CARCAJ, CUERPO, PULSO } from './resources.js';
+import { addArrows, feedPitch, hasArrow, spendArrow, warnEmpty } from './quiver.js';
+import { CUERPO, PULSO } from './resources.js';
 import { setMark } from './statuses.js';
-import { aimAssist, faceAim, nearestToAim } from './targeting.js';
+import { aimAssist, enemiesNear, faceAim, nearestToAim } from './targeting.js';
 import { sfx, shake } from '../core/feedback.js';
 import { moveDir } from '../player/movement.js';
 import { ui } from '../ui/interface.js';
 
+/** Ylva. Lejos: flecha al vuelo. Pegada a un enemigo, o sin flechas: gira con las cuchillas. Con el arco en el aire: patadas. */
+function bowLight() {
+  const near = nearestToAim(2.9, 1.5);
+
+  if (player.bowOut) {
+    return kick(near);
+  }
+
+  // quien ya venía girando termina la rueda aunque el otro se aparte
+  if (near || !hasArrow() || (player.bash > 0 && player.bashT > 0.75)) {
+    return spinSlash(near);
+  }
+
+  faceAim();
+  aimAssist(15, 0.16);
+  const i = player.chainT > 0 ? player.chain : 0;
+  const k = game.basic.l[i];
+  player.chain = (i + 1) % 3;
+  player.chainT = 0.8;
+  player.bash = 0;
+  startAction('light' + (i + 1), {
+    speed: k.spd,
+    fade: 0.045,
+    hit() {
+      sfx(game.basic.snd[0], player.pos, { pitch: 1.08 - i * 0.05 });
+      spendArrow();
+      shootArrow(player.ry, { dmg: k.dmg });
+    },
+  });
+}
+
+const turnTo = (e) => {
+  faceAim();
+
+  if (e) {
+    player.ry = Math.atan2(e.pos.x - player.pos.x, e.pos.z - player.pos.z);
+  }
+};
+
+function spinSlash(e) {
+  turnTo(e);
+  const i = player.bash;
+  const last = i === 2;
+  const k = game.basic.bash[i];
+
+  if (!i) {
+    player.bashOk = 0;
+  }
+
+  player.bash = last ? 0 : i + 1;
+  player.bashT = 1.1;
+  player.chainT = 0;
+  startAction('bash' + (i + 1), {
+    speed: k.spd,
+    trail: trailColor(),
+    lt: last ? 0.36 / k.spd : undefined,
+    lunge: k.lunge,
+    fade: 0.06,
+    hit(j) {
+      const n = meleeStrike({
+        ...k,
+        knock: last && j ? 7 : 2,
+        stagger: last && j ? 0.6 : 0.3,
+      });
+      sfx('swing_light', player.pos, { pitch: 1.18 + i * 0.07 - j * 0.12 });
+
+      if (!n) {
+        return;
+      }
+
+      player.bashOk++;
+      reduceCooldowns(0.12);
+      addArrows(1);
+      addPulse(PULSO.golpe * 0.8);
+
+      for (const q of enemiesNear(player.pos, k.range)) {
+        feedPitch(q, true);
+
+        // los que están atados sueltan una flecha más por tajo
+        if (q._presa > game.time) {
+          addArrows(1);
+        }
+      }
+
+      if (last && j && player.bashOk >= 4 && player.bashCd <= 0) {
+        player.bashCd = 9;
+        heal(24);
+        abilityKit.stealth(2.5);
+        fx.burst('ash', player.pos.clone().setY(1), null, 1.4);
+        ui.toast('Rueda perfecta: vida e invisibilidad');
+      }
+    },
+  });
+}
+
+/** mientras el arco vuela se pelea a patadas */
+function kick(e) {
+  turnTo(e);
+  const i = player.kick || 0;
+  player.kick = (i + 1) % 3;
+  const k = game.basic.kick[i];
+  startAction('patada' + (i + 1), {
+    speed: k.spd,
+    lunge: k.lunge,
+    hit() {
+      const n = meleeStrike({
+        ...k,
+        big: true,
+        knock: [6, 4, 9][i],
+        stagger: [0.6, 0.55, 0.85][i],
+      });
+      sfx(n ? 'kick_hit' : 'kick', player.pos, { pitch: [1, 1.12, 0.82][i] });
+      fx.kick?.(player.pos, player.ry, i, n > 0);
+
+      if (n) {
+        addArrows(1);
+        addPulse(PULSO.golpe);
+      }
+    },
+  });
+}
+
 export const commands = {
   light() {
-    if (game.basic.bow && player.act?.name !== 'bash3') {
-      const nr = nearestToAim(2.4, 1.3);
-
-      if (
-        (player.bash > 0 && player.bashT > 0) ||
-        (nr && (player.bashCd <= 0 || player.carcaj < 1) && player.bash === 0)
-      ) {
-        return commands.bash(nr);
-      }
-
-      if (player.carcaj < 1 && !options.noCooldown) {
-        if (!(player._av > game.realTime)) {
-          player._av = game.realTime + 2.5;
-          ui.toast('Carcaj vacío: patea de cerca para recuperar flechas');
-        }
-
-        return denyCommand('dash');
-      }
+    if (game.basic.bow) {
+      return bowLight();
     }
 
     faceAim();
-    aimAssist(game.basic.bow ? 15 : 3.8, game.basic.bow ? 0.16 : 0.6);
+    aimAssist(3.8, 0.6);
     const i = player.chainT > 0 ? player.chain : 0;
     const k = game.basic.l[i];
     player.chain = (i + 1) % 3;
     player.chainT = 1.1;
-    startAction('light' + (i + 1), {
+    const a = startAction('light' + (i + 1), {
       speed: k.spd,
-      trail: game.basic.bow ? 0 : trailColor(),
+      trail: trailColor(),
       lunge: k.lunge,
       hit(j) {
         sfx(game.basic.snd[0], player.pos, { pitch: 1 - i * 0.05 + j * 0.04 });
 
-        if (game.basic.bow) {
-          player.carcaj = Math.max(0, player.carcaj - (k.n ? 2 : 1));
-          player.carT = 1.1;
-
-          for (let q = 0; q < (k.n || 1); q++) {
-            shootArrow(player.ry + (q - ((k.n || 1) - 1) / 2) * 0.13, {
-              dmg: k.dmg,
-            });
-          }
-        } else if (
+        if (
           meleeStrike({
             ...k,
             knock: k.big ? 6 : 2.5,
@@ -80,70 +178,20 @@ export const commands = {
         }
       },
     });
-  },
-  bash(e) {
-    faceAim();
-
-    if (e) {
-      player.ry = Math.atan2(e.pos.x - player.pos.x, e.pos.z - player.pos.z);
-    }
-
-    const i = player.bash;
-    const last = i === 2;
-    const k = game.basic.bash[i];
-
-    if (!i) {
-      player.bashOk = 0;
-    }
-
-    player.bash = last ? 0 : i + 1;
-    player.bashT = 1.1;
-
-    if (last) {
-      player.bashCd = 3;
-    }
-
-    startAction('bash' + (i + 1), {
-      speed: k.spd,
-      trail: 0,
-      lunge: k.lunge,
-      hit() {
-        const n = meleeStrike({
-          ...k,
-          heavy: last,
-          big: true,
-          knock: [6, 4, 9][i],
-          stagger: [0.6, 0.55, 0.85][i],
-        });
-        sfx(n ? 'kick_hit' : 'kick', player.pos, { pitch: [1, 1.12, 0.82][i] });
-
-        if (fx.kick) {
-          fx.kick(player.pos, player.ry, i, n > 0);
-        }
-
-        if (last) {
-          fx.burst('dust', player.pos.clone().addScaledVector(forward(vec3()), 1), null, 1.1);
-          shake(n ? 0.28 : 0.12);
-        }
-
-        if (n) {
-          player.bashOk++;
-          player.carcaj = Math.min(CARCAJ, player.carcaj + 2);
-          addPulse(PULSO.golpe);
-        }
-
-        if (last && player.bashOk === 3) {
-          heal(38);
-          abilityKit.stealth(3);
-          fx.burst('ash', player.pos.clone().setY(1), null, 1.4);
-          ui.toast('¡Triple patada! Vida e invisibilidad');
-        }
-      },
-    });
+    // un golpe por clic: tras cada uno hay un respiro, más largo al cerrar la serie
+    player.lightCd = a.et + (i === 2 ? CFG.lightPause * 2 : CFG.lightPause);
   },
   heavyStart() {
-    if (game.basic.bow && player.carcaj < 3 && !options.noCooldown) {
-      ui.toast('Te faltan flechas: el disparo fuerte gasta tres');
+    // repetir el clic no reinicia una flecha que ya se está tensando
+    if (game.basic.bow && player.act?.charge) {
+      return;
+    }
+
+    if (game.basic.bow && (player.bowOut || !hasArrow())) {
+      if (!player.bowOut) {
+        warnEmpty();
+      }
+
       return denyCommand('dash');
     }
 
@@ -177,8 +225,7 @@ export const commands = {
         sfx(game.basic.snd[1], player.pos, { pitch: 0.85 });
 
         if (game.basic.bow) {
-          player.carcaj = Math.max(0, player.carcaj - 3);
-          player.carT = 1.4;
+          spendArrow();
         }
 
         if (game.basic.bow) {
@@ -190,13 +237,15 @@ export const commands = {
             dmg: k.dmg * m,
             r: 0.35,
             range: 24,
-            pierce: (4 + c * 6) | 0,
+            pierce: 6,
             heavy: true,
             knock: 7,
             stagger: 0.7,
             crit: counter,
-            launch: c > 0.8 ? 3 : 0,
-            onHit() {
+            launch: 3,
+            onHit(q, e) {
+              feedPitch(e);
+
               if (!this._c) {
                 this._c = 1;
                 reduceCooldowns(0.6);
@@ -338,6 +387,15 @@ export function flushCommandBuffer(rdt) {
 
   game.buffered.t -= rdt;
   const c = game.buffered.c;
+
+  if (c === 'light' && player.lightCd > 0) {
+    // guarda el clic: sale en cuanto pasa la espera
+    if (game.buffered.t <= 0) {
+      game.buffered = null;
+    }
+
+    return;
+  }
 
   if (canAct() || (c === 'dash' && canCancel())) {
     game.buffered = null;

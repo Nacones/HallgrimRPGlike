@@ -13,7 +13,7 @@ const R0 = 14.6;
 const D = {
   type: 'apofis',
   label: 'Apofis, la Hora sin Sol',
-  hp: 9800,
+  hp: 8400,
   scale: S,
   element: 'sombra',
   color: ASCUA,

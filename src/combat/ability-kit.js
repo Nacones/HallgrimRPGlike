@@ -1,6 +1,6 @@
 // Herramientas que reciben las habilidades (skills.js) para actuar sobre el mundo.
 import { TAU, angleDelta, clamp, vec3 } from '../core/math.js';
-import { CFG } from '../core/config.js';
+import { CFG, options } from '../core/config.js';
 import {
   aim,
   aimPoint,
@@ -12,19 +12,23 @@ import {
   tasks,
 } from '../core/state.js';
 import { dirT, tmp } from '../core/scratch.js';
-import { fx, room } from '../core/engine.js';
+import { fx, room, scene } from '../core/engine.js';
 import { createZone, damageArea, heal, lightningBolt, runAfter } from './areas.js';
 import { danceOfShadows } from './clones.js';
 import { damageEnemy } from './damage.js';
 import { meleeStrike } from './melee.js';
 import { MAX_BARRIER, MAX_FURY, reduceCooldowns } from './passives.js';
 import { fireProjectile } from './projectiles.js';
+import { addArrows } from './quiver.js';
 import { applyStatus } from './statuses.js';
 import { directionTo, distanceToLine, enemiesNear, nearestToAim } from './targeting.js';
 import { bodyCenter, elementColor, hitStop, sfx, shake } from '../core/feedback.js';
 import { hiddenPlayer } from '../enemies/enemy-context.js';
 import { addAfterimage } from '../player/afterimages.js';
 import { collide } from '../player/movement.js';
+
+/** arcos lanzados que aún no vuelven */
+const flying = new Set();
 
 export const abilityKit = {
   fx,
@@ -566,6 +570,120 @@ export const abilityKit = {
         h?.end?.();
         e._sk = null;
       },
+    });
+  },
+  arrows: addArrows,
+  /** vacía el carcaj y dice cuántas flechas enteras había */
+  emptyQuiver() {
+    const n = options.noCooldown ? 5 : Math.floor(player.carcaj);
+    player.carcaj = 0;
+    player.carT = 1;
+    return n;
+  },
+  onLine: distanceToLine,
+  /** el arco de cuchillas sale girando, muerde donde llega y vuelve a la mano */
+  throwBow(o) {
+    const hero = game.hero;
+    const W = hero.weapon;
+
+    if (!W.copy) {
+      return;
+    }
+
+    const color = elementColor(o.el);
+    const m = W.copy();
+    const from = player.pos.clone().setY(1.15);
+    const dir = forward(vec3());
+    const to = from.clone().addScaledVector(dir, o.dist);
+    const out = 0.16 + o.dist * 0.03;
+    const last = new Map();
+    const fed = new Set();
+    let t = 0;
+    let k = 0;
+    m.position.copy(from);
+    scene.add(m);
+    player.bowOut = true;
+    W.L.visible = false;
+    flying.add(m);
+    sfx('shield_throw', player.pos, { pitch: 0.9 });
+
+    const end = (caught) => {
+      m.removeFromParent();
+
+      // con dos arcos en el aire, la mano espera al segundo
+      if (flying.delete(m) && !flying.size) {
+        player.bowOut = false;
+        W.L.visible = true;
+
+        if (caught && player.alive && !player.act && game.hero === hero) {
+          hero.play('atrapa', { fade: 0.05 });
+        }
+      }
+    };
+
+    const back = from.clone();
+    tasks.push({
+      up(dt) {
+        t += dt;
+        const lat = (o.side || 0) * 3.2;
+
+        if (t < out + o.stay) {
+          const u = Math.min(1, t / out);
+          m.position.lerpVectors(from, to, 1 - (1 - u) ** 2);
+          m.position.x += dir.z * lat * Math.sin(u * Math.PI);
+          m.position.z -= dir.x * lat * Math.sin(u * Math.PI);
+          back.copy(m.position);
+        } else {
+          const u = Math.min(1, (t - out - o.stay) / (out * 1.05));
+          m.position.lerpVectors(back, tmp.copy(player.pos).setY(1.15), u * u);
+          m.position.x += dir.z * lat * 0.5 * Math.sin(u * Math.PI);
+          m.position.z -= dir.x * lat * 0.5 * Math.sin(u * Math.PI);
+
+          if (u >= 1) {
+            sfx('block', player.pos, { vol: 0.5, pitch: 1.3 });
+            end(true);
+            return false;
+          }
+        }
+
+        m.rotation.y -= dt * 24;
+        m.rotation.z = Math.sin(t * 7) * 0.12;
+
+        if ((k -= dt) <= 0) {
+          k = 0.13;
+          fx.ring(m.position.clone(), {
+            color,
+            r0: 0.5,
+            r1: 1.25,
+            dur: 0.2,
+            y: m.position.y,
+          });
+          sfx('swing_light', m.position, { pitch: 1.3, vol: 0.35 });
+        }
+
+        for (const e of enemiesNear(m.position, o.r - 0.5)) {
+          if (!(last.get(e) > t)) {
+            last.set(e, t + o.every);
+            damageEnemy(e, o.dmg, {
+              el: o.el,
+              knock: 1,
+              stagger: 0.3,
+              status: o.status,
+              dir: directionTo(e, m.position),
+            });
+            lightningBolt(m.position.clone(), bodyCenter(e).clone(), o.el);
+
+            // cada enemigo distinto devuelve una flecha, hasta tres
+            if (!fed.has(e) && fed.size < 3) {
+              fed.add(e);
+              addArrows(1);
+            }
+          }
+        }
+
+        return true;
+      },
+      end: () => end(false),
     });
   },
   rods: [],

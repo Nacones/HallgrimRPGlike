@@ -1,30 +1,31 @@
-// YLVA, la cazadora: arco largo de tejo y hueso con cuerda viva, flecha en la mano y tiro mediterraneo completo.
+// YLVA, la cazadora: arco de cuchillas con cuerda viva. Dispara fuerte de lejos y, de cerca, gira con el arco como si fuera una hoja.
 import { V, D, mix, chain } from '../fighter.js';
 import { HAND } from '../../data/cazador-data.js';
 import { falls, armSwing, spinner } from './shared/blade-clips.js';
 
 // La izquierda sostiene el arco: dL = pala superior. La derecha tira: el punto de pinza queda ~8 cm delante de la muneca.
 // ============================================================ POSES
-// en guardia: el arco bajo y cruzado en la izquierda; la derecha suelta, por delante de la cadera, lejos del torso
+// en guardia: perfilada y baja, el arco abierto al costado izquierdo con la pala alta por delante; la derecha vela el carcaj.
+// Nada pasa por delante del pecho.
 const IDLE = {
-  hip: [-0.02, -0.075, -0.02],
-  hipR: [0.04, -0.36, 0],
-  spR: [0.05, -0.05, 0.02],
-  chR: [0.04, -0.05, 0.02],
-  hdR: [-0.05, 0.44, 0],
-  hL: [0.3, 1.04, 0.36],
-  dL: [-0.36, 0.8, 0.46],
-  eL: [0.9, -0.6, -0.5],
-  hR: [-0.31, 0.97, 0.17],
-  dR: [-0.2, 0.4, 0.9],
-  eR: [-0.8, -0.1, -1],
+  hip: [-0.01, -0.12, -0.03],
+  hipR: [0.06, -0.42, 0],
+  spR: [0.07, -0.06, 0.02],
+  chR: [0.05, -0.04, 0.02],
+  hdR: [-0.08, 0.5, 0],
+  hL: [0.47, 1.05, 0.24],
+  dL: [0.2, 0.74, 0.64],
+  eL: [0.95, -0.35, -0.7],
+  hR: [-0.37, 1.05, 0.1],
+  dR: [-0.1, 0.1, 1],
+  eR: [-0.85, 0.05, -1],
   sN: [0, 0, 0],
-  fR: [-0.17, 0, -0.19],
-  aR: [0, -0.7],
+  fR: [-0.19, 0, -0.27],
+  aR: [0, -0.75],
   kR: [-0.6, 0, 0.9],
-  fL: [0.12, 0, 0.17],
-  aL: [0, 0.1],
-  kL: [0.12, 0, 1],
+  fL: [0.15, 0, 0.24],
+  aL: [0, 0.08],
+  kL: [0.2, 0, 1],
 };
 // tiro: hombro del arco bajo y empujando, codo de la cuerda a la altura de la oreja, mano en la mandibula, pecho abierto
 const AIM = {
@@ -102,136 +103,133 @@ const I0 = (o) => ({ ...IDLE, ...o });
 
 function makeClips() {
   const C = {};
-  // ---- LIGEROS: 1) sale de la guardia ya encocada  2) saca, encoca y suelta del tiron  3) abanico de tres rodilla en tierra, arco tumbado
-  C.light1 = {
-    dur: 0.66,
-    bow: [[-1, -1, 0.17]],
-    keys: [
-      { t: 0, ...mix(IDLE, NOCK, 0.5) },
-      { t: 0.055, ...NOCK, ease: 'in' },
-      { t: 0.15, ...AIM, ease: 'out' },
-      { t: 0.17, ...AIM, ease: 'lin' },
-      { t: 0.2, ...LOOSE, ease: 'snap' },
-      { t: 0.3, ...FOL, ease: 'out' },
-      { t: 0.44, ...QUIV },
-      { t: 0.6, ...mix(NOCK, IDLE, 0.6) },
-      { t: 0.66, ...IDLE },
-    ],
-    events: [
-      { t: 0.17, name: 'hit' },
-      { t: 0.3, name: 'end' },
-    ],
-  };
-  C.light1.bow.push([0.45, 0.58, 9]);
+  // ---- FLECHAS AL VUELO: del gesto al disparo en menos de una décima. 1) a media cuerda  2) con paso al costado  3) agachada, arco tumbado
+  const LK = { hdR: [-0.02, 1.2, 0] };
+  const HALF = mix(NOCK, AIM, 0.8);
 
   {
-    const st = {
-      hip: [0.03, -0.13, 0.09],
-      fL: [0.09, 0, 0.4],
-      fR: [-0.13, 0, -0.24],
-    };
-    C.light2 = {
-      dur: 0.74,
-      bow: [
-        [0.07, 0.155, 0.27],
-        [0.54, 0.67, 9],
-      ],
+    const loose = { ...LOOSE, ...LK, chR: [-0.12, -0.46, 0.02] };
+    C.light1 = {
+      dur: 0.6,
+      bow: [[-1, -1, 0.09]],
       keys: [
-        { t: 0, ...mix(FOL, QUIV, 0.4) },
-        { t: 0.07, ...QUIV, hip: [-0.02, -0.11, -0.02], ease: 'out' },
-        { t: 0.155, ...NOCK, ...st, hip: [0.0, -0.14, 0.03] },
-        { t: 0.25, ...AIM, ...st, ease: 'out' },
-        { t: 0.27, ...AIM, ...st, ease: 'lin' },
-        { t: 0.3, ...LOOSE, ...st, ease: 'snap' },
-        { t: 0.4, ...FOL, ...st, ease: 'out' },
-        { t: 0.54, ...QUIV },
-        { t: 0.69, ...mix(NOCK, IDLE, 0.6) },
-        { t: 0.74, ...IDLE },
+        { t: 0, ...mix(IDLE, NOCK, 0.72), hR: [-0.14, 1.32, 0.36], eR: [-1, 0, -0.5] },
+        { t: 0.04, ...NOCK, ease: 'in' },
+        { t: 0.085, ...HALF, ease: 'out' },
+        { t: 0.115, ...loose, ease: 'snap' },
+        { t: 0.2, ...FOL, ease: 'out' },
+        { t: 0.36, ...mix(FOL, IDLE, 0.55) },
+        { t: 0.6, ...IDLE },
       ],
       events: [
-        { t: 0.27, name: 'hit' },
-        { t: 0.4, name: 'end' },
+        { t: 0.08, name: 'hit' },
+        { t: 0.2, name: 'end' },
       ],
     };
-  }
-
-  {
-    const K = {
-      hip: [-0.02, -0.47, -0.04],
-      hipR: [0.06, -0.8, 0],
-      spR: [0.04, -0.18, 0],
-      chR: [-0.02, -0.28, 0],
-      hdR: [-0.02, 1.22, 0.04],
-      fR: [-0.2, 0.02, -0.36],
-      aR: [1.05, -0.75],
-      kR: [-0.75, -0.3, 0.7],
-      fL: [0.12, 0, 0.3],
-      aL: [0, -0.05],
-      kL: [0.15, 0.2, 1],
+    const st = {
+      hip: [0.05, -0.17, 0.06],
+      hipR: [0.02, -0.86, 0.06],
+      fL: [0.2, 0, 0.36],
+      aL: [0, 0.05],
+      fR: [-0.16, 0, -0.32],
     };
-    const H = { dL: [-1, 0.2, 0.1], dR: [-1, 0.12, 0.1] };
+    C.light2 = {
+      dur: 0.62,
+      bow: [[-1, -1, 0.1]],
+      keys: [
+        {
+          t: 0,
+          ...mix(FOL, NOCK, 0.6),
+          hip: [0, -0.12, 0.02],
+          hR: [-0.2, 1.37, 0.36],
+          eR: [-1, 0, -0.5],
+        },
+        { t: 0.05, ...NOCK, ...st, hip: [0.03, -0.15, 0.03], ease: 'in' },
+        { t: 0.095, ...HALF, ...st, ease: 'out' },
+        { t: 0.125, ...loose, ...st, chR: [-0.1, -0.5, 0.05], ease: 'snap' },
+        { t: 0.21, ...FOL, ...st, ease: 'out' },
+        { t: 0.38, ...mix(FOL, IDLE, 0.55), fL: [0.19, 0, 0.32], fR: [-0.17, 0, -0.3] },
+        { t: 0.62, ...IDLE },
+      ],
+      events: [
+        { t: 0.09, name: 'hit' },
+        { t: 0.21, name: 'end' },
+      ],
+    };
+    const K = {
+      hip: [-0.02, -0.36, -0.02],
+      hipR: [0.06, -0.8, 0],
+      spR: [0.06, -0.18, 0],
+      chR: [-0.02, -0.28, 0],
+      hdR: [-0.02, 1.14, 0.04],
+      fR: [-0.21, 0.02, -0.4],
+      aR: [0.8, -0.75],
+      kR: [-0.75, -0.1, 0.7],
+      fL: [0.15, 0, 0.34],
+      aL: [0, -0.02],
+      kL: [0.2, 0.2, 1],
+    };
     const A = {
       ...AIM,
       ...K,
-      ...H,
-      hL: [-0.122, 1.041, 0.686],
-      dL: [-0.981, 0.196, 0],
-      hR: [-0.145, 0.994, -0.015],
+      hL: [-0.09, 1.16, 0.68],
+      dL: [-0.94, 0.34, 0],
+      hR: [-0.12, 1.12, 0.06],
+      dR: [-0.94, 0.3, 0.1],
       eR: [-0.55, 0.3, -1],
     };
     C.light3 = {
-      dur: 0.98,
-      multi: 1,
-      bow: [
-        [0.1, 0.21, 0.38],
-        [0.72, 0.88, 9],
-      ],
+      dur: 0.7,
+      bow: [[-1, -1, 0.115]],
       keys: [
-        { t: 0, ...mix(FOL, QUIV, 0.5) },
-        { t: 0.1, ...QUIV, hip: [-0.03, -0.17, -0.04], ease: 'out' },
         {
-          t: 0.21,
+          t: 0,
+          ...mix(FOL, NOCK, 0.6),
+          hip: [0, -0.18, 0],
+          hR: [-0.22, 1.3, 0.36],
+          eR: [-1, 0, -0.5],
+        },
+        {
+          t: 0.055,
           ...NOCK,
           ...K,
-          hip: [-0.01, -0.36, -0.02],
-          hL: [0.03, 1.08, 0.6],
-          hR: [-0.038, 1.072, 0.32],
-          dL: [-0.85, 0.55, 0.1],
+          hip: [-0.01, -0.28, -0.01],
+          hL: [0.02, 1.18, 0.6],
+          hR: [-0.05, 1.17, 0.33],
+          dL: [-0.85, 0.52, 0.1],
           dR: [-0.8, 0.5, 0.1],
-          ease: 'io',
+          ease: 'in',
         },
-        { t: 0.34, ...A, ease: 'out' },
-        { t: 0.38, ...A, ease: 'lin' },
+        { t: 0.11, ...A, ease: 'out' },
         {
-          t: 0.41,
+          t: 0.14,
           ...A,
-          chR: [-0.05, -0.44, 0],
-          hL: [-0.08, 1.04, 0.69],
-          dL: [-0.92, 0.1, 0.38],
-          hR: [-0.31, 1.03, -0.18],
+          chR: [-0.05, -0.46, 0],
+          hL: [-0.05, 1.15, 0.69],
+          dL: [-0.9, 0.22, 0.36],
+          hR: [-0.32, 1.16, -0.16],
           ease: 'snap',
         },
         {
-          t: 0.54,
+          t: 0.25,
           ...A,
-          chR: [-0.02, -0.38, 0],
-          hL: [-0.04, 1.01, 0.67],
-          dL: [-0.85, 0.05, 0.52],
-          hR: [-0.37, 1.0, -0.18],
+          chR: [-0.02, -0.4, 0],
+          hL: [0.02, 1.1, 0.68],
+          dL: [-0.7, 0.3, 0.62],
+          hR: [-0.37, 1.12, -0.14],
           ease: 'out',
         },
-        { t: 0.73, ...QUIV, hip: [-0.02, -0.22, -0.02] },
-        { t: 0.92, ...mix(NOCK, IDLE, 0.7) },
-        { t: 0.98, ...IDLE },
+        { t: 0.44, ...mix(FOL, IDLE, 0.6), hip: [-0.01, -0.2, -0.02] },
+        { t: 0.7, ...IDLE },
       ],
       events: [
-        { t: 0.38, name: 'hit' },
-        { t: 0.54, name: 'end' },
+        { t: 0.105, name: 'hit' },
+        { t: 0.26, name: 'end' },
       ],
     };
   }
 
-  // ---- PESADO: anclaje largo, escapulas juntas y temblor de esfuerzo; culatazo que la hace retroceder
+  // ---- FLECHA CARGADA: saca, encoca y tensa en medio segundo exacto; ahí sostiene con temblor de esfuerzo. El culatazo la hace retroceder
   const HV = {
     ...AIM,
     hip: [-0.03, -0.17, -0.05],
@@ -256,19 +254,32 @@ function makeClips() {
       }),
     });
     C.heavy_charge = {
-      dur: 0.6,
+      dur: 1.1,
       loop: true,
+      from: 0.5,
       mask: 'full',
-      fade: 0.24,
-      bow: [[-1, -1, 1e9]],
+      fade: 0.12,
+      bow: [[0.08, 0.19, 1e9]],
       keys: [
-        q(0, 0, 0, 0),
-        q(0.1, 0.004, 0.003, -0.004),
-        q(0.2, -0.003, 0.004, 0.003),
-        q(0.3, 0.003, -0.004, -0.003),
-        q(0.4, -0.004, 0.002, 0.004),
-        q(0.5, 0.002, -0.003, -0.002),
-        q(0.6, 0, 0, 0),
+        { t: 0, ...mix(IDLE, QUIV, 0.55) },
+        { t: 0.08, ...QUIV, hip: [-0.03, -0.14, -0.04], ease: 'out' },
+        // rodea el costado: el antebrazo pasa por fuera, no por el pecho
+        {
+          t: 0.135,
+          ...mix(QUIV, NOCK, 0.5),
+          hR: [-0.27, 1.32, 0.33],
+          eR: [-1, 0, -0.5],
+          ease: 'lin',
+        },
+        { t: 0.19, ...NOCK, hip: [-0.03, -0.15, -0.04], fR: HV.fR, fL: HV.fL, ease: 'io' },
+        { t: 0.33, ...mix(NOCK, HV, 0.6), fR: HV.fR, fL: HV.fL, ease: 'lin' },
+        { t: 0.5, ...HV, ease: 'out' },
+        q(0.6, 0.004, 0.003, -0.004),
+        q(0.7, -0.003, 0.004, 0.003),
+        q(0.8, 0.003, -0.004, -0.003),
+        q(0.9, -0.004, 0.002, 0.004),
+        q(1.0, 0.002, -0.003, -0.002),
+        q(1.1, 0, 0, 0),
       ],
     };
     const R = {
@@ -289,22 +300,14 @@ function makeClips() {
       aL: [-0.3, -0.3],
     };
     C.heavy = {
-      dur: 0.95,
-      bow: [
-        [-1, -1, 0.085],
-        [0.68, 0.85, 9],
-      ],
+      dur: 0.82,
+      bow: [[-1, -1, 0.05]],
       keys: [
         { t: 0, ...HV },
+        { t: 0.045, ...add(HV, { hR: [-0.005, 0, -0.02], chR: [-0.03, -0.03, 0] }), ease: 'out' },
+        { t: 0.085, ...R, ease: 'snap' },
         {
-          t: 0.07,
-          ...add(HV, { hR: [-0.005, 0.0, -0.02], chR: [-0.03, -0.03, 0] }),
-          ease: 'out',
-        },
-        { t: 0.085, ...HV, ease: 'lin' },
-        { t: 0.125, ...R, ease: 'snap' },
-        {
-          t: 0.24,
+          t: 0.2,
           ...R,
           hip: [-0.01, -0.19, -0.16],
           hL: [0.06, 1.44, 0.6],
@@ -315,20 +318,18 @@ function makeClips() {
           ease: 'out',
         },
         {
-          t: 0.42,
-          ...mix(R, QUIV, 0.45),
-          hL: [0.1, 1.38, 0.58],
-          dL: [-0.15, 0.85, 0.4],
-          fL: [0.09, 0, 0.3],
-          aL: [0, -0.3],
+          t: 0.4,
+          ...mix(R, IDLE, 0.45),
+          hL: [0.2, 1.3, 0.55],
+          dL: [0.02, 0.85, 0.5],
+          fL: [0.1, 0, 0.3],
+          aL: [0, -0.2],
         },
-        { t: 0.68, ...QUIV },
-        { t: 0.88, ...mix(NOCK, IDLE, 0.65) },
-        { t: 0.95, ...IDLE },
+        { t: 0.82, ...IDLE },
       ],
       events: [
-        { t: 0.085, name: 'hit' },
-        { t: 0.42, name: 'end' },
+        { t: 0.05, name: 'hit' },
+        { t: 0.34, name: 'end' },
       ],
     };
   }
@@ -355,10 +356,7 @@ function makeClips() {
     };
     C.sk_fuego = {
       dur: 0.92,
-      bow: [
-        [-1, -1, 0.4],
-        [0.72, 0.85, 9],
-      ],
+      bow: [[-1, -1, 0.4]],
       keys: [
         { t: 0, ...mix(IDLE, G, 0.4) },
         { t: 0.09, ...G },
@@ -390,8 +388,6 @@ function makeClips() {
           fL: A.fL,
           ease: 'out',
         },
-        { t: 0.73, ...QUIV },
-        { t: 0.88, ...mix(NOCK, IDLE, 0.7) },
         { t: 0.92, ...IDLE },
       ],
       events: [
@@ -401,198 +397,351 @@ function makeClips() {
     };
   }
 
-  // ---- HIELO: planta la trampa con la derecha y salta atras; aterriza en tres apoyos
+  // ---- GIROS. El arco va tumbado al final del brazo izquierdo, con las cuchillas por fuera: el cuerpo entero es el eje.
+  // El codo queda abierto y la muñeca firme; el brazo derecho hace de contrapeso, nunca por delante del pecho.
+  const W = {
+    hL: [0.6, 1.24, 0.1],
+    dL: [0.02, 0.12, 0.99],
+    // codo atrás y arriba: el hombro rota hacia dentro y la palma puede mirar al suelo
+    eL: [0.15, 0.45, -1],
+    hR: [-0.46, 1.16, -0.12],
+    dR: [-0.5, 0.1, 0.6],
+    eR: [-0.8, -0.1, -1],
+    sN: [0, 0, 0],
+  };
+  const spinPose = (o) => I0({ ...W, ...o });
+
   {
-    const J = {
-      hip: [0, 0.16, -0.02],
-      hipR: [0.2, -0.45, 0],
-      spR: [0.22, -0.1, 0],
-      chR: [0.18, -0.1, 0],
-      hdR: [-0.45, 0.5, 0],
-      hL: [0.44, 1.42, 0.2],
-      dL: [-0.35, 0.8, 0.5],
-      eL: [0.8, -0.5, -0.6],
-      hR: [-0.26, 0.98, 0.46],
-      dR: [-0.4, -0.3, 0.85],
-      eR: [-1, 0.2, -0.4],
-      fR: [-0.14, 0.34, -0.22],
-      aR: [0.75, -0.3],
-      kR: [-0.3, 0.3, 1],
-      fL: [0.13, 0.3, 0.1],
-      aL: [0.55, 0],
-      kL: [0.2, 0.3, 1],
-    };
-    const Ld = {
-      hip: [0, -0.44, -0.02],
-      hipR: [0.42, -0.45, 0],
-      spR: [0.22, -0.05, 0],
-      chR: [0.14, -0.05, 0],
-      hdR: [-0.6, 0.5, 0],
-      hL: [0.48, 1.02, 0.1],
-      dL: [-0.1, 0.55, 0.83],
-      eL: [0.8, 0.2, -0.6],
-      hR: [-0.22, 0.1, 0.34],
-      dR: [-0.7, 0.1, 0.7],
-      eR: [-1, 0.3, -0.2],
-      fR: [-0.22, 0.02, -0.42],
-      aR: [0.85, -0.5],
-      kR: [-0.5, 0.1, 1],
-      fL: [0.17, 0, 0.16],
+    // 1 · recoge a la derecha, pivota sobre el pie izquierdo y corta de revés a la altura del vientre
+    const a0 = spinPose({
+      hip: [0.02, -0.17, 0],
+      hipR: [0.08, -0.72, 0],
+      spR: [0.1, -0.24, 0],
+      chR: [0.08, -0.26, 0],
+      hdR: [-0.08, 0.95, 0],
+      hL: [0.5, 1.12, 0.34],
+      dL: [-0.1, 0.16, 0.98],
+      fR: [-0.18, 0, -0.26],
+      aR: [0.3, -0.8],
+      fL: [0.13, 0, 0.26],
+      aL: [0, 0],
+    });
+    const a1 = spinPose({
+      hip: [0.06, -0.1, 0.06],
+      hipR: [0.05, 0.1, -0.08],
+      spR: [0.08, 0.1, -0.05],
+      chR: [0.05, 0.16, -0.06],
+      hdR: [-0.08, 0.2, 0],
+      fR: [-0.26, 0.2, -0.12],
+      aR: [0.6, -0.3],
+      kR: [-0.7, 0.2, 0.8],
+      fL: [0.06, 0, 0.06],
+      aL: [0.12, 0.2],
+      kL: [0.3, 0, 1],
+    });
+    const a2 = spinPose({
+      hip: [0.0, -0.17, 0.08],
+      hipR: [0.08, 0.3, 0],
+      spR: [0.08, 0.14, 0],
+      chR: [0.08, 0.16, 0],
+      hdR: [-0.08, -0.35, 0],
+      hL: [0.56, 1.12, -0.08],
+      dL: [0.14, 0.05, 0.98],
+      fR: [-0.18, 0, 0.26],
+      aR: [0, -0.1],
+      kR: [-0.3, 0, 1],
+      fL: [0.16, 0, -0.18],
+      aL: [0.25, 0.4],
+      kL: [0.4, 0, 1],
+    });
+    C.bash1 = chain(
+      {
+        dur: 0.5,
+        bow: [],
+        reach: false,
+        spin: [0.05, 0.27, 1],
+        keys: [
+          { t: 0, ...mix(IDLE, a0, 0.55) },
+          { t: 0.055, ...a0, ease: 'out' },
+          { t: 0.15, ...a1, ease: 'io' },
+          { t: 0.27, ...a2, ease: 'out' },
+          { t: 0.5, ...mix(a2, IDLE, 0.7) },
+        ],
+        events: [
+          { t: 0.14, name: 'hit' },
+          { t: 0.29, name: 'end' },
+        ],
+      },
+      0.7,
+    );
+
+    // 2 · se hunde y devuelve el giro al revés, a ras de rodillas
+    const b0 = spinPose({
+      hip: [0.0, -0.3, 0.04],
+      hipR: [0.22, 0.45, 0],
+      spR: [0.16, 0.2, 0],
+      chR: [0.12, 0.2, 0],
+      hdR: [-0.3, -0.5, 0],
+      hL: [0.52, 0.94, -0.14],
+      dL: [0.3, -0.1, 0.95],
+      fR: [-0.18, 0, 0.24],
+      aR: [0, -0.2],
+      fL: [0.17, 0.02, -0.24],
+      aL: [0.5, 0.3],
+    });
+    const b1 = spinPose({
+      hip: [-0.05, -0.4, 0.04],
+      hipR: [0.26, -0.1, 0.06],
+      spR: [0.18, -0.06, 0.04],
+      chR: [0.14, -0.12, 0.05],
+      hdR: [-0.36, -0.1, 0],
+      hL: [0.62, 0.86, 0.14],
+      dL: [0.04, -0.2, 0.98],
+      hR: [-0.46, 0.98, -0.16],
+      fR: [-0.08, 0, 0.06],
+      aR: [0.1, -0.3],
+      kR: [-0.4, 0, 1],
+      fL: [0.42, 0.04, 0.02],
+      aL: [0.1, 0.4],
+      kL: [0.6, 0.5, 0.8],
+    });
+    const b2 = spinPose({
+      hip: [-0.01, -0.3, 0],
+      hipR: [0.16, -0.62, 0],
+      spR: [0.12, -0.16, 0],
+      chR: [0.1, -0.16, 0],
+      hdR: [-0.2, 0.75, 0],
+      hL: [0.5, 0.92, 0.36],
+      dL: [-0.06, 0.08, 0.99],
+      hR: [-0.42, 1.0, -0.06],
+      fR: [-0.19, 0, -0.3],
+      aR: [0.3, -0.8],
+      fL: [0.18, 0, 0.26],
+      aL: [0, 0.05],
+    });
+    C.bash2 = chain(
+      {
+        dur: 0.52,
+        bow: [],
+        reach: false,
+        spin: [0.05, 0.28, -1],
+        keys: [
+          { t: 0, ...mix(a2, b0, 0.5) },
+          { t: 0.055, ...b0, ease: 'out' },
+          { t: 0.16, ...b1, ease: 'io' },
+          { t: 0.28, ...b2, ease: 'out' },
+          { t: 0.52, ...mix(b2, IDLE, 0.7) },
+        ],
+        events: [
+          { t: 0.15, name: 'hit' },
+          { t: 0.3, name: 'end' },
+        ],
+      },
+      0.7,
+    );
+
+    // 3 · salta en espiral: corta arriba al subir y vuelve a cortar al caer
+    const c0 = spinPose({
+      hip: [0.0, -0.36, 0],
+      hipR: [0.26, -0.78, 0],
+      spR: [0.2, -0.24, 0],
+      chR: [0.16, -0.24, 0],
+      hdR: [-0.24, 1.0, 0],
+      hL: [0.48, 0.88, 0.34],
+      dL: [-0.05, -0.15, 0.98],
+      fR: [-0.18, 0.01, -0.24],
+      aR: [0.4, -0.8],
+      fL: [0.13, 0, 0.24],
+    });
+    const c1 = spinPose({
+      hip: [0.02, 0.26, 0.05],
+      hipR: [0.02, -0.1, -0.1],
+      spR: [0.02, 0.0, -0.08],
+      chR: [-0.04, 0.04, -0.1],
+      hdR: [-0.02, 0.2, 0],
+      hL: [0.56, 1.72, 0.12],
+      dL: [-0.12, 0.2, 0.97],
+      hR: [-0.5, 1.28, -0.1],
+      fR: [-0.2, 0.56, -0.04],
+      aR: [0.7, -0.2],
+      kR: [-0.5, 0.4, 1],
+      fL: [0.14, 0.34, -0.14],
+      aL: [0.8, 0.1],
+      kL: [0.3, 0.2, 1],
+    });
+    const c2 = spinPose({
+      hip: [0.01, 0.06, 0.12],
+      hipR: [0.14, 0.1, 0],
+      spR: [0.14, 0.05, 0],
+      chR: [0.12, 0.08, 0],
+      hdR: [-0.16, 0.0, 0],
+      hL: [0.62, 1.36, 0.16],
+      dL: [0.05, 0.05, 1],
+      hR: [-0.5, 1.1, -0.18],
+      fR: [-0.19, 0.18, -0.1],
+      aR: [0.6, -0.3],
+      fL: [0.15, 0.16, 0.2],
+      aL: [0.3, 0.1],
+    });
+    const c3 = spinPose({
+      hip: [0.0, -0.4, 0.12],
+      hipR: [0.3, 0.2, 0],
+      spR: [0.2, 0.1, 0],
+      chR: [0.16, 0.14, 0],
+      hdR: [-0.42, -0.2, 0],
+      hL: [0.58, 0.8, 0.12],
+      dL: [0.1, -0.12, 0.98],
+      hR: [-0.48, 0.92, -0.26],
+      eR: [-0.8, 0.2, -1],
+      fR: [-0.2, 0.02, -0.28],
+      aR: [0.8, -0.5],
+      kR: [-0.6, 0, 1],
+      fL: [0.16, 0, 0.34],
       aL: [0, 0.1],
-      kL: [0.4, 0.1, 1],
-    };
-    C.sk_hielo = {
-      dur: 0.88,
-      bow: [[0.62, 0.8, 9]],
-      keys: [
-        {
-          t: 0,
-          ...IDLE,
-          hip: [0, -0.26, 0.05],
-          hipR: [0.34, -0.3, 0],
-          spR: [0.2, 0, 0],
-          hdR: [-0.35, 0.35, 0],
-          hR: [-0.16, 0.6, 0.46],
-          dR: [-0.6, 0.2, 0.75],
-          eR: [-1, -0.1, -0.3],
-          hL: [0.34, 1.2, 0.3],
-          dL: [-0.3, 0.85, 0.4],
-        },
-        {
-          t: 0.05,
-          ...IDLE,
-          hip: [0, -0.3, 0.06],
-          hipR: [0.42, -0.3, 0],
-          spR: [0.28, 0, 0],
-          hdR: [-0.45, 0.35, 0],
-          hR: [-0.12, 0.42, 0.5],
-          dR: [-0.7, 0.1, 0.7],
-          hL: [0.38, 1.2, 0.26],
-          dL: [-0.3, 0.85, 0.4],
-          ease: 'out',
-        },
-        { t: 0.17, ...J, ease: 'out' },
-        {
-          t: 0.27,
-          ...J,
-          hip: [0, 0.08, -0.03],
-          fR: [-0.18, 0.16, -0.3],
-          fL: [0.15, 0.2, 0.16],
-        },
-        { t: 0.34, ...Ld, hip: [0, -0.36, -0.02], ease: 'in' },
-        { t: 0.41, ...Ld, ease: 'out' },
-        { t: 0.5, ...Ld },
-        { t: 0.64, ...QUIV, hip: [-0.02, -0.2, -0.02] },
-        { t: 0.82, ...mix(NOCK, IDLE, 0.7) },
-        { t: 0.88, ...IDLE },
-      ],
-      events: [
-        { t: 0.05, name: 'hit' },
-        { t: 0.52, name: 'end' },
-      ],
-    };
+      kL: [0.3, 0.1, 1],
+    });
+    C.bash3 = chain(
+      {
+        dur: 0.8,
+        bow: [],
+        reach: false,
+        spin: [0.08, 0.42, 2],
+        keys: [
+          { t: 0, ...mix(b2, c0, 0.5) },
+          { t: 0.075, ...c0, ease: 'out' },
+          { t: 0.2, ...c1, ease: 'out' },
+          { t: 0.31, ...c2, ease: 'in' },
+          { t: 0.4, ...c3, ease: 'in' },
+          { t: 0.5, ...add(c3, { hip: [0, -0.03, 0] }), ease: 'out' },
+          { t: 0.8, ...mix(c3, IDLE, 0.8) },
+        ],
+        events: [
+          { t: 0.18, name: 'hit' },
+          { t: 0.36, name: 'hit' },
+          { t: 0.5, name: 'end' },
+        ],
+      },
+      0.6,
+    );
+
+    // ---- HIELO: Molino de Escarcha. Tres vueltas que avanzan, de media altura a ras de suelo, y un frenazo
+    C.sk_hielo = chain(
+      {
+        dur: 1.05,
+        bow: [],
+        reach: false,
+        spin: [0.08, 0.7, 3],
+        keys: [
+          { t: 0, ...mix(IDLE, a0, 0.6) },
+          { t: 0.09, ...a0, hip: [0.0, -0.26, 0], ease: 'out' },
+          { t: 0.24, ...a1, hip: [0.04, -0.16, 0.04], fR: [-0.2, 0.08, -0.12] },
+          {
+            t: 0.4,
+            ...a1,
+            hL: [0.62, 1.34, 0.1],
+            dL: [0, 0.12, 0.99],
+            fL: [0.12, 0.1, 0.06],
+            fR: [-0.12, 0, 0.02],
+            ease: 'lin',
+          },
+          { t: 0.56, ...b1, hip: [0.02, -0.3, 0.04], ease: 'lin' },
+          { t: 0.71, ...c3, ease: 'out' },
+          { t: 0.8, ...add(c3, { hip: [0, -0.02, -0.03] }) },
+          { t: 1.05, ...mix(c3, IDLE, 0.85) },
+        ],
+        events: [
+          { t: 0.18, name: 'hit' },
+          { t: 0.38, name: 'hit' },
+          { t: 0.58, name: 'hit' },
+          { t: 0.72, name: 'hit' },
+          { t: 0.8, name: 'end' },
+        ],
+      },
+      0.6,
+    );
   }
 
-  // ---- RAYO: salta y, en lo alto, clava la flecha-totem casi en picado a sus pies; cae agachada
+  // ---- RAYO: lanza el arco como un disco. Enrosca el cuerpo, da media vuelta de cadera y suelta con el brazo largo; luego espera con la mano abierta
   {
-    const A = {
-      hip: [-0.01, 0.13, -0.04],
-      hipR: [0.16, -0.9, 0],
-      spR: [0.16, -0.2, 0],
-      chR: [0.18, -0.28, 0],
-      hdR: [0.42, 1.1, 0.0],
-      hL: [-0.02, 1.075, 0.555],
-      dL: [-0.12, 0.6, 0.79],
-      eL: [0.8, -0.7, 0.2],
-      hR: [-0.1, 1.6, 0.08],
-      dR: [-0.1, 0.72, 0.69],
-      eR: [-0.55, 0.55, -1],
-      sN: [0, 0, 0],
-      fR: [-0.18, 0.3, -0.34],
-      aR: [0.75, -0.8],
-      kR: [-0.6, 0, 1],
-      fL: [0.13, 0.22, 0.22],
-      aL: [0.35, -0.1],
-      kL: [0.1, 0.1, 1],
-    };
-    const Ld = {
-      ...A,
-      hip: [-0.02, -0.36, 0.02],
-      hipR: [0.22, -0.75, 0],
-      spR: [0.2, -0.15, 0],
-      chR: [0.12, -0.22, 0],
-      hdR: [0.05, 1.05, 0],
-      hL: [0.12, 1.0, 0.62],
-      dL: [-0.2, 0.8, 0.55],
-      hR: [-0.38, 1.02, -0.16],
-      dR: [-0.5, 0.6, 0.5],
-      eR: [-0.6, 0.1, -1],
-      fR: [-0.2, 0, -0.3],
-      aR: [0.3, -0.8],
-      fL: [0.14, 0, 0.3],
-      aL: [0, -0.05],
-    };
-    C.sk_rayo = {
-      dur: 1.05,
-      bow: [
-        [-1, -1, 0.38],
-        [0.8, 0.95, 9],
-      ],
+    const A = I0({
+      hip: [-0.05, -0.22, -0.08],
+      hipR: [0.08, 0.5, 0],
+      spR: [0.06, 0.24, 0],
+      chR: [0.04, 0.34, -0.04],
+      hdR: [-0.08, -0.9, 0],
+      hL: [0.5, 1.2, -0.3],
+      dL: [0.62, 0.2, 0.75],
+      eL: [0.8, -0.2, -1],
+      hR: [-0.3, 1.24, 0.38],
+      dR: [-0.2, 0.3, 0.9],
+      eR: [-1, -0.2, -0.3],
+      fR: [-0.17, 0, 0.24],
+      aR: [0, 0.1],
+      kR: [-0.2, 0, 1],
+      fL: [0.17, 0, -0.28],
+      aL: [0.2, 0.7],
+      kL: [0.7, 0, 0.8],
+    });
+    const T = I0({
+      hip: [0.04, -0.16, 0.14],
+      hipR: [0.1, -0.34, 0],
+      spR: [0.1, -0.16, 0],
+      chR: [0.08, -0.24, 0.05],
+      hdR: [-0.06, 0.6, 0],
+      hL: [0.22, 1.32, 0.68],
+      dL: [0.95, 0.12, 0.28],
+      eL: [0.9, -0.5, -0.2],
+      hR: [-0.44, 1.08, -0.16],
+      eR: [-0.8, 0, -1],
+      fR: [-0.17, 0, 0.2],
+      aR: [0, 0.0],
+      kR: [-0.2, 0, 1],
+      fL: [0.18, 0.02, -0.24],
+      aL: [0.7, 0.3],
+      kL: [0.5, 0, 1],
+    });
+    const E = I0({
+      hip: [0.02, -0.14, 0.08],
+      hipR: [0.06, -0.2, 0],
+      chR: [0.02, -0.1, 0.02],
+      hdR: [-0.06, 0.25, 0],
+      hL: [0.42, 1.3, 0.46],
+      dL: [0.5, 0.7, 0.4],
+      hR: [-0.4, 1.02, 0.0],
+      fR: [-0.18, 0, 0.12],
+      fL: [0.17, 0, -0.2],
+      aL: [0.2, 0.4],
+    });
+    C.sk_rayo = chain(
+      {
+        dur: 1.0,
+        bow: [],
+        reach: false,
+        keys: [
+          { t: 0, ...mix(IDLE, A, 0.4) },
+          { t: 0.15, ...A, ease: 'out' },
+          { t: 0.2, ...add(A, { hip: [0, -0.02, -0.01] }), ease: 'lin' },
+          { t: 0.29, ...T, ease: 'snap' },
+          { t: 0.4, ...add(T, { hip: [0, -0.02, 0.03], hL: [-0.04, -0.06, -0.02] }), ease: 'out' },
+          { t: 0.62, ...E },
+          { t: 1.0, ...mix(E, IDLE, 0.6) },
+        ],
+        events: [
+          { t: 0.27, name: 'hit' },
+          { t: 0.5, name: 'end' },
+        ],
+      },
+      0.7,
+    );
+    // el arco vuelve a la mano: cede con el golpe y lo asienta
+    C.atrapa = {
+      dur: 0.36,
+      mask: 'upper',
+      bow: [],
       keys: [
-        { t: 0, ...mix(IDLE, NOCK, 0.5) },
-        {
-          t: 0.12,
-          ...NOCK,
-          hip: [-0.02, -0.3, -0.03],
-          spR: [0.16, -0.1, 0],
-          hdR: [0.1, 1.0, 0],
-        },
-        {
-          t: 0.22,
-          ...mix(NOCK, A, 0.55),
-          hip: [-0.02, 0.02, -0.02],
-          fR: [-0.18, 0.1, -0.3],
-          aR: [0.8, -0.8],
-          fL: [0.12, 0.06, 0.22],
-          aL: [0.6, -0.1],
-          ease: 'out',
-        },
-        { t: 0.34, ...A, ease: 'out' },
-        {
-          t: 0.38,
-          ...add(A, { hip: [0, 0.012, 0], hR: [0, 0.006, -0.008] }),
-          ease: 'lin',
-        },
-        {
-          t: 0.41,
-          ...A,
-          hip: [-0.01, 0.13, -0.07],
-          hR: [-0.26, 1.62, -0.1],
-          eR: [-0.7, 0.3, -1],
-          hL: [0.0, 1.04, 0.57],
-          chR: [0.12, -0.4, 0],
-          ease: 'snap',
-        },
-        {
-          t: 0.47,
-          ...A,
-          hip: [-0.01, 0.05, -0.07],
-          hR: [-0.32, 1.5, -0.16],
-          hL: [0.03, 1.02, 0.6],
-          chR: [0.12, -0.38, 0],
-          fR: [-0.19, 0.16, -0.34],
-          fL: [0.13, 0.1, 0.26],
-          ease: 'in',
-        },
-        { t: 0.55, ...Ld, ease: 'in' },
-        { t: 0.62, ...add(Ld, { hip: [0, -0.05, 0] }), ease: 'out' },
-        { t: 0.81, ...QUIV },
-        { t: 0.98, ...mix(NOCK, IDLE, 0.7) },
-        { t: 1.05, ...IDLE },
-      ],
-      events: [
-        { t: 0.38, name: 'hit' },
-        { t: 0.62, name: 'end' },
+        { t: 0, ...E, hL: [0.44, 1.32, 0.48] },
+        { t: 0.07, ...E, hL: [0.52, 1.22, 0.16], chR: [0.02, 0.16, -0.03], ease: 'snap' },
+        { t: 0.36, ...IDLE },
       ],
     };
   }
@@ -623,10 +772,7 @@ function makeClips() {
     };
     C.sk_tierra = {
       dur: 1.0,
-      bow: [
-        [-1, -1, 0.38],
-        [0.78, 0.92, 9],
-      ],
+      bow: [[-1, -1, 0.38]],
       keys: [
         { t: 0, ...mix(IDLE, NOCK, 0.4) },
         {
@@ -658,8 +804,6 @@ function makeClips() {
           hR: [-0.38, 1.15, -0.08],
           ease: 'out',
         },
-        { t: 0.78, ...QUIV, hip: [-0.02, -0.2, -0.02] },
-        { t: 0.94, ...mix(NOCK, IDLE, 0.7) },
         { t: 1.0, ...IDLE },
       ],
       events: [
@@ -669,74 +813,72 @@ function makeClips() {
     };
   }
 
-  // ---- SOMBRA: recoge a los cuervos contra el pecho y los suelta con todo el brazo, como un halconero
+  // ---- SOMBRA: Paso del Cuervo. Se agacha, se deshace hacia delante y reaparece con el corte ya hecho
   {
-    const W = {
-      hip: [-0.05, -0.22, -0.05],
-      hipR: [0.1, -1.0, 0],
-      spR: [0.14, -0.26, 0.03],
-      chR: [0.16, -0.34, 0.04],
-      hdR: [0.05, 1.45, 0],
-      hL: [0.28, 1.22, 0.36],
-      dL: [-0.35, 0.9, 0.2],
-      eL: [0.9, -0.6, -0.4],
-      hR: [-0.42, 0.92, -0.28],
-      dR: [-0.7, -0.3, -0.5],
-      eR: [-0.7, 0.0, -1],
-      sN: [0, 0, 0],
-      fR: [-0.18, 0, -0.34],
-      aR: [0, -1.0],
-      kR: [-0.8, 0, 0.6],
-      fL: [0.12, 0, 0.24],
-      aL: [0.0, -0.1],
-      kL: [0.1, 0, 1],
-    };
-    const S = {
-      hip: [0.05, -0.1, 0.16],
-      hipR: [-0.04, 0.1, 0],
-      spR: [-0.08, 0.16, 0],
-      chR: [-0.16, 0.24, -0.04],
-      hdR: [-0.12, -0.35, 0],
-      hL: [0.5, 1.12, -0.1],
-      dL: [-0.15, 0.72, -0.65],
-      eL: [0.6, -0.3, -1],
-      hR: [-0.16, 1.78, 0.46],
-      dR: [-0.7, 0.6, 0.1],
-      eR: [-1, -0.4, 0.1],
-      sN: [0, 0, 0],
-      fR: [-0.15, 0, -0.3],
-      aR: [0.75, -0.3],
-      kR: [-0.3, 0, 1],
-      fL: [0.12, 0, 0.34],
+    const A = I0({
+      ...W,
+      hip: [0, -0.34, -0.02],
+      hipR: [0.4, -0.5, 0],
+      spR: [0.18, -0.16, 0],
+      chR: [0.12, -0.2, 0],
+      hdR: [-0.5, 0.65, 0],
+      hL: [0.5, 1.0, -0.22],
+      dL: [0.2, 0.35, 0.9],
+      fR: [-0.18, 0.02, -0.4],
+      aR: [0.8, -0.4],
+      fL: [0.15, 0, 0.26],
+    });
+    const S = I0({
+      ...W,
+      hip: [0.02, -0.32, 0.18],
+      hipR: [0.34, 0.1, -0.04],
+      spR: [0.16, 0.04, 0],
+      chR: [0.12, 0.04, -0.03],
+      hdR: [-0.46, 0.0, 0],
+      hL: [0.62, 1.1, 0.24],
+      dL: [0.1, 0.1, 0.98],
+      hR: [-0.42, 1.0, -0.3],
+      fR: [-0.14, 0.12, -0.52],
+      aR: [1.1, -0.1],
+      kR: [-0.2, 0, 1],
+      fL: [0.15, 0, 0.5],
       aL: [0, 0.05],
-      kL: [0.15, 0, 1],
-    };
-    C.sk_sombra = {
-      dur: 0.86,
-      bow: [[0.62, 0.78, 9]],
-      keys: [
-        { t: 0, ...mix(IDLE, W, 0.45) },
-        { t: 0.14, ...W, ease: 'out' },
-        { t: 0.19, ...mix(W, S, 0.35), hR: [-0.38, 0.96, 0.2], ease: 'in' },
-        { t: 0.235, ...mix(W, S, 0.75), hR: [-0.24, 1.4, 0.5], ease: 'lin' },
-        { t: 0.28, ...S, ease: 'out' },
-        {
-          t: 0.44,
-          ...S,
-          hip: [0.05, -0.12, 0.15],
-          hR: [-0.3, 1.8, 0.34],
-          chR: [-0.18, 0.32, -0.05],
-          ease: 'out',
-        },
-        { t: 0.63, ...QUIV },
-        { t: 0.81, ...mix(NOCK, IDLE, 0.7) },
-        { t: 0.86, ...IDLE },
-      ],
-      events: [
-        { t: 0.26, name: 'hit' },
-        { t: 0.44, name: 'end' },
-      ],
-    };
+    });
+    const Z = I0({
+      ...W,
+      hip: [0.0, -0.3, 0.04],
+      hipR: [0.2, 0.34, 0],
+      spR: [0.14, 0.14, 0],
+      chR: [0.1, 0.2, 0],
+      hdR: [-0.3, -0.35, 0],
+      hL: [0.5, 1.02, -0.3],
+      dL: [0.35, 0.3, 0.88],
+      fR: [-0.19, 0, 0.26],
+      aR: [0, -0.1],
+      fL: [0.17, 0.02, -0.3],
+      aL: [0.6, 0.3],
+    });
+    C.sk_sombra = chain(
+      {
+        dur: 0.86,
+        bow: [],
+        reach: false,
+        keys: [
+          { t: 0, ...mix(IDLE, A, 0.5) },
+          { t: 0.1, ...A, ease: 'out' },
+          { t: 0.17, ...S, ease: 'snap' },
+          { t: 0.27, ...S, hL: [0.6, 1.14, 0.02], ease: 'lin' },
+          { t: 0.38, ...Z, ease: 'out' },
+          { t: 0.5, ...add(Z, { hip: [0, -0.02, 0] }) },
+          { t: 0.86, ...mix(Z, IDLE, 0.8) },
+        ],
+        events: [
+          { t: 0.14, name: 'hit' },
+          { t: 0.46, name: 'end' },
+        ],
+      },
+      0.7,
+    );
   }
 
   // ---- LUZ: Flecha del Alba. Base ancha, tension creciente medio segundo y un retroceso que la arrastra
@@ -774,10 +916,7 @@ function makeClips() {
     };
     C.sk_luz = {
       dur: 1.5,
-      bow: [
-        [-1, -1, 0.76],
-        [1.24, 1.4, 9],
-      ],
+      bow: [[-1, -1, 0.76]],
       keys: [
         { t: 0, ...mix(IDLE, NOCK, 0.4) },
         {
@@ -842,8 +981,6 @@ function makeClips() {
           fL: [0.11, 0, 0.26],
           aL: [0, -0.1],
         },
-        { t: 1.25, ...QUIV, hip: [-0.02, -0.16, -0.04] },
-        { t: 1.43, ...mix(NOCK, IDLE, 0.7) },
         { t: 1.5, ...IDLE },
       ],
       events: [
@@ -1068,7 +1205,7 @@ function makeClips() {
     };
   }
 
-  // ---- PATADAS. 1: frontal de empuje con la derecha. 2: circular media con la izquierda. 3: giro completo y talon descendente
+  // ---- PATADAS: pelea así mientras el arco vuela. 1: frontal de empuje con la derecha. 2: circular media con la izquierda. 3: giro completo y talon descendente
   {
     const G = {
       hL: [0.2, 1.26, 0.4],
@@ -1140,7 +1277,7 @@ function makeClips() {
       aL: [0.25, 0.55],
       kL: [0.5, 0, 1],
     });
-    C.bash1 = chain(
+    C.patada1 = chain(
       {
         dur: 0.5,
         bow: [],
@@ -1245,7 +1382,7 @@ function makeClips() {
       aR: [0.1, -1.0],
       kR: [-0.7, 0, 0.7],
     });
-    C.bash2 = chain(
+    C.patada2 = chain(
       {
         dur: 0.54,
         bow: [],
@@ -1353,7 +1490,7 @@ function makeClips() {
       aL: [0.9, 0.3],
       kL: [0.5, -0.2, 1],
     });
-    C.bash3 = chain(
+    C.patada3 = chain(
       {
         dur: 0.74,
         bow: [],
@@ -1382,132 +1519,50 @@ function makeClips() {
 }
 
 const clips = makeClips();
-// ============================================================ ARCO: geometria base (relajado) que se flexiona por vertice, cuerda y hasta 3 flechas en UNA sola malla
+// ============================================================ ARCO DE CUCHILLAS (tools/blender/arco.py). Llega destensado: aquí se doblan las palas, y con ellas las hojas, según lo que tira la mano
 const TIP = 0.735;
 const BR = 0.165;
 const Z0 = 0.1;
-const YEW = [0.24, 0.115, 0.045];
-
-const BONE = [0.6, 0.54, 0.42];
-const WRAP = [0.07, 0.04, 0.028];
 const STR = [0.72, 0.68, 0.58];
-const HEAD = [0.45, 0.48, 0.52];
-const SHAFT = [0.34, 0.23, 0.12];
-const FE1 = [0.6, 0.57, 0.5];
-const FE2 = [0.09, 0.38, 0.36];
-const GLO = [0.12, 0.42, 0.38];
+/** tramo cortante de cada hoja: distancia al puño y cuánto sale por delante de la pala */
+const EDGE = [
+  [0.3, 0.03],
+  [0.86, -0.12],
+];
 
 const cx = (z) => {
   const s = Math.max(0, Math.abs(z) - Z0) / (TIP - Z0);
   return -BR * 1.06 * Math.pow(s, 1.45) + (0.03 * Math.max(0, s - 0.8)) / 0.2;
 };
 
+/** cinco flechas en una sola malla: se enseñan solo las que quedan */
+function quiverArrows(kit, one) {
+  const spots = [
+    [0.004, -0.012, 0.05],
+    [-0.022, 0.012, -0.12],
+    [0.024, 0.01, 0.14],
+    [-0.014, -0.026, -0.04],
+    [0.02, -0.024, 0.09],
+  ];
+  const parts = spots.map(([x, z, a], i) => {
+    const g = one.clone();
+    const m = new kit.THREE.Matrix4().makeRotationX(Math.PI / 2);
+    // la punta va al fondo: asoman las plumas
+    m.premultiply(new kit.THREE.Matrix4().makeRotationY(i * 1.1));
+    m.premultiply(new kit.THREE.Matrix4().makeRotationZ(-a * 0.35));
+    m.setPosition(x, 0.36 - 0.012 * (i % 3), z);
+    return g.applyMatrix4(m);
+  });
+  const g = kit.mergeGeometries(parts);
+  g.userData.each = one.index.count;
+  return g;
+}
+
 function weapon(kit) {
   const { THREE } = kit;
+  const { meshes, mat } = kit.extra;
   const g = new kit.Geo();
-  const mW = [0.55, 0, 0];
-  const mB = [0.42, 0, 0];
-  const mR = [0.5, 0, 1];
-  const mI = [0.35, 0.65, 0];
-  const N = 11;
-  const zs = [...Array(N + 1)].map((_, i) => Z0 + ((TIP - Z0) * i) / N);
-
-  for (const s of [1, -1]) {
-    const ring = (z) => {
-      const u = (z - Z0) / (TIP - Z0);
-      const w = 0.0165 * (1 - u * 0.55);
-      const h = 0.0205 * (1 - u * 0.62);
-      const x = cx(z);
-      return [
-        [x + h, 0],
-        [x + h * 0.55, w],
-        [x - h * 0.55, w],
-        [x - h * 0.8, 0],
-        [x - h * 0.55, -w],
-        [x + h * 0.55, -w],
-      ].map(([a, b]) => [a, b * s, z * s]);
-    };
-
-    for (let i = 0; i < N; i++) {
-      const bone = i >= N - 2;
-      const c = bone ? BONE : i % 4 === 3 ? WRAP : i % 2 ? YEW : YEW.map((x) => x * 0.82);
-      g.loft(ring(zs[i]), ring(zs[i + 1]), c, bone ? mB : mW, 0, i === N - 1);
-    }
-
-    for (const k of [2, 5]) {
-      const z = zs[k] + 0.012;
-      const r0 = ring(z).map(([a, b, c]) => [cx(z) + (a - cx(z)) * 1.22, b * 1.22, c]);
-      const r1 = ring(z + 0.024).map(([a, b, c]) => [
-        cx(z + 0.024) + (a - cx(z + 0.024)) * 1.22,
-        b * 1.22,
-        c,
-      ]);
-      g.loft(r0, r1, k === 2 ? BONE : WRAP, mB, 1, 1);
-    }
-
-    // pua de hueso hacia delante y runas en la cara frontal
-    {
-      const z = 0.205 * s;
-      const x = cx(0.205) + 0.016;
-      g.loft(
-        [
-          [x, -0.008, z - 0.012],
-          [x, 0.008, z - 0.012],
-          [x, 0.008, z + 0.012],
-          [x, -0.008, z + 0.012],
-        ],
-        [
-          [x + 0.075, -0.001, z + 0.03 * s - 0.001],
-          [x + 0.075, 0.001, z + 0.03 * s - 0.001],
-          [x + 0.075, 0.001, z + 0.03 * s + 0.001],
-          [x + 0.075, -0.001, z + 0.03 * s + 0.001],
-        ],
-        BONE,
-        mB,
-        1,
-        1,
-      );
-    }
-
-    for (let i = 0; i < 3; i++) {
-      for (const [x0, y0, x1, y1] of kit.GL[(i + (s > 0 ? 0 : 3)) % 6]) {
-        for (const f of [1, -1]) {
-          const zc = 0.3 + i * 0.085;
-
-          const P = (x, y, q) => {
-            const z = zc + y * 0.03;
-            const h = 0.0205 * (1 - ((z - Z0) / (TIP - Z0)) * 0.62);
-            return [
-              cx(z) + x * h * 0.55 + q[0],
-              f * (0.0165 * (1 - ((z - Z0) / (TIP - Z0)) * 0.55) + 0.0018),
-              (z + q[1]) * s,
-            ];
-          };
-
-          const l = Math.hypot((x1 - x0) * 0.4, y1 - y0);
-          const n = [(-(y1 - y0) / l) * 0.0022, (((x1 - x0) * 0.4) / l) * 0.0022];
-          const m = n.map((v) => -v);
-          g.quad(P(x0, y0, n), P(x0, y0, m), P(x1, y1, m), P(x1, y1, n), GLO, mR);
-        }
-      }
-    }
-  }
-
-  // empunadura de cuero y hueso
-  for (let i = 0; i < 6; i++) {
-    const z = -Z0 + (i * Z0) / 3;
-    g.loft(
-      kit.ringXY(z, 0.0215, 0.018, 8),
-      kit.ringXY(z + Z0 / 3, 0.0205, 0.0175, 8),
-      i % 2 ? WRAP : [0.13, 0.072, 0.042],
-      [0.9, 0, 0],
-      0,
-      0,
-    );
-  }
-
-  g.box([0.004, 0.02, 0.06], [0.012, 0.008, 0.01], BONE, mB);
-  const nBow = g.p.length / 3;
+  // cuerda: dos tramos (z local 0..1: pala -> pinza)
   const cube = (a, b, r, c, m) =>
     g.loft(
       [
@@ -1527,88 +1582,67 @@ function weapon(kit) {
       1,
       1,
     );
-  // cuerda: dos tramos (z local 0..1: pala -> pinza)
-  const s0 = g.p.length / 3;
-  cube(0, 1, 0.0042, STR, [0.7, 0, 0]);
+  cube(0, 1, 0.0034, STR, [0.7, 0, 0]);
   const s1 = g.p.length / 3;
-  cube(0, 1, 0.0042, STR, [0.7, 0, 0]);
+  cube(0, 1, 0.0034, STR, [0.7, 0, 0]);
   const s2 = g.p.length / 3;
-  // flecha: +Z, culatin en z=0
-  const AL = 0.8;
-  cube(0, AL - 0.05, 0.0066, SHAFT, [0.8, 0, 0]);
-  g.loft(
-    [
-      [-0.017, 0, AL - 0.055],
-      [0, -0.006, AL - 0.055],
-      [0.017, 0, AL - 0.055],
-      [0, 0.006, AL - 0.055],
-    ],
-    [
-      [-0.001, 0, AL + 0.035],
-      [0, -0.001, AL + 0.035],
-      [0.001, 0, AL + 0.035],
-      [0, 0.001, AL + 0.035],
-    ],
-    HEAD,
-    mI,
-    1,
-    1,
-  );
-  cube(AL - 0.085, AL - 0.055, 0.0075, GLO, mR);
+  const sg = g.build();
+  const string = kit.mesh(sg, kit.mat({ bump: 0.1, bumpScale: 40, rim: 0.6, rimColor: 0x9fd8e0 }));
+  string.frustumCulled = false;
+  const SP = sg.attributes.position;
+  const SN = sg.attributes.normal;
+  SP.setUsage(THREE.DynamicDrawUsage);
+  SN.setUsage(THREE.DynamicDrawUsage);
+  const S0 = SP.array.slice();
+  const M0 = SN.array.slice();
 
-  for (let k = 0; k < 3; k++) {
-    const a = k * 2.094;
-    const c = Math.cos(a);
-    const s = Math.sin(a);
-    const q = (r, z) => [c * r, s * r, z];
-    const col = k ? FE1 : FE2;
+  // palas y hojas: copia propia de posiciones y normales; lo demás se comparte
+  const src = meshes.arco.geometry;
+  const B0 = src.attributes.position.array;
+  const N8 = src.attributes.normal;
+  const nBow = src.attributes.position.count;
+  const N0 = new Float32Array(nBow * 3);
 
-    for (const f of [0, 1]) {
-      const A = q(0.004, 0.035);
-      const B = q(0.034, 0.028);
-      const C = q(0.03, 0.11);
-      const E = q(0.004, 0.145);
-
-      if (f) {
-        g.quad(E, C, B, A, col, [0.8, 0, 0]);
-      } else {
-        g.quad(A, B, C, E, col, [0.8, 0, 0]);
-      }
-    }
+  for (let i = 0; i < nBow; i++) {
+    N0[i * 3] = N8.getX(i);
+    N0[i * 3 + 1] = N8.getY(i);
+    N0[i * 3 + 2] = N8.getZ(i);
   }
 
-  const s3 = g.p.length / 3;
-  const arr = {
-    p: g.p.slice(s2 * 3),
-    c: g.c.slice(s2 * 3),
-    r: g.r.slice(s2 * 3),
-  };
+  const geo = new THREE.BufferGeometry();
 
-  for (let k = 0; k < 2; k++) {
-    g.p.push(...arr.p);
-    g.c.push(...arr.c);
-    g.r.push(...arr.r);
+  for (const n of ['uv', 'sup']) {
+    geo.setAttribute(n, src.attributes[n]);
   }
 
-  const geo = g.build();
-  const nA = s3 - s2;
-  const mat = kit.mat({
-    bump: 0.1,
-    bumpScale: 40,
-    rim: 0.9,
-    rimColor: 0x9fd8e0,
-    side: THREE.DoubleSide,
-  });
+  geo.setIndex(src.index);
+  const P = new THREE.BufferAttribute(B0.slice(), 3).setUsage(THREE.DynamicDrawUsage);
+  const Nn = new THREE.BufferAttribute(N0.slice(), 3).setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position', P);
+  geo.setAttribute('normal', Nn);
   const bow = kit.mesh(geo, mat);
   bow.rotation.z = -45 * D;
   bow.frustumCulled = false;
   bow.name = 'arco';
-  const P = geo.attributes.position;
-  const Nn = geo.attributes.normal;
-  P.setUsage(THREE.DynamicDrawUsage);
-  Nn.setUsage(THREE.DynamicDrawUsage);
-  const B0 = P.array.slice();
-  const N0 = Nn.array.slice();
+  bow.add(string);
+
+  // flechas en la cuerda
+  const shafts = [0, 1, 2].map(() => {
+    const m = kit.mesh(meshes.flecha.geometry, mat);
+    m.visible = false;
+    m.frustumCulled = false;
+    bow.add(m);
+    return m;
+  });
+
+  // carcaj en la cadera derecha, detrás del codo, con las flechas que quedan
+  const quiver = kit.mesh(meshes.carcaj.geometry, mat);
+  const spare = kit.mesh(quiverArrows(kit, meshes.flecha.geometry), mat);
+  quiver.name = 'carcaj';
+  quiver.add(spare);
+  quiver.position.set(-0.23, 0.05, -0.15);
+  quiver.quaternion.setFromUnitVectors(V(0, 1, 0), V(0.07, 0.95, -0.24).normalize());
+  kit.rig.B.hips.add(quiver);
 
   // ---- flexion: arco de circulo de curvatura k desde el borde de la empunadura
   const tip = (k) => {
@@ -1637,8 +1671,7 @@ function weapon(kit) {
   let vib = 0;
   let vibT = 9;
   let was = false;
-  let hid = false;
-  const st = { x: T0[0], y: 0, z: 0 };
+  const st = {};
 
   function flex(k) {
     if (Math.abs(k - kap) < 1e-4) {
@@ -1674,6 +1707,9 @@ function weapon(kit) {
       M[j] = nx * c - nz * n;
       M[j + 2] = sg * (nx * n + nz * c);
     }
+
+    P.needsUpdate = true;
+    Nn.needsUpdate = true;
   }
 
   function seg(i0, i1, a, b) {
@@ -1683,35 +1719,27 @@ function weapon(kit) {
 
     for (let i = i0; i < i1; i++) {
       const j = i * 3;
-      v.set(B0[j], B0[j + 1], B0[j + 2] * L)
+      v.set(S0[j], S0[j + 1], S0[j + 2] * L)
         .applyQuaternion(q)
         .add(a);
-      P.array[j] = v.x;
-      P.array[j + 1] = v.y;
-      P.array[j + 2] = v.z;
-      v.set(N0[j], N0[j + 1], N0[j + 2]).applyQuaternion(q);
-      Nn.array[j] = v.x;
-      Nn.array[j + 1] = v.y;
-      Nn.array[j + 2] = v.z;
+      SP.array[j] = v.x;
+      SP.array[j + 1] = v.y;
+      SP.array[j + 2] = v.z;
+      v.set(M0[j], M0[j + 1], M0[j + 2]).applyQuaternion(q);
+      SN.array[j] = v.x;
+      SN.array[j + 1] = v.y;
+      SN.array[j + 2] = v.z;
     }
   }
 
-  function arrow(n, a, d, s) {
-    const i0 = s2 + n * nA;
-    q.setFromUnitVectors(FZ, d);
+  function arrow(n, a, d, k) {
+    const m = shafts[n];
+    m.visible = k > 0.02;
 
-    for (let i = 0; i < nA; i++) {
-      const j = (i0 + i) * 3;
-      v.set(B0[j] * s, B0[j + 1] * s, B0[j + 2] * s)
-        .applyQuaternion(q)
-        .add(a);
-      P.array[j] = v.x;
-      P.array[j + 1] = v.y;
-      P.array[j + 2] = v.z;
-      v.set(N0[j], N0[j + 1], N0[j + 2]).applyQuaternion(q);
-      Nn.array[j] = v.x;
-      Nn.array[j + 1] = v.y;
-      Nn.array[j + 2] = v.z;
+    if (m.visible) {
+      m.quaternion.setFromUnitVectors(FZ, d);
+      m.position.copy(a);
+      m.scale.setScalar(k);
     }
   }
 
@@ -1724,9 +1752,22 @@ function weapon(kit) {
     L: bow,
     shield: null,
     blade: [0.04, 0.1],
-    bladeL: [-TIP, TIP],
     glow: [mat],
     draw: 0,
+    /** filo de una hoja en el mundo: 1 la alta, -1 la baja */ points(side, b, t) {
+      bow.updateWorldMatrix(true, false);
+      b.set(EDGE[0][1], 0, EDGE[0][0] * side).applyMatrix4(bow.matrixWorld);
+      t.set(EDGE[1][1], 0, EDGE[1][0] * side).applyMatrix4(bow.matrixWorld);
+      return b;
+    },
+    /** cuántas flechas asoman del carcaj */ setArrows(n) {
+      spare.geometry.setDrawRange(0, Math.floor(n) * spare.geometry.userData.each);
+    },
+    /** el arco suelto, para lanzarlo */ copy() {
+      const m = new THREE.Mesh(src, mat);
+      m.castShadow = true;
+      return m;
+    },
     /** punta de la flecha (o del arco si no hay) en el mundo */ tip(o) {
       return o.copy(W.arrowOn ? st.tip : rst).applyMatrix4(bow.matrixWorld);
     },
@@ -1819,7 +1860,7 @@ function weapon(kit) {
       flex(k);
       const [tx, tz] = k ? tip(k) : T0;
       a1.copy(mid);
-      seg(s0, s1, a0.set(tx, 0, tz), a1);
+      seg(0, s1, a0.set(tx, 0, tz), a1);
       seg(s1, s2, a0.set(tx, 0, -tz), a1);
       // flechas
       const want = on || held ? 1 : 0;
@@ -1832,7 +1873,6 @@ function weapon(kit) {
       W.arrowOn = vis > 0.05;
 
       if (vis > 0.02) {
-        hid = false;
         ad.copy(rst)
           .sub(on ? mid : pin)
           .normalize();
@@ -1873,16 +1913,14 @@ function weapon(kit) {
         }
 
         st.tip = (st.tip || V()).copy(a0).addScaledVector(ad, 0.8);
-      } else if (!hid) {
-        hid = true;
-
-        for (let n = 0; n < 3; n++) {
-          arrow(n, a0, ad.set(1, 0, 0), 0);
+      } else {
+        for (const m of shafts) {
+          m.visible = false;
         }
       }
 
-      P.needsUpdate = true;
-      Nn.needsUpdate = true;
+      SP.needsUpdate = true;
+      SN.needsUpdate = true;
     },
   };
   return W;
@@ -1904,8 +1942,8 @@ export default {
     run: {
       hR: [-0.27, 1.1, 0.16],
       dR: [-0.3, 0.5, 0.8],
-      hL: [0.37, 1.02, 0.02],
-      dL: [-0.04, 0.3, 0.95],
+      hL: [0.44, 1.02, 0.0],
+      dL: [0.06, 0.26, 0.96],
     },
   },
   weapon,

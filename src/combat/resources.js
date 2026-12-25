@@ -3,12 +3,12 @@ import * as THREE from 'three';
 
 /** cuerpo de cada clase: vida, aliento y lo que cuesta esquivar */
 export const CUERPO = {
-  guerrero: { hp: 1.08, sta: 100, dash: 33 },
-  cazador: { hp: 0.95, sta: 105, dash: 31 },
-  sacerdote: { hp: 1.02, sta: 92, dash: 35 },
-  brujo: { hp: 0.97, sta: 96, dash: 32 },
-  picaro: { hp: 0.88, sta: 118, dash: 29 },
-  mago: { hp: 0.9, sta: 92, dash: 34 },
+  guerrero: { hp: 1.08, sta: 100, dash: 43 },
+  cazador: { hp: 0.95, sta: 105, dash: 40 },
+  sacerdote: { hp: 1.02, sta: 92, dash: 43 },
+  brujo: { hp: 0.97, sta: 96, dash: 41 },
+  picaro: { hp: 0.88, sta: 118, dash: 36 },
+  mago: { hp: 0.9, sta: 92, dash: 42 },
 };
 /** segundo don con el que empieza cada clase: junto al suyo ya hace una reacción */
 export const PAREJA = {
@@ -32,7 +32,7 @@ export const PULSO = {
   repetir: 1.5,
   recarga: 1.12,
 };
-export const CARCAJ = 12;
+export const CARCAJ = 5;
 export const coste = (s) => (s.sig ? 24 : Math.round(Math.min(50, Math.max(28, 19 + s.cd * 1.35))));
 /** Reliquias: cada una cambia cómo se juega */
 export const REL = {

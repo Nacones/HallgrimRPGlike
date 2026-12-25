@@ -473,6 +473,7 @@ export const EGYPT_ROOMS = {
   },
 
   hipostila: {
+    ritmo: 1.05,
     act: 2,
     theme: 'arena',
     name: 'Sala de las Cien Columnas',
@@ -577,6 +578,7 @@ export const EGYPT_ROOMS = {
   },
 
   casavida: {
+    ritmo: 0.75,
     act: 2,
     theme: 'tumba',
     name: 'La Casa de la Vida',
@@ -989,6 +991,7 @@ export const EGYPT_ROOMS = {
   },
 
   patio: {
+    ritmo: 0.62,
     act: 2,
     theme: 'arena',
     name: 'El Patio de los Juramentos',
@@ -1016,11 +1019,6 @@ export const EGYPT_ROOMS = {
         ['osiris', 2],
         ['neit', 2],
         ['ra', 1],
-      ],
-      [
-        ['anubis', 1],
-        ['hijo', 1],
-        ['bastet', 2],
       ],
       [
         ['anubis', 1],

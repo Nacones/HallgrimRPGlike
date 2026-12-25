@@ -23,7 +23,7 @@ import { ELS } from '../combat/elements.js';
 import { MAX_FURY } from '../combat/passives.js';
 import { addPulse } from '../combat/pulse.js';
 import { CARCAJ, PULSO } from '../combat/resources.js';
-import { faceAim, nearestToAim } from '../combat/targeting.js';
+import { faceAim, nearestEnemy, nearestToAim } from '../combat/targeting.js';
 import { hitStop, sfx, shake } from '../core/feedback.js';
 import { addAfterimage, tb } from './afterimages.js';
 import { collide, collisionVector, moveDir, moveVector } from './movement.js';
@@ -134,10 +134,11 @@ export function updatePlayer(dt, rdt) {
 
   player.chainT -= dt;
 
-  if (player.bashT > 0 && (player.bashT -= dt) <= 0 && player.bash === 1) {
+  if (player.bashT > 0 && (player.bashT -= dt) <= 0) {
     player.bash = 0;
-    player.bashCd = 4;
   }
+
+  player.lightCd = Math.max(0, player.lightCd - dt);
 
   player.bashCd = Math.max(0, player.bashCd - dt);
 
@@ -237,7 +238,8 @@ export function updatePlayer(dt, rdt) {
         player.vel.copy(moveVector).multiplyScalar(1.7);
       }
 
-      if (!mouse.r && game.heldFor > 0.12) {
+      // la flecha cargada siempre completa su medio latido, aunque sueltes antes
+      if (!mouse.r && game.heldFor > (game.basic.bow ? game.basic.h.charge : 0.12)) {
         commands.heavy(c);
       }
     } else if (a.lunge && a.t > a.ht * 0.45 && a.t < a.ht + 0.05) {
@@ -248,7 +250,12 @@ export function updatePlayer(dt, rdt) {
       }
     }
 
-    if (player.act === a && !a.lock && moveVector.lengthSq() && /^(light|bash)/.test(a.name)) {
+    if (
+      player.act === a &&
+      !a.lock &&
+      moveVector.lengthSq() &&
+      /^(light|bash|patada)/.test(a.name)
+    ) {
       player.vel.addScaledVector(moveVector, game.basic.speed * game.basic.move);
     }
 
@@ -270,7 +277,7 @@ export function updatePlayer(dt, rdt) {
         if (
           game.hero.offBladePoints &&
           game.hero.offBladePoints(tb[2], tb[3]) !== null &&
-          game.heroId === 'picaro'
+          (game.heroId === 'picaro' || game.heroId === 'cazador')
         ) {
           if (!game.trail2) {
             game.trail2 = fx.trail('arma2', { color: a.trail, width: 1 });
@@ -417,8 +424,14 @@ export function updatePlayer(dt, rdt) {
     const lucha = enemies.some((e) => !e.dead && !e.limb);
     addPulse((lucha ? PULSO.pelea : PULSO.reposo) * dt);
 
-    if (game.heroId === 'cazador' && player.carcaj < CARCAJ && (player.carT -= dt) <= 0) {
-      player.carcaj = Math.min(CARCAJ, player.carcaj + dt * (lucha ? 0.55 : 6));
+    if (game.heroId === 'cazador') {
+      if (player.carcaj < CARCAJ && (player.carT -= dt) <= 0) {
+        // en la pelea las flechas se ganan cortando; solo gotean si no hay a quién acercarse
+        const cerca = lucha && nearestEnemy(player.pos, 8);
+        player.carcaj = Math.min(CARCAJ, player.carcaj + dt * (!lucha ? 4 : cerca ? 0.12 : 0.6));
+      }
+
+      game.hero.weapon.setArrows(player.carcaj);
     }
 
     if (game.heroId === 'sacerdote' && player.barrier > 0 && lucha) {

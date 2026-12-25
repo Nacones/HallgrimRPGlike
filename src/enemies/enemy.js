@@ -21,7 +21,7 @@ import {
 import { Ragdoll } from '../characters/ragdoll.js';
 import { FOE_WRISTS as FWR } from '../data/wrist-data.js';
 import { autoClips, GAITS } from './shared/foe-kit.js';
-import { NPC } from '../core/config.js';
+import { NPC, toughness } from '../core/config.js';
 import { REFLEXES, wantsToEvade } from './evade.js';
 import * as BASE from './foes/base.js';
 import { props } from './shared/falling-props.js';
@@ -778,6 +778,10 @@ function setVariant(v, i) {
 }
 
 function resetVisual(v) {
+  // un marcado crece: el siguiente que use este cuerpo vuelve a su talla
+  v.size ??= v.rig.root.scale.x;
+  v.rig.root.scale.setScalar(v.size);
+
   for (const b of v.rig.skeleton.bones) {
     b.scale.setScalar(1);
   }
@@ -1105,7 +1109,7 @@ class Enemy {
     this.walkV = V();
     this.lunge = V();
     this.dir = V(0, 0, 1);
-    this.hp = this.maxHp = c.hp * NPC.hp;
+    this.hp = this.maxHp = c.hp * (KT.tier >= 5 ? NPC.god : NPC.hp) * toughness()[0];
     this.radius = c.radius;
     this.height = c.height;
     this.dead = this.removed = this.attacking = this.engaged = this.disposed = false;

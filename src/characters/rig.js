@@ -1953,8 +1953,10 @@ export class Animator {
       }
 
       if (this.cur === c) {
-        if (c.loop) {
-          this.t %= c.dur;
+        if (c.loop && this.t >= c.dur) {
+          // `from`: la entrada se ve una vez y luego solo se repite la parte sostenida
+          const from = c.from || 0;
+          this.t = from + ((this.t - from) % (c.dur - from));
         }
 
         sampleClip(c, this.t, S);

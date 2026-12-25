@@ -1,6 +1,6 @@
 // ANOMALÍA: jefe gigante. Aquí vive el combate: guion de ataques, ventanas cuerpo a cuerpo en sus manos, brazos que se quiebran, asalto al núcleo, tres fases, remate y cámara.
 // Los ataques son generadores: `yield s` espera s segundos de juego; `yield` espera un fotograma. Las manos y el núcleo son blancos con la misma interfaz que un enemigo.
-import { NPC } from '../../core/config.js';
+import { NPC, toughness } from '../../core/config.js';
 import * as THREE from 'three';
 import { Colossus, F, RT, UP } from './titan-body.js';
 import { createRift } from '../../world/rift.js';
@@ -156,7 +156,7 @@ export function createTitan(X) {
         off: true,
         fixed: true,
         hp: TITAN.hp,
-        maxHp: TITAN.hp * NPC.hp,
+        maxHp: TITAN.hp * NPC.god * toughness()[0],
         radius: 0,
         height: 4,
         dead: false,

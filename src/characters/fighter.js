@@ -1051,6 +1051,8 @@ export function createFighter(scene, def, model, opt = {}) {
   });
   const weaponM = mkChampion({ rim: 0.4 });
   const offhandM = model.escudo || model.armaL ? mkChampion({ rim: 0.4 }) : null;
+  // lo que trae malla y texturas propias (el arco de Ylva)
+  const extraM = model.extra ? mkChampion({ rim: 0.45 }) : null;
   const body = [];
 
   const skinned = ({ geometry }, material) => {
@@ -1110,6 +1112,7 @@ export function createFighter(scene, def, model, opt = {}) {
     mat: mk,
     rig,
     def,
+    extra: model.extra && { meshes: model.extra.meshes, mat: extraM },
     /** malla con sombras a partir de geometria + material (o nombre: 'weapon'|'hard'|'fur'|'shield') */ mesh(
       g,
       m = 'weapon',
@@ -1609,8 +1612,9 @@ export function createFighter(scene, def, model, opt = {}) {
       const old = held;
       const skin = acquireTextures(model.skin, 'piel', size);
       const gear = acquireTextures(model.id, 'ropa', size);
-      const mine = (held = { size, skin, gear });
-      mine.done = Promise.all([skin.ready, gear.ready]).then(([a, b]) => {
+      const extra = extraM && acquireTextures(model.skin, model.extra.kind, size);
+      const mine = (held = { size, skin, gear, extra });
+      mine.done = Promise.all([skin.ready, gear.ready, extra?.ready]).then(([a, b, c]) => {
         if (held !== mine) {
           return;
         }
@@ -1623,8 +1627,11 @@ export function createFighter(scene, def, model, opt = {}) {
           m?.userData.setMaps(b);
         }
 
+        extraM?.userData.setMaps(c);
+
         old?.skin.release();
         old?.gear.release();
+        old?.extra?.release();
       });
       mine.done.catch((e) => console.warn('texturas', model.id, e.message));
       dressed.delete(f);
@@ -1650,12 +1657,13 @@ export function createFighter(scene, def, model, opt = {}) {
       painted = false;
       dressed.delete(f);
 
-      for (const m of [skinM, gearM, weaponM, offhandM]) {
+      for (const m of [skinM, gearM, weaponM, offhandM, extraM]) {
         m?.userData.setMaps(BLANK);
       }
 
       held?.skin.release();
       held?.gear.release();
+      held?.extra?.release();
       held = null;
     },
     root,
@@ -1811,6 +1819,10 @@ export function createFighter(scene, def, model, opt = {}) {
     },
     // ---- puntos utiles (mundo)
     bladePoints(b, t) {
+      if (wp.points) {
+        return wp.points(1, b, t);
+      }
+
       const B = wp.blade || [0.17, 1.055];
       rig.weaponR.updateWorldMatrix(true, false);
       const m = rig.weaponR.matrixWorld;
@@ -1819,6 +1831,10 @@ export function createFighter(scene, def, model, opt = {}) {
       return b;
     },
     offBladePoints(b, t) {
+      if (wp.points) {
+        return wp.points(-1, b, t);
+      }
+
       const B = wp.bladeL;
 
       if (!B) {

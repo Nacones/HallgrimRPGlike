@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 
 const BASE = `${import.meta.env?.BASE_URL ?? './'}campeones/`;
-const VERSION = '14';
+const VERSION = '15';
+/** objetos con malla y texturas propias, comunes a los tres conjuntos de un campeón */
+const EXTRA = { cazador: 'arco' };
 
 /** Huecos de equipo. El orden es el de los bits de la máscara que oculta la piel tapada. */
 export const SLOTS = ['cabeza', 'torso', 'manos', 'cintura', 'pies', 'manto'];
@@ -102,28 +104,44 @@ function mergeGear(meshes) {
 
 const champions = {};
 
+/** baja un .bin y devuelve su cabecera y sus mallas */
+async function readMeshes(name) {
+  const r = await fetch(`${BASE}${name}.bin?v=${VERSION}`);
+
+  if (!r.ok) {
+    throw new Error(`No se pudo cargar ${name} (${r.status})`);
+  }
+
+  const buffer = await unzip(r);
+  const size = new DataView(buffer).getUint32(4, true);
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, size)));
+  const meshes = {};
+
+  for (const n in head.meshes) {
+    meshes[n] = parseMesh(buffer, 8 + size, head.meshes[n]);
+  }
+
+  return { head, meshes };
+}
+
+const extras = {};
+
 /** Descarga y prepara la geometría de un campeón. Los peleadores que lo comparten usan los mismos búferes. */
 export function loadChampion(id) {
   champions[id] ??= (async () => {
-    const r = await fetch(`${BASE}${id}.bin?v=${VERSION}`);
+    const skin = id.split('_')[0];
+    const kind = EXTRA[skin];
 
-    if (!r.ok) {
-      throw new Error(`No se pudo cargar el campeón ${id} (${r.status})`);
+    if (kind) {
+      extras[skin] ??= readMeshes(`${skin}_${kind}`);
     }
 
-    const buffer = await unzip(r);
-    const size = new DataView(buffer).getUint32(4, true);
-    const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, size)));
-    const meshes = {};
-
-    for (const name in head.meshes) {
-      meshes[name] = parseMesh(buffer, 8 + size, head.meshes[name]);
-    }
-
+    const [{ head, meshes }, extra] = await Promise.all([readMeshes(id), extras[skin]]);
     const { cuerpo, armaR, armaL, escudo } = meshes;
     return {
       id,
-      skin: id.split('_')[0],
+      skin,
+      extra: extra && { kind, meshes: extra.meshes },
       rest: head.rest,
       chains: head.chains,
       legs: head.patas,

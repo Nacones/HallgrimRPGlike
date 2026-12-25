@@ -10,10 +10,10 @@ const FORMAS = {
   },
   cazador: {
     fuego: ['Flecha', 'Racimo', 'Charco'],
-    hielo: ['Trampa', 'Campo de Cepos', 'Cepo'],
-    rayo: ['Asta', 'Doble Asta', 'Jaula'],
+    hielo: ['Molino', 'Vendaval', 'Cepo'],
+    rayo: ['Arco', 'Filos', 'Rueda'],
     tierra: ['Lazos', 'Maraña', 'Hilera'],
-    sombra: ['Cuervos', 'Bandada'],
+    sombra: ['Paso', 'Bandada', 'Emboscada'],
     luz: ['Gran Flecha', 'Tres Flechas', 'Saeta'],
   },
   sacerdote: {

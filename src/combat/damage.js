@@ -53,6 +53,11 @@ export function damageEnemy(e, dmg, o = {}) {
     dmg *= enemyContext.zonaDmg(e);
   }
 
+  // un marcado de piedra protege a los suyos
+  if (e._muro > game.time) {
+    dmg *= 0.4;
+  }
+
   if (!o.shared) {
     dmg *=
       player.pow *

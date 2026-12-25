@@ -3,12 +3,11 @@ import { randomBetween, vec3 } from '../core/math.js';
 import { game, player } from '../core/state.js';
 import { fighters } from '../core/engine.js';
 import { abilityKit } from './ability-kit.js';
-import { lightningBolt } from './areas.js';
-import { damageEnemy } from './damage.js';
 import { reduceCooldowns } from './passives.js';
 import { fireProjectile } from './projectiles.js';
 import { addPulse } from './pulse.js';
-import { bodyCenter, sfx } from '../core/feedback.js';
+import { feedPitch } from './quiver.js';
+import { sfx } from '../core/feedback.js';
 import { ui } from '../ui/interface.js';
 
 const clipEventTime = (n, k, d) =>
@@ -96,17 +95,7 @@ export const shootArrow = (a, o) =>
         addPulse(2.6);
       }
 
-      for (const R of abilityKit.rods) {
-        if (Math.hypot(e.pos.x - R.pos.x, e.pos.z - R.pos.z) < 9 && !e.dead) {
-          lightningBolt(R.pos, bodyCenter(e).clone(), 'rayo');
-          damageEnemy(e, 16, {
-            el: 'rayo',
-            dir: s.dir.clone(),
-            knock: 1,
-            quiet: true,
-          });
-        }
-      }
+      feedPitch(e);
     },
     ...o,
   });

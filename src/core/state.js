@@ -102,7 +102,12 @@ export const player = {
   bash: 0,
   bashT: 0,
   bashCd: 0,
-  bashOk: false,
+  bashOk: 0,
+  /** patada que toca mientras el arco está en el aire */
+  kick: 0,
+  bowOut: false,
+  /** respiro entre golpes débiles: uno por clic */
+  lightCd: 0,
 };
 
 export const cooldowns = {};
