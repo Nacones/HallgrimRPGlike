@@ -71,6 +71,36 @@ export function createPanels({
   const goalEl = h('div', 'hgp-goal', root);
   const ban = h('div', 'hgp-ban', root);
   const veil = h('div', 'hgp-veil', root);
+  // vínculo: cargas que faltan para que acuda un compañero, y quién acaba de llegar
+  const bondEl = h('div', 'hgp-lazo', root, '<div></div><p></p>');
+  bondEl.hidden = true;
+  let bondLast = '';
+
+  function bond(d) {
+    const key = JSON.stringify(d);
+
+    if (key === bondLast) {
+      return;
+    }
+
+    bondLast = key;
+    const [pips, text] = bondEl.children;
+    bondEl.style.setProperty(
+      '--el',
+      d.el ? '#' + EL[d.el].color.toString(16).padStart(6, '0') : '#b79bff',
+    );
+    pips.innerHTML = Array.from(
+      { length: d.need },
+      (_, i) => `<i class="${d.name || i < d.charge ? 'on' : ''}"></i>`,
+    ).join('');
+    text.innerHTML = d.name
+      ? `<b>${d.name} acude</b><small>${d.deed}</small>`
+      : d.charge
+        ? `<small>${d.need - d.charge === 1 ? 'Una reacción más y acude un aliado' : `Vínculo ${d.charge} de ${d.need}`}</small>`
+        : '<small>Combina elementos para llamar a un aliado</small>';
+    bondEl.classList.toggle('viene', !!d.name);
+  }
+
   // aviso de dones sin repartir: se queda a la vista hasta gastarlos
   const donEl = h(
     'button',
@@ -723,6 +753,7 @@ export function createPanels({
     scroll(d) {
       (box.querySelector('.lb-p') || box.querySelector('.hgp-body'))?.scrollBy(0, d);
     },
+    bond,
     talents: () => open('t'),
     shop: () => open('x'),
     map: () => open('m'),
@@ -917,6 +948,7 @@ export function createPanels({
     hud(d) {
       hudEl.hidden = goalEl.hidden = !d;
       avisaDones(d?.pts || 0);
+      bondEl.hidden = !d;
       document.documentElement.classList.toggle('hg-run', !!d);
 
       if (!d) {

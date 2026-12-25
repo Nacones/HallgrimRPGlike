@@ -8,7 +8,7 @@ const H = ['guerrero', 'cazador', 'sacerdote', 'brujo', 'picaro', 'mago'];
 const SITIO = { umbral: [4.4, 5.2, 2.5], antesala: [-3.4, 4.0, 2.35] };
 
 export function createFuego(X, R) {
-  const { P, V, scene, fx, sfx, room, getCls, toScreen, ui } = X;
+  const { P, V, scene, fx, sfx, room, getCls, ui } = X;
   const F = X.fighters;
   const g = new THREE.Group();
   g.name = 'fuego';
@@ -88,9 +88,7 @@ export function createFuego(X, R) {
   hu.add(h1, h2);
   let sent = [];
   let n = 0;
-  let vk = 0;
   const dicho = {};
-  const asalto = { f: null, t: 0, cd: 0 };
   const libre = (x, z, r) => !room.colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + r);
   const dist = (o) => Math.hypot(P.pos.x - o.x, P.pos.z - o.z);
 
@@ -105,14 +103,6 @@ export function createFuego(X, R) {
     }
 
     sent = [];
-
-    if (asalto.f) {
-      if (asalto.id !== getCls()) {
-        asalto.f.setVisible(false);
-      }
-
-      asalto.f = null;
-    }
   };
 
   const api = {
@@ -279,77 +269,8 @@ export function createFuego(X, R) {
       s.mira = 7;
       sfx('ui_click');
     },
-    /** los que aún te recuerdan golpean contigo cuando combinas elementos */
-    vinculo(e) {
-      if (!R.vinc.length || asalto.cd > 0 || asalto.f || !e || e.dead) {
-        return;
-      }
-
-      const id = R.vinc[vk++ % R.vinc.length];
-      const f = F[id];
-
-      if (!f || id === getCls()) {
-        return;
-      }
-
-      const a0 = Math.atan2(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
-      const lado = Math.sin(a0 + 1.6) + Math.cos(a0 + 1.6) > 0 ? 1.6 : -1.6;
-      const a = a0 + lado;
-      const r = (e.radius || 0.5) + 1.2;
-      f.reset();
-      f.root.position.set(e.pos.x + Math.sin(a) * r, 0, e.pos.z + Math.cos(a) * r);
-      f.root.rotation.y = a + Math.PI;
-      f.loco.vx = f.loco.vz = 0;
-      f.setVisible(true, 1024);
-      f.setAlpha(0.8);
-      f.play('heavy', { speed: 1.35 });
-      f.flash(0xb79bff, 1);
-      Object.assign(asalto, { f, id, e, t: 0, hit: false, cd: 9 });
-      fx.swap?.(f.root.position.clone().setY(0.05), 0xb79bff);
-      sfx('swap', e.pos, { vol: 0.5, pitch: 1.3 });
-      const s = toScreen(V(f.root.position.x, 2.3, f.root.position.z));
-      ui.damage(s.x, s.y, QUIEN[id], 'parry');
-    },
     update(dt, t) {
       n++;
-      asalto.cd -= dt;
-      const A = asalto;
-
-      if (A.f) {
-        A.t += dt;
-        A.f.flash(0x7a48ff, 0.62);
-        A.f.update(dt, dt);
-
-        if (!A.hit && A.t > 0.42) {
-          A.hit = true;
-
-          if (!A.e.dead) {
-            X.hurt(A.e, 42 + R.lvl * 7, {
-              el: null,
-              noReact: true,
-              heavy: true,
-              shared: true,
-              stagger: 0.6,
-            });
-          }
-
-          fx.slam?.(V(A.e.pos.x, 0.05, A.e.pos.z), {
-            element: 'sombra',
-            r: 1.8,
-          });
-        }
-
-        if (A.t > 0.95) {
-          A.f.setAlpha(1);
-
-          if (A.id !== getCls()) {
-            A.f.setVisible(false);
-          }
-
-          A.f = null;
-        }
-      }
-
       if (sent.length) {
         for (let j = 0; j < sent.length; j++) {
           const s = sent[j];

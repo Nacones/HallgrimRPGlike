@@ -1,4 +1,5 @@
 // Partida de mazmorra: mapa, encuentros, niveles, oro, talentos, tienda, puntos de control y mecánicas de los jefes con la sala.
+import { resetBond } from '../combat/summons.js';
 import { ECOS } from '../core/config.js';
 import { LEMA } from '../ui/broken-clock.js';
 import { RANGO, gastado, valida, pide } from '../combat/talent-tree.js';
@@ -1884,6 +1885,7 @@ export function createRun(X) {
     },
     begin(c, s) {
       clearAll();
+      resetBond();
 
       for (const e of ELS) {
         TAL[c][e] = { v: 0, el: e };
@@ -2288,7 +2290,7 @@ export function createRun(X) {
       } else {
         R.vinc.push(q.h);
         sfx('barrier_gain');
-        ui.cine.note('Guardado', 'Alguien, arriba, se acuerda de ti y sonríe');
+        ui.cine.note('Guardado', 'Te recuerda: tu vínculo golpea más fuerte');
       }
 
       stats(0);
@@ -2321,7 +2323,16 @@ export function createRun(X) {
       save();
       paint();
     },
-    vinculo: (e) => FU.vinculo(e),
+    /** recuerdos guardados: hacen más fuerte y más frecuente el vínculo */
+    get bonds() {
+      return R.active ? R.vinc.length : 0;
+    },
+    get level() {
+      return R.active ? R.lvl : 6;
+    },
+    get outfit() {
+      return R.active ? R.ropa.filter((s) => !R.oculta.includes(s)) : null;
+    },
     get entrada() {
       return !!ent;
     },

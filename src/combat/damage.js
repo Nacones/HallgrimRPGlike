@@ -257,7 +257,7 @@ export function damageEnemy(e, dmg, o = {}) {
     if (re) {
       setMark(e, null);
       e._rcd = game.time + 0.5;
-      triggerReaction(re, e, dmg, dir);
+      triggerReaction(re, e, dmg, dir, o.el);
     } else if (!m || m === o.el || !o.dot) {
       setMark(e, o.el);
     }
@@ -287,7 +287,7 @@ export function damageEnemy(e, dmg, o = {}) {
       const re = reactionOf(m, o.el);
 
       if (re) {
-        triggerReaction(re, e, dmg, dir);
+        triggerReaction(re, e, dmg, dir, o.el);
       }
     }
   }

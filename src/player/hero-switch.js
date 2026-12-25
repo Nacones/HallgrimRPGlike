@@ -4,6 +4,7 @@ import { game, player } from '../core/state.js';
 import { tmp } from '../core/scratch.js';
 import { fighters, fx } from '../core/engine.js';
 import { endTrails } from '../combat/actions.js';
+import { prepareClones } from '../combat/clones.js';
 import { CUERPO } from '../combat/resources.js';
 import { BASIC } from '../combat/skills.js';
 import { sfx } from '../core/feedback.js';
@@ -40,6 +41,10 @@ export function setHero(id) {
   game.hero.loco.vx = game.hero.loco.vz = 0;
   game.hero.stop(0);
   ui.setClass(id);
+
+  if (id === 'picaro') {
+    prepareClones();
+  }
 
   if (id === 'guerrero') {
     game.hero.setShieldVisible(player.shield);

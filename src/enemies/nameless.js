@@ -331,7 +331,7 @@ export class Legend {
       tier: 5,
       element,
       kit: { ai: 'melee' },
-      hp: 6200,
+      hp: 6200 * NPC.hp,
       maxHp: 6200 * NPC.hp,
       radius: 0.5,
       height: 2.25,

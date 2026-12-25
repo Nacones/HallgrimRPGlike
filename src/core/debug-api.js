@@ -25,6 +25,8 @@ import { REACTIONS } from '../combat/elements.js';
 import { addRune } from '../combat/passives.js';
 import { addPulse, damageShell, pulseCost } from '../combat/pulse.js';
 import { triggerReaction } from '../combat/reactions.js';
+import { danceOfShadows } from '../combat/clones.js';
+import { chargeBond } from '../combat/summons.js';
 import { BASIC, SKILLS } from '../combat/skills.js';
 import { setMark } from '../combat/statuses.js';
 import { cameraDirector } from './camera.js';
@@ -40,6 +42,8 @@ import { ROOMS } from '../world/dungeon-rooms.js';
 /** API de depuración: la usan la consola del navegador y las pruebas de tests/e2e. */
 export function exposeDebugApi() {
   window.__game = {
+    bondTest: chargeBond,
+    clonesTest: danceOfShadows,
     RUN_coste: (sl) => pulseCost(sl, talents[game.heroId][sl].el),
     CAM: cameraDirector,
     ROOMS,

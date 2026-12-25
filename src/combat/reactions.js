@@ -10,13 +10,14 @@ import { fireProjectile } from './projectiles.js';
 import { addPulse, damageShell, hasRelic } from './pulse.js';
 import { PULSO } from './resources.js';
 import { applyBurn, applyStatus } from './statuses.js';
+import { chargeBond } from './summons.js';
 import { enemiesNear } from './targeting.js';
 import { bodyCenter, elementColor, hitStop, sfx, shake, toScreen } from '../core/feedback.js';
 import { ui } from '../ui/interface.js';
 
 const REACTION_HIT = { rx: true, noReact: true, noMark: true, noCrit: true };
 
-export function triggerReaction(r, e, base, dir) {
+export function triggerReaction(r, e, base, dir, el = r.b) {
   room.react?.(e.pos, r.b, 1);
   const p = e.pos.clone().setY(0.05);
   const c = bodyCenter(e);
@@ -37,7 +38,7 @@ export function triggerReaction(r, e, base, dir) {
     heal(player.maxHp * 0.05);
   }
 
-  game.run?.vinculo?.(e);
+  chargeBond(el, e);
 
   switch (r.id) {
     case 'vapor':

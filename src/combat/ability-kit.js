@@ -1,5 +1,5 @@
 // Herramientas que reciben las habilidades (skills.js) para actuar sobre el mundo.
-import { TAU, angleDelta, clamp, randomBetween, vec3 } from '../core/math.js';
+import { TAU, angleDelta, clamp, vec3 } from '../core/math.js';
 import { CFG } from '../core/config.js';
 import {
   aim,
@@ -14,6 +14,7 @@ import {
 import { dirT, tmp } from '../core/scratch.js';
 import { fx, room } from '../core/engine.js';
 import { createZone, damageArea, heal, lightningBolt, runAfter } from './areas.js';
+import { danceOfShadows } from './clones.js';
 import { damageEnemy } from './damage.js';
 import { meleeStrike } from './melee.js';
 import { MAX_BARRIER, MAX_FURY, reduceCooldowns } from './passives.js';
@@ -721,42 +722,7 @@ export const abilityKit = {
       end: game.time + t,
     });
   },
-  clones(n, dur) {
-    let t = 0;
-    let k = 0.25;
-    tasks.push({
-      up(dt) {
-        t += dt;
-        k -= dt;
-
-        if (k <= 0) {
-          k = 0.42;
-          const L = enemiesNear(player.pos, 9);
-
-          for (let i = 0; i < n; i++) {
-            const e = L[(Math.random() * Math.min(4, L.length)) | 0];
-
-            if (!e) {
-              break;
-            }
-
-            const a = randomBetween(0, TAU);
-            const p = e.pos.clone().add(vec3(Math.sin(a) * 0.95, 0, Math.cos(a) * 0.95));
-            addAfterimage(p, a + Math.PI, 0.5);
-            fx.burst('ash', p.clone().setY(1), null, 0.5);
-            damageEnemy(e, 14, {
-              el: 'sombra',
-              dir: vec3(-Math.sin(a), 0, -Math.cos(a)),
-              knock: 1.5,
-              noCrit: true,
-            });
-          }
-        }
-
-        return t < dur;
-      },
-    });
-  },
+  clones: danceOfShadows,
 };
 
 export const buffs = new Map();
