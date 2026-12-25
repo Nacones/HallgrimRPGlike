@@ -7,6 +7,7 @@ import { loadChampion } from '../characters/champion-assets.js';
 import { createFighter } from '../characters/fighter.js';
 import { HEROES } from '../characters/heroes/index.js';
 import { collide } from '../player/movement.js';
+import { abilityKit as kit } from './ability-kit.js';
 import { damageEnemy } from './damage.js';
 import { enemiesNear } from './targeting.js';
 
@@ -107,6 +108,35 @@ export function danceOfShadows(n, dur) {
           noCrit: true,
         });
         fx.impact(e.pos.clone().setY(1.1), dir, { element: 'sombra', scale: s.heavy ? 1.3 : 0.7 });
+
+        if (s.heavy) {
+          // el remate abre púas de sombra que alcanzan a los de al lado
+          fx.spikes(p.clone().setY(0.03), dir, { element: 'sombra', len: 3.4 });
+          kit.area({
+            pos: e.pos,
+            r: 2.4,
+            el: 'sombra',
+            dmg: 16,
+            noReact: true,
+            noMark: true,
+            noCrit: true,
+          });
+        } else if (s.step % 3 === 0) {
+          kit.shot({
+            kind: 'soul',
+            el: 'sombra',
+            pos: p.clone().setY(1.2),
+            dir,
+            speed: 11,
+            range: 9,
+            r: 0.4,
+            dmg: 10,
+            home: 5,
+            noShake: true,
+            noMark: true,
+            noReact: true,
+          });
+        }
         sfx('dagger', e.pos, { vol: 0.55 });
       }
     }

@@ -433,6 +433,44 @@ function mid(S, target, P, l1, l2, sf, out, end) {
   end.copy(S).addScaledVector(n, D);
 }
 
+const cK = V();
+const cE = V();
+const cP = V();
+const cO = V();
+
+/** el antebrazo no entra en el pecho: aparta el codo y, si la mano va libre, también la mano */
+function clearTorso(S, hand, pole, l, ci, held) {
+  for (let n = 0; n < 3; n++) {
+    mid(S, hand, cO.copy(pole), l[0], l[1], 0.02, cK, cE);
+    let worst = 0;
+
+    for (let i = 1; i < 4; i++) {
+      const p = cP
+        .lerpVectors(cK, cE, i * 0.32)
+        .sub(WP.chest)
+        .applyQuaternion(ci);
+      const y = max(0, -p.y - 0.24, p.y - 0.15) / 0.1;
+      const x = p.x / 0.165;
+      const z = p.z / 0.13;
+      const f = hypot(x, y, z);
+
+      if (1 - f > worst) {
+        worst = 1 - f;
+        // siempre sale por delante o por el costado, nunca por la espalda
+        cO.set(x * 0.6, 0, max(z, 0) + 0.5).normalize();
+      }
+    }
+
+    if (worst <= 0) {
+      return;
+    }
+
+    cO.applyQuaternion(WQ.chest);
+    pole.addScaledVector(cO, worst * 1.6);
+    hand.addScaledVector(cO, worst * 0.15 * (1 - held * 0.45));
+  }
+}
+
 function limb(r, a, b, c, target, P, l, restPole, sf) {
   fk(r, a);
   const S = WP[a];
@@ -1198,6 +1236,10 @@ function applyPoseRaw(r, p, A) {
           pole.copy(nn).applyAxisAngle(n, a0);
         }
       }
+    }
+
+    if (on) {
+      clearTorso(S, hand, pole, l, ci, tw2);
     }
 
     limb(r, b.ua, b.la, b.ha, hand, pole, l, back, on ? 0.02 : 0);

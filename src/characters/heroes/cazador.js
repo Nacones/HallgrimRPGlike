@@ -1,29 +1,30 @@
 // YLVA, la cazadora: arco largo de tejo y hueso con cuerda viva, flecha en la mano y tiro mediterraneo completo.
-import { V, D, OFF, mix, chain } from '../fighter.js';
+import { V, D, mix, chain } from '../fighter.js';
 import { HAND } from '../../data/cazador-data.js';
 import { falls, armSwing, spinner } from './shared/blade-clips.js';
 
 // La izquierda sostiene el arco: dL = pala superior. La derecha tira: el punto de pinza queda ~8 cm delante de la muneca.
 // ============================================================ POSES
+// en guardia: el arco bajo y cruzado en la izquierda; la derecha suelta, por delante de la cadera, lejos del torso
 const IDLE = {
   hip: [-0.02, -0.075, -0.02],
-  hipR: [0.04, -0.62, 0],
-  spR: [0.05, -0.1, 0.02],
-  chR: [0.04, -0.12, 0.02],
-  hdR: [-0.05, 0.8, 0],
-  hL: [0.13, 1.08, 0.47],
+  hipR: [0.04, -0.36, 0],
+  spR: [0.05, -0.05, 0.02],
+  chR: [0.04, -0.05, 0.02],
+  hdR: [-0.05, 0.44, 0],
+  hL: [0.3, 1.04, 0.36],
   dL: [-0.36, 0.8, 0.46],
-  eL: [0.9, -0.8, -0.4],
-  hR: [0.121, 1.198, 0.247],
-  dR: [-0.3, 0.9, 0.2],
-  eR: [-1, -0.35, -0.4],
+  eL: [0.9, -0.6, -0.5],
+  hR: [-0.31, 0.97, 0.17],
+  dR: [-0.2, 0.4, 0.9],
+  eR: [-0.8, -0.1, -1],
   sN: [0, 0, 0],
-  fR: [-0.17, 0, -0.21],
-  aR: [0, -0.85],
-  kR: [-0.7, 0, 0.8],
-  fL: [0.11, 0, 0.19],
-  aL: [0, -0.05],
-  kL: [0.05, 0, 1],
+  fR: [-0.17, 0, -0.19],
+  aR: [0, -0.7],
+  kR: [-0.6, 0, 0.9],
+  fL: [0.12, 0, 0.17],
+  aL: [0, 0.1],
+  kL: [0.12, 0, 1],
 };
 // tiro: hombro del arco bajo y empujando, codo de la cuerda a la altura de la oreja, mano en la mandibula, pecho abierto
 const AIM = {
@@ -1924,23 +1925,5 @@ export default {
   additive(O, dt, f) {
     spinner(f, dt);
     armSwing(O, f, 0.22, 0.08);
-
-    // con la flecha encocada las dos manos viajan juntas; al correr suelta la cuerda y bracea
-    if (!f.anim.playing) {
-      const w = 1 - Math.min(1, Math.max(0, (Math.hypot(f.loco.vx, f.loco.vz) - 3.2) / 1.4));
-
-      if (w > 0) {
-        for (let i = 0; i < 3; i++) {
-          const h = OFF.hR + i;
-          const e = OFF.eR + i;
-          O[h] += (IDLE.hR[i] + O[OFF.hL + i] - IDLE.hL[i] - O[h]) * w;
-          O[e] += (IDLE.eR[i] - O[e]) * w;
-          const d = OFF.dR + i;
-          const l = OFF.dL + i;
-          O[d] += (IDLE.dR[i] - O[d]) * w;
-          O[l] += (IDLE.dL[i] - O[l]) * w;
-        }
-      }
-    }
   },
 };

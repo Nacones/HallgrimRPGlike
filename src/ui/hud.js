@@ -1944,6 +1944,21 @@ export function createUI(opts = {}, cb = {}) {
     }
   }
 
+  /** nombre de cada habilidad con la variante y el elemento que lleva ahora */
+  function nameSkills(id, names) {
+    const c = classes.find((q) => q.id === id);
+
+    if (!c) {
+      return;
+    }
+
+    for (const k of c.skills) {
+      k.name = names[k.id] ?? k.name;
+    }
+
+    paintClass();
+  }
+
   function defineClasses(list) {
     if (!list?.length) {
       return;
@@ -2322,6 +2337,7 @@ export function createUI(opts = {}, cb = {}) {
     flashSkill,
     slotState,
     defineClasses,
+    nameSkills,
     setClass,
     setGuide,
     toggleGuide,

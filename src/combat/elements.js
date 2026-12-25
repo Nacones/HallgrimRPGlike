@@ -96,7 +96,7 @@ export const REACTIONS = [
     'Entierra al objetivo: lo atrapa y remata a los débiles.',
   ),
   R('floracion', 'tierra', 'luz', 'Floración', 'Atrapa con raíces, te cura y te da un escudo.'),
-  R('eclipse', 'sombra', 'luz', 'Eclipse', 'El golpe más fuerte: 3 veces el daño en el objetivo.'),
+  R('eclipse', 'sombra', 'luz', 'Eclipse', 'Un golpe certero muy fuerte a un solo enemigo.'),
 ];
 
 const MAP = {};

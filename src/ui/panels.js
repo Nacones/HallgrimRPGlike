@@ -281,142 +281,175 @@ export function createPanels({
     return L[dk % L.length];
   };
 
+  const MONEDA =
+    '<svg class="mon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6"/><path d="M10 4.5l3.4 5.5-3.4 5.5L6.6 10z"/></svg>';
+  let gasto = 0;
+
+  /** tienda: arriba el oro que llevas; cada cosa dice qué es, qué te da y cuánto cuesta o cuánto te falta */
   function shop() {
     const R = getRun();
     const c = getCls();
+    const ebbe = R.id === 'antesala';
     const b = frame(
-      R.id === 'antesala' ? 'Ebbe, el pastor' : 'El Usurero de Instantes',
-      `${dicho(R.id === 'antesala' ? EBBE : USURERO)} Llevas <b class="oro">${R.gold}</b>. Tus pociones se rellenan aquí.`,
+      ebbe ? 'Ebbe, el pastor' : 'El Usurero de Instantes',
+      `${dicho(ebbe ? EBBE : USURERO)} Tus pociones se rellenan aquí.`,
     );
-    const g = h('div', 'hgp-shop', b);
+    h(
+      'div',
+      'hgp-bolsa',
+      b,
+      `${MONEDA}<span>Tu oro</span><b>${R.gold}</b>${gasto ? `<em>−${gasto}</em>` : ''}<small></small>`,
+    );
+    gasto = 0;
+    const pend = [];
+    let cur = null;
 
+    const seccion = (t, sub) => {
+      const e = h('section', 'hgp-sec', b, `<h3>${t}</h3><p>${sub}</p>`);
+      cur = h('div', 'hgp-shop', e);
+    };
+
+    /** o: icono, nombre, clase de objeto, efecto, cambio [antes, después], precio, estado cerrado, compra */
+    const ficha = (o) => {
+      const falta = o.precio - R.gold;
+      const a = h(
+        'article',
+        `${o.k || ''}${o.hecho ? ' own' : falta > 0 ? ' caro' : ' puede'}`,
+        cur,
+        `<div class="cab">${o.ico}<div><small>${o.tipo}</small><h4>${o.nombre}</h4></div></div><p>${o.efecto}</p>${o.cambio ? `<p class="cam"><span>${o.cambio[0]}</span><i>→</i><b>${o.cambio[1]}</b></p>` : ''}${o.pie ? `<small>${o.pie}</small>` : ''}`,
+      );
+
+      if (!o.hecho) {
+        pend.push(o.precio);
+      }
+
+      const q = B(
+        a,
+        o.hecho
+          ? `<span>${o.hecho}</span>`
+          : `<span>${falta > 0 ? `Te faltan ${falta}` : o.verbo || 'Comprar'}</span><b>${MONEDA}${o.precio}</b>`,
+        () => {
+          gasto = o.precio;
+          o.compra();
+          shop();
+        },
+        'buy',
+        !!o.hecho || falta > 0,
+      );
+
+      if (!o.hecho && falta <= 0) {
+        q.title = `Te quedarían ${-falta} de oro`;
+      }
+    };
+
+    // ---- equipo
     const pieza = nextGear(R.ropa);
+    const otros = [1, 2].filter((n) => !R.conjs.includes(n));
+
+    if (pieza || otros.length) {
+      seccion('Equipo', 'Se pone al comprarlo y cambia tu aspecto.');
+    }
 
     if (pieza) {
-      const precio = gearPrice(R.ropa);
-      const a = h(
-        'article',
-        'rel',
-        g,
-        `${itemIcon(pieza, 'ropa')}<h3>${SETS[c][R.conj].pieces[pieza]}</h3><p>${cap(describe(pieceEffect(c, R.conj, pieza)))}</p><small>${GEAR_SLOT[pieza]} · Cambia tu aspecto</small>`,
-      );
-      B(
-        a,
-        `${precio} de oro`,
-        () => {
-          R.buy('ropa', pieza);
-          shop();
-        },
-        'buy',
-        R.gold < precio,
-      );
+      ficha({
+        ico: itemIcon(pieza, 'ropa'),
+        tipo: `Pieza · ${GEAR_SLOT[pieza]}`,
+        nombre: SETS[c][R.conj].pieces[pieza],
+        efecto: cap(describe(pieceEffect(c, R.conj, pieza))),
+        pie: `Llevas ${R.ropa.length} de 6 piezas`,
+        precio: gearPrice(R.ropa),
+        compra: () => R.buy('ropa', pieza),
+      });
     }
 
-    for (const n of [1, 2]) {
-      if (R.conjs.includes(n)) {
-        continue;
-      }
-
+    for (const n of otros) {
       const s = SETS[c][n];
-      const a = h(
-        'article',
-        'rel',
-        g,
-        `${itemIcon('torso', 'conjunto')}<h3>${s.name}</h3><p>Otro atuendo completo con otras ventajas. Con las seis piezas: ${describe(s.full)}.</p><small>Conjunto · Lo sueltan también los jefes</small>`,
-      );
-      B(
-        a,
-        `${setPrice(n)} de oro`,
-        () => {
-          R.buy('conjunto', n);
-          shop();
-        },
-        'buy',
-        R.gold < setPrice(n),
-      );
+      ficha({
+        k: 'rel',
+        ico: itemIcon('torso', 'conjunto'),
+        tipo: 'Conjunto completo',
+        nombre: s.name,
+        efecto: `Con las seis piezas: ${describe(s.full)}.`,
+        pie: 'Los jefes también lo sueltan',
+        precio: setPrice(n),
+        compra: () => R.buy('conjunto', n),
+      });
     }
 
-    for (const s of ELS) {
-      const k = SKILLS[c][s];
-
-      if (k.sig) {
-        continue;
-      }
-
-      const own = R.owned[s];
-      const a = h(
-        'article',
-        own ? 'own' : '',
-        g,
-        `${svg(s, EL)}<h3>${k.name}</h3><p>${k.desc}</p><small>Recarga ${k.cd} latidos · <kbd>${keyLabel(KEYS[s])}</kbd></small>`,
-      );
-      B(
-        a,
-        own ? 'Aprendida' : `${k.cost} de oro`,
-        () => {
-          R.buy('skill', s);
-          shop();
-        },
-        'buy',
-        own || R.gold < k.cost,
-      );
-    }
+    // ---- mejoras
+    seccion('Mejoras', 'Duran toda la partida y se acumulan.');
 
     for (const u in UPG) {
       const U = UPG[u];
       const n = R.upg[u] || 0;
-      const a = h(
-        'article',
-        'up',
-        g,
-        `${itemIcon(u, 'mejora')}<h3>${U.name}</h3><p>${U.desc}</p><small>Mejora · ${n} de ${U.max}</small>`,
-      );
-      B(
-        a,
-        n >= U.max ? 'Al máximo' : `${U.cost(n)} de oro`,
-        () => {
-          R.buy('up', u);
-          shop();
-        },
-        'buy',
-        n >= U.max || R.gold < U.cost(n),
-      );
+      const lleno = n >= U.max;
+      ficha({
+        k: 'up',
+        ico: itemIcon(u, 'mejora'),
+        tipo: `Mejora · nivel ${n} de ${U.max}`,
+        nombre: U.name,
+        efecto: U.desc,
+        cambio: lleno ? null : [U.now(n), U.now(n + 1)],
+        hecho: lleno ? 'Al máximo' : '',
+        precio: U.cost(n),
+        verbo: 'Mejorar',
+        compra: () => R.buy('up', u),
+      });
     }
 
-    for (const id of R.oferta || []) {
+    // ---- habilidades
+    const faltan = ELS.filter((s) => !SKILLS[c][s].sig && !R.owned[s]);
+
+    if (faltan.length) {
+      seccion('Habilidades', 'Cada una queda en su tecla en cuanto la aprendes.');
+    }
+
+    for (const s of faltan) {
+      const k = SKILLS[c][s];
+      ficha({
+        ico: svg(s, EL),
+        tipo: `${EL[s].label} · tecla <kbd>${keyLabel(KEYS[s])}</kbd>`,
+        nombre: k.name,
+        efecto: k.desc,
+        pie: `Recarga ${k.cd} latidos`,
+        precio: k.cost,
+        verbo: 'Aprender',
+        compra: () => R.buy('skill', s),
+      });
+    }
+
+    // ---- reliquias
+    const rel = R.oferta || [];
+
+    if (rel.length || ebbe) {
+      seccion('Reliquias', 'Cambian tu forma de pelear. Solo hay las que ves aquí.');
+    }
+
+    for (const id of rel) {
       const [n, d] = REL[id];
-      const own = R.rel[id];
-      const p = R.precioRel;
-      const a = h(
-        'article',
-        'up rel',
-        g,
-        `${itemIcon(id, 'reliquia')}<h3>${n}</h3><p>${d}</p><small>Reliquia</small>`,
-      );
-      B(
-        a,
-        own ? 'Es tuya' : `${p} de oro`,
-        () => {
-          R.buy('rel', id);
-          shop();
-        },
-        'buy',
-        own || R.gold < p,
-      );
+      ficha({
+        k: 'rel',
+        ico: itemIcon(id, 'reliquia'),
+        tipo: 'Reliquia',
+        nombre: n,
+        efecto: d,
+        hecho: R.rel[id] ? 'Es tuya' : '',
+        precio: R.precioRel,
+        compra: () => R.buy('rel', id),
+      });
     }
 
-    const np = Object.keys(R.piedras || {}).length;
-
-    if (R.id === 'antesala') {
+    if (ebbe) {
+      const np = Object.keys(R.piedras || {}).length;
       const a = h(
         'article',
-        'up rel',
-        g,
-        `${itemIcon('piedras', 'reliquia')}<h3>Las piedras de Ebbe</h3><p>${np ? 'Llevas ' + Object.values(R.piedras).join(', ') + '.' : 'No llevas ninguna. Estaban por el camino, una en cada sala.'} ${np >= 9 ? 'Están todas.' : ''}</p><small>${np} de nueve. Cada una te da 6 de vida; las nueve, algo más</small>`,
+        'rel',
+        cur,
+        `<div class="cab">${itemIcon('piedras', 'reliquia')}<div><small>${np} de nueve</small><h4>Las piedras de Ebbe</h4></div></div><p>${np ? 'Llevas ' + Object.values(R.piedras).join(', ') + '.' : 'No llevas ninguna. Estaban por el camino, una en cada sala.'} ${np >= 9 ? 'Están todas.' : ''}</p><small>Cada una te da 6 de vida; las nueve, algo más</small>`,
       );
       B(
         a,
-        R.devueltas ? 'Devueltas' : 'Ponerlas en fila',
+        `<span>${R.devueltas ? 'Devueltas' : 'Ponerlas en fila'}</span>`,
         () => {
           R.devuelvePiedras();
           shop();
@@ -425,6 +458,13 @@ export function createPanels({
         !np || R.devueltas,
       );
     }
+
+    const caben = pend.filter((p) => p <= R.gold).length;
+    b.querySelector('.hgp-bolsa small').textContent = !pend.length
+      ? 'Ya lo tienes todo'
+      : caben
+        ? `Te alcanza para ${caben} de ${pend.length}`
+        : `Lo más barato cuesta ${Math.min(...pend)}`;
   }
 
   const lista = (L) => {

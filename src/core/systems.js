@@ -21,6 +21,7 @@ import { loseHealth, receiveHit } from '../combat/defense.js';
 import { EL, ELS } from '../combat/elements.js';
 import { addPulse, damageShell } from '../combat/pulse.js';
 import { CARCAJ } from '../combat/resources.js';
+import { skillName } from '../combat/skill-names.js';
 import { BASIC, PARRY, SKILLS } from '../combat/skills.js';
 import { enemiesNear } from '../combat/targeting.js';
 import { cameraDirector } from './camera.js';
@@ -38,13 +39,18 @@ import { createStage } from '../world/stage.js';
 
 /** Dibuja en la barra el elemento, el bloqueo y la variante de cada habilidad. */
 export function paintSlots() {
+  const names = {};
   for (const e of ELS) {
     ui.slotState?.(e, {
       el: talents[game.heroId][e].el,
       locked: !!game.run?.locked?.(game.heroId, e),
       v: talents[game.heroId][e].v,
     });
+    const t = talents[game.heroId][e];
+    names[e] = skillName(SKILLS, game.heroId, e, t.v || 0, t.el);
   }
+
+  ui.nameSkills?.(game.heroId, names);
 }
 
 /** Crea los sistemas que dependen del combate ya montado y los precalienta. */

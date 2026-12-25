@@ -1,5 +1,6 @@
 // Árbol de talentos: seis ramas (una por habilidad) con nodos, rangos, requisitos y conexiones. Las reglas viven aquí; run/run.js guarda los puntos y skill-commands.js aplica los efectos.
 import { both, glyph, keyLabel } from '../ui/glyphs.js';
+import { skillDesc, skillName } from './skill-names.js';
 
 const CLIC = both('Clic', glyph('A'));
 const isVariant = (node) => Number(node) === 1 || Number(node) === 2;
@@ -101,6 +102,9 @@ export function pintarArbol(box, o) {
   };
 
   const act = R.active;
+  /** nombre del don con el elemento que lleva ahora */
+  const nom = (s, v = 0) => skillName(SKILLS, c, s, v, TAL[c][s].el);
+  const des = (s, v = 0) => skillDesc(SKILLS, c, s, v, TAL[c][s].el, EL[TAL[c][s].el].label);
   const U = () => R.puntos(c);
   let abierto = null;
   let foco = null;
@@ -149,13 +153,14 @@ export function pintarArbol(box, o) {
     let uso = '';
 
     if (k === 's') {
-      T = S.name;
-      d = S.desc;
+      T = nom(s);
+      d = des(s);
       sub = `${keyLabel(KEYS[s])} · recarga ${cd(rank(s, 'r'))} latidos`;
       uso = t.v ? `${CLIC}: volver a la forma original` : 'Forma original activa';
     } else if (isVariant(k)) {
-      [T, d] = S.v[k - 1];
-      sub = `Variante de ${S.name}`;
+      T = nom(s, Number(k));
+      d = des(s, Number(k));
+      sub = `Variante de ${nom(s)}`;
       uso = n
         ? t.v === Number(k)
           ? `Activa. ${CLIC}: volver a la original`
@@ -163,25 +168,25 @@ export function pintarArbol(box, o) {
         : '';
     } else if (k === 'el') {
       T = 'Infusión';
-      d = `Cambia el elemento de ${S.name} por cualquiera de los seis.`;
+      d = `Cambia el elemento de ${nom(s)} por cualquiera de los seis.`;
       sub = `Ahora: ${EL[t.el].label}`;
       uso = n ? `${CLIC}: elegir elemento` : '';
     } else if (k === 'p') {
       T = 'Filo';
-      d = `${S.name} hace un ${n ? n * 6 : 6} % más de daño.`;
+      d = `${nom(s)} hace un ${n ? n * 6 : 6} % más de daño.`;
 
       if (n && n < 3) {
         next = `Siguiente rango: ${n * 6 + 6} % más de daño.`;
       }
     } else if (k === 'r') {
       T = 'Cuerda';
-      d = `${S.name} se recarga un ${n ? n * 5 : 5} % antes (${cd(n || 1)} latidos).`;
+      d = `${nom(s)} se recarga un ${n ? n * 5 : 5} % antes (${cd(n || 1)} latidos).`;
 
       if (n && n < 3) {
         next = `Siguiente rango: ${n * 5 + 5} % antes (${cd(n + 1)} latidos).`;
       }
     } else {
-      [T, d] = REMATE[s];
+      [T, d] = [REMATE[t.el][0], REMATE[s][1]];
       sub = `Remate de la rama`;
     }
 
@@ -304,7 +309,7 @@ export function pintarArbol(box, o) {
       const col = h('section', 'tl-r' + (lock ? ' lock' : ''), body);
       col.style.setProperty('--el', hex(EL[t.el].color));
       h('div', 'tl-bg', col, svg(t.el, EL));
-      h('h3', '', col, S.name);
+      h('h3', '', col, nom(s, t.v || 0));
       const cv = h('div', 'tl-c', col);
       const on = (k) => (k === 's' ? !lock : rank(s, k) > 0);
       cv.innerHTML = `<svg class="tl-l" viewBox="0 0 100 100" preserveAspectRatio="none">${LIN.map(
@@ -333,16 +338,16 @@ export function pintarArbol(box, o) {
         b.style.top = POS[k][1] + '%';
         const nm =
           k === 's'
-            ? S.name
+            ? nom(s)
             : k === '1' || k === '2'
-              ? S.v[k - 1][0]
+              ? nom(s, Number(k))
               : k === 'el'
                 ? 'Infusión'
                 : k === 'p'
                   ? 'Filo'
                   : k === 'r'
                     ? 'Cuerda'
-                    : REMATE[s][0];
+                    : REMATE[t.el][0];
         b.setAttribute('aria-label', `${nm}${k === 's' ? '' : `, rango ${n} de ${tope(k)}`}`);
 
         if (k !== 's') {

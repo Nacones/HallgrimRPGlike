@@ -98,19 +98,22 @@ const needXP = (l) => 55 + l * 42;
 export const UPG = {
   filo: {
     name: 'Piedra de afilar',
-    desc: '+8 % de daño',
+    desc: 'Pegas más fuerte con todo.',
+    now: (n) => `+${n * 8} % de daño`,
     max: 5,
     cost: (n) => 90 + n * 55,
   },
   malla: {
     name: 'Malla de eslabón doble',
-    desc: '−6 % de daño recibido y +15 de vida',
+    desc: 'Aguantas más golpes.',
+    now: (n) => `−${n * 6} % de daño recibido, +${n * 15} de vida`,
     max: 5,
     cost: (n) => 80 + n * 50,
   },
   frasco: {
     name: 'Un frasco más',
-    desc: 'Llevas una poción más',
+    desc: 'Sitio para otra poción.',
+    now: (n) => `${2 + n} pociones`,
     max: 2,
     cost: (n) => 110 + n * 90,
   },

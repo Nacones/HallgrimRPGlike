@@ -6,7 +6,6 @@ import { elementColor, hitStop, sfx, shake } from '../core/feedback.js';
 import { collide } from '../player/movement.js';
 import { abilityKit as kit } from './ability-kit.js';
 import { heal } from './areas.js';
-import { damageEnemy } from './damage.js';
 import { enemiesNear } from './targeting.js';
 
 /** quién responde a cada elemento; si es el campeón que juega, acude el siguiente */
@@ -115,27 +114,28 @@ const DEED = {
     });
   },
   sombra(f, c, k) {
-    const L = enemiesNear(c, 8).slice(0, 6);
+    // una sima los junta y siete lanzas de noche caen dentro
+    kit.zone('blackhole', c, { r: 5, dur: 1.5, el: 'sombra', dps: k * 0.12, pull: 15 });
+    sfx('teleport_dark', c);
 
-    for (let i = 0; i < Math.max(4, L.length); i++) {
-      kit.after(i * 0.17, () => {
-        const e = L.filter((q) => !q.dead)[i % Math.max(1, L.filter((q) => !q.dead).length)];
-
-        if (!e || !bond.active) {
-          return;
-        }
-
-        const a = (e.ry || 0) + Math.PI + (i % 2 ? 0.7 : -0.7);
-        const r = (e.radius || 0.5) + 0.8;
-        fx.burst('ash', f.root.position.clone().setY(1), null, 1);
-        f.root.position.set(e.pos.x + Math.sin(a) * r, 0, e.pos.z + Math.cos(a) * r);
-        f.root.rotation.y = a + Math.PI;
-        f.play(['light1', 'light2', 'light3'][i % 3], { speed: 1.7 });
-        fx.impact(e.pos.clone().setY(1.1), null, { element: 'sombra', scale: 1.1 });
-        damageEnemy(e, k * 0.75, { el: 'sombra', stagger: 0.5, knock: 1, ...REST });
-        sfx('dagger', e.pos);
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.4;
+      const p = c
+        .clone()
+        .add(vec3(Math.sin(a) * (0.4 + i * 0.32), 0, Math.cos(a) * (0.4 + i * 0.32)));
+      kit.after(0.3 + i * 0.13, () => {
+        fx.strike(p, { element: 'sombra', scale: 0.85 });
+        fx.spikes(p, vec3(Math.sin(a), 0, Math.cos(a)), { element: 'sombra', len: 1.6 });
+        kit.area({ pos: p, r: 1.7, el: 'sombra', dmg: k * 0.3, ...REST });
       });
     }
+
+    kit.after(1.5, () => {
+      fx.nova(c, { element: 'sombra', r: 5, dur: 0.45 });
+      kit.area({ pos: c, r: 4.6, el: 'sombra', dmg: k * 0.9, heavy: true, launch: 5, ...REST });
+      sfx('explosion', c, { pitch: 0.6 });
+      shake(0.35);
+    });
   },
   luz(f, c, k) {
     fx.strike(c, { element: 'luz', scale: 2.1 });
@@ -147,6 +147,47 @@ const DEED = {
     shake(0.3);
   },
 };
+
+/** primer conjuro: abre la pelea a distancia, siempre con su elemento */
+const OPENING = {
+  fuego: ['shard', 5, 15, 0.42],
+  hielo: ['frostDagger', 9, 20, 0.24],
+  rayo: ['shard', 6, 24, 0.34],
+  tierra: ['rock', 3, 14, 0.6],
+  sombra: ['soul', 5, 10, 0.4],
+  luz: ['dawn', 3, 20, 0.6],
+};
+
+function opening(f, el, c, k) {
+  const [kind, n, speed, dmg] = OPENING[el];
+  const from = f.handPos('R', vec3());
+  from.y = 1.2;
+  const to = Math.atan2(c.x - from.x, c.z - from.z);
+  const wide = n > 5 ? 0.13 : 0.2;
+
+  for (let i = 0; i < n; i++) {
+    const a = to + (i - (n - 1) / 2) * wide;
+    kit.after(i * 0.045, () => {
+      kit.shot({
+        kind,
+        el,
+        pos: from.clone(),
+        dir: vec3(Math.sin(a), 0, Math.cos(a)),
+        speed,
+        range: 14,
+        r: 0.45,
+        dmg: k * dmg,
+        home: el === 'luz' ? 0 : 5,
+        pierce: el === 'luz' ? 9 : 0,
+        noShake: true,
+        ...REST,
+      });
+    });
+  }
+
+  fx.nova(f.root.position.clone().setY(0.05), { element: el, r: 1.6, dur: 0.3 });
+  sfx('impact_' + el, from);
+}
 
 function centre(e) {
   const L = enemiesNear(e.pos, 5);
@@ -196,12 +237,27 @@ function summon(el, e) {
   sfx('fury_max', p, { vol: 0.7 });
   hitStop(0.05);
   show();
-  const clip = f.CLIPS['sk_' + el];
-  const hit = clip.events?.find((q) => q.name === 'hit')?.t ?? clip.dur * 0.4;
+  // dos conjuros seguidos: una andanada y después el grande
+  const time = (n, sp) => {
+    const clip = f.CLIPS[n];
+    return {
+      n,
+      sp,
+      dur: clip.dur / sp,
+      hit: (clip.events?.find((q) => q.name === 'hit')?.t ?? clip.dur * 0.4) / sp,
+    };
+  };
+  const other = el === 'rayo' || el === 'luz' ? 'sk_fuego' : 'sk_rayo';
+  const one = time(other, 1.3);
+  const two = time('sk_' + el, 1);
   const START = 0.34;
-  const END = Math.max(START + clip.dur, START + hit + (el === 'sombra' ? 1.35 : 0.8));
+  const SECOND = START + one.hit + Math.min(0.55, one.dur - one.hit);
+  const END = Math.max(SECOND + two.dur, SECOND + two.hit + (el === 'sombra' ? 1.7 : 0.9));
+  const casts = [
+    { at: START, ...one, fire: () => opening(f, el, c, power()) },
+    { at: SECOND, ...two, fire: () => DEED[el](f, c, power()) },
+  ];
   let t = 0;
-  let cast = false;
   let done = false;
 
   const leave = () => {
@@ -231,19 +287,21 @@ function summon(el, e) {
         f.flash(color, 0.22 + 0.5 * Math.max(0, 1 - t * 2.2));
       }
 
-      if (before < START && t >= START) {
-        const q = f.root.position;
-        c = aimAt(c);
-        f.root.rotation.y = Math.atan2(c.x - q.x, c.z - q.z);
-        f.play('sk_' + el);
-        fx.orbit?.(f.root, { element: el, r: 0.9, dur: hit + 0.3 });
-      }
+      for (const q of casts) {
+        if (before < q.at && t >= q.at) {
+          const at = f.root.position;
+          c = aimAt(c);
+          f.root.rotation.y = Math.atan2(c.x - at.x, c.z - at.z);
+          f.play(q.n, { speed: q.sp });
+          fx.orbit?.(f.root, { element: el, r: 0.9, dur: q.hit + 0.3 });
+        }
 
-      if (!cast && t >= START + hit) {
-        cast = true;
-        fx.castHand?.(f.handPos('R', vec3()), el);
-        c = aimAt(c);
-        DEED[el](f, c, power());
+        if (!q.done && t >= q.at + q.hit) {
+          q.done = true;
+          fx.castHand?.(f.handPos('R', vec3()), el);
+          c = aimAt(c);
+          q.fire();
+        }
       }
 
       f.update(dt, dt);

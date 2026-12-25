@@ -180,8 +180,10 @@ export function triggerReaction(r, e, base, dir, el = r.b) {
       player.barrier = Math.max(player.barrier, 35);
       break;
     case 'eclipse':
-      damageEnemy(e, base * 3 + 30, {
+      // `base` ya trae la fuerza del campeón: no se vuelve a multiplicar
+      damageEnemy(e, Math.min(150, 55 + base * 0.9), {
         ...REACTION_HIT,
+        shared: true,
         crit: true,
         heavy: true,
         launch: 4,

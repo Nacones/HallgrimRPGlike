@@ -2247,3 +2247,150 @@ button.hgp-don {
 .hgp-ruido.oye small {
   color: #ff8a5a;
 }
+
+/* tienda: bolsa, secciones y precios */
+.mon {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+  fill: none;
+  stroke: #ffd27a;
+  stroke-width: 1.6;
+}
+.mon path {
+  fill: #ffd27a;
+  stroke: none;
+}
+.hgp-bolsa {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 20px;
+  margin-bottom: 8px;
+  color: #d9cfb8;
+  background: linear-gradient(90deg, #2b2010 0%, #171218 70%);
+  border: 1px solid #8a6a34;
+  font-size: 18px;
+}
+.hgp-bolsa .mon {
+  width: 36px;
+  height: 36px;
+}
+.hgp-bolsa b {
+  color: #ffd98c;
+  font: 700 40px/1 var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+.hgp-bolsa em {
+  color: #ff8a6a;
+  font: 700 24px/1 var(--texto);
+  animation: gasto 1.5s ease-out forwards;
+}
+.hgp-bolsa small {
+  margin-left: auto;
+  color: #cfc4ab;
+  font-size: 17px;
+}
+@keyframes gasto {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+.hgp-sec {
+  margin: 14px 0 20px;
+}
+.hgp-sec > h3 {
+  margin: 0;
+  color: #efe5cc;
+  font: 600 28px/1.1 var(--lapida);
+}
+.hgp-sec > p {
+  margin: 2px 0 10px;
+  color: #b5aa93;
+  font-size: 16px;
+}
+.hgp-shop article {
+  grid-template-rows: auto auto 1fr auto;
+  gap: 8px;
+  padding: 16px;
+  font-size: 16px;
+  border-left: 3px solid #5b5448;
+}
+.hgp-shop article.puede {
+  border-left-color: #e2b65a;
+  background: rgb(226 182 90 / 0.1);
+}
+.hgp-shop article.own {
+  border-left-color: #6d8f5a;
+  opacity: 0.62;
+}
+.hgp-shop .cab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hgp-shop .cab > svg {
+  width: 46px;
+  height: 46px;
+  flex: none;
+}
+.hgp-shop h4 {
+  margin: 0;
+  color: #f1e8d3;
+  font: 700 20px/1.15 var(--texto);
+}
+.hgp-shop .cam {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  color: #a99e88;
+}
+.hgp-shop .cam i {
+  font-style: normal;
+}
+.hgp-shop .cam b {
+  color: #a9d98a;
+}
+.hgp-shop .buy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  align-self: end;
+  padding: 10px 14px;
+  font-size: 18px;
+}
+.hgp-shop .buy b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffd98c;
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+}
+.hgp-shop .puede .buy {
+  color: #1c1408;
+  background: #e2b65a;
+  border-color: #ffdf98;
+}
+.hgp-shop .puede .buy b {
+  color: #1c1408;
+}
+.hgp-shop .puede .buy .mon {
+  stroke: #1c1408;
+}
+.hgp-shop .puede .buy .mon path {
+  fill: #1c1408;
+}
+.hgp-shop .caro .buy {
+  opacity: 1;
+  color: #ff9a80;
+}

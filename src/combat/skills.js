@@ -1784,9 +1784,9 @@ export const SKILLS = {
           dur: S.emp ? 1.7 : 1.1,
           len: 16,
           w: S.emp ? 1 : 0.6,
-          dmg: S.v === 1 ? 8 : S.v ? 9 : 15,
-          every: 0.1,
-          ramp: S.v === 2 ? 2.6 : 0,
+          dmg: S.v === 1 ? 5.4 : S.v ? 6.5 : 11.5,
+          every: 0.14,
+          ramp: S.v === 2 ? 1.6 : 0,
         };
 
         if (S.v === 1) {
