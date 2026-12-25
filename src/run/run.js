@@ -118,14 +118,14 @@ export const UPG = {
   filo: {
     name: 'Piedra de afilar',
     desc: 'Pegas más fuerte con todo.',
-    now: (n) => `+${n * 8} % de daño`,
+    now: (n) => (n ? `+${n * 8} % de daño` : 'Sin afilar'),
     max: 5,
     cost: (n) => 90 + n * 55,
   },
   malla: {
     name: 'Malla de eslabón doble',
     desc: 'Aguantas más golpes.',
-    now: (n) => `−${n * 6} % de daño recibido, +${n * 15} de vida`,
+    now: (n) => (n ? `−${n * 6} % de daño recibido, +${n * 15} de vida` : 'Sin reforzar'),
     max: 5,
     cost: (n) => 80 + n * 50,
   },
@@ -1783,14 +1783,25 @@ export function createRun(X) {
       const a = ADIOS[e.type];
 
       if (R.active && P.alive) {
-        scenes.fall(e, a[0], a[1], () => {
-          for (const s of ROOMS[R.id].exits) {
+        const sala = R.id;
+        let abierta = false;
+        const abre = () => {
+          if (abierta || !R.active || R.id !== sala) {
+            return;
+          }
+
+          abierta = true;
+
+          for (const s of ROOMS[sala].exits) {
             stage.openGate(s);
           }
 
           sfx('quake', P.pos);
           ui.toast('La reja está abierta');
-        });
+        };
+        scenes.fall(e, a[0], a[1], abre);
+        // si algo corta la escena, la reja se abre igual
+        X.after(9, abre);
       }
     });
   }

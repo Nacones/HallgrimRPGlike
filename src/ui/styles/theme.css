@@ -2264,7 +2264,9 @@ button.hgp-don {
 .hgp-bolsa {
   position: sticky;
   z-index: 2;
-  top: 0;
+  top: -12px;
+  /* tapa también el margen de arriba al desplazar la lista */
+  box-shadow: 0 -14px 0 #100d14;
   display: flex;
   align-items: center;
   gap: 14px;

@@ -38,8 +38,10 @@ test('el fragmento lleva a la segunda mazmorra y se puede recorrer hasta Vharos'
     await wait(1500);
     step(300);
     const route = [];
+    const gods = {};
 
-    for (let i = 0; run.id !== 'juicio' && i < 3000; i++) {
+    // cada sala se descarga una antes: se le da tiempo real a la red
+    for (let i = 0; run.id !== 'juicio' && i < 4000; i++) {
       if (route.at(-1) !== run.id) {
         route.push(run.id);
       }
@@ -47,8 +49,10 @@ test('el fragmento lleva a la segunda mazmorra y se puede recorrer hasta Vharos'
       const room = g.ROOMS[run.id];
 
       if (run.cleared) {
+        run.escena.skip();
         player.pos.set(0, 0, -room.hz + 1.1);
         step(12);
+        await wait(4);
       } else if (room.prueba) {
         // los corredores se ganan llegando al fondo
         for (const enemy of g.enemies) {
@@ -59,6 +63,37 @@ test('el fragmento lleva a la segunda mazmorra y se puede recorrer hasta Vharos'
 
         player.pos.set(0, 0, -room.hz + 2.2);
         step(12);
+      } else if (room.dios) {
+        const god = run.foe;
+
+        if (god && !god.dead) {
+          run.saltaEntrada();
+          step(60);
+
+          if (god.state === 'move') {
+            // umbral a umbral: cada uno arranca su mecánica
+            gods[god.type] ??= [];
+
+            if (god.mode === 'combate' && !god.ward) {
+              g.hurt(god, god.maxHp * 9, { el: null, noReact: true });
+              step(4);
+              gods[god.type].push(god.dead ? 'cae' : god.gate);
+            } else if (god.mode === 'mecanica') {
+              god.stopAll();
+              god.mode = 'combate';
+              god.ward = false;
+              god.brk = null;
+              god.interrupt(
+                (function* () {
+                  yield 0.1;
+                })(),
+              );
+            }
+          }
+        } else {
+          step(6);
+          await wait(4);
+        }
       } else {
         for (const enemy of g.enemies) {
           if (!enemy.dead) {
@@ -71,44 +106,55 @@ test('el fragmento lleva a la segunda mazmorra y se puede recorrer hasta Vharos'
       }
     }
 
-    // Vharos: la campana lo llama, se estrella y queda abierto
-    for (let i = 0; i < 60 && !run.foe; i++) {
-      step(10);
+    // Vharos, a su tamaño: aguanta hasta que se le cierran los oídos
+    for (let i = 0; i < 400 && run.foe?.type !== 'vharos'; i++) {
+      step(6);
+      await wait(20);
     }
 
-    step(20);
-    run.saltaEntrada();
-    step(90);
     const boss = run.foe;
-    player.pos.set(-9.5, 0, 9);
-    step(60);
-    const bell = boss.bellNear(player.pos);
-    boss.ring(bell);
-    player.pos.set(0, 0, 15);
-    let opened = 0;
-
-    for (let i = 0; i < 300; i++) {
-      step(1);
-      opened = Math.max(opened, boss.exposed);
-    }
-
-    boss.exposed = 5;
-    g.hurt(boss, 99_999, { el: null, noReact: true });
-    step(300);
+    step(420);
+    boss.interrupt(boss.fin());
+    step(120);
+    const asks = !!boss.prompt;
+    boss.prompt?.act();
+    step(600);
     await wait(100);
+    step(60);
     return {
       route,
       room: run.id,
       type: boss.type,
-      opened,
+      gods,
+      asks,
       dead: boss.dead,
       end: document.querySelector('.hgp-box')?.className,
     };
   });
 
-  expect(result.route).toEqual(['orilla', 'hojas', 'hipostila', 'soplos', 'barca']);
+  expect(result.route).toEqual([
+    'orilla',
+    'hojas',
+    'hipostila',
+    'nido',
+    'soplos',
+    'estanque',
+    'barca',
+    'necropolis',
+    'garganta',
+    'puertas',
+    'patio',
+    'oasis',
+    'septima',
+  ]);
+  expect(result.gods).toEqual({
+    jepri: [1, 2, 3, 'cae'],
+    sobek: [1, 2, 3, 'cae'],
+    serket: [1, 2, 3, 'cae'],
+    apofis: [1, 2, 3, 'cae'],
+  });
   expect(result.type).toBe('vharos');
-  expect(result.opened).toBeGreaterThan(3);
+  expect(result.asks).toBe(true);
   expect(result.dead).toBe(true);
   expect(result.end).toContain('fin');
   game.expectNoErrors();

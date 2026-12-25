@@ -9,7 +9,7 @@ const S = 1.3;
 const D = {
   type: 'serket',
   label: 'Serket, la que Cierra las Gargantas',
-  hp: 9400,
+  hp: 21000,
   scale: S,
   element: 'sombra',
   color: VIO,
@@ -418,7 +418,7 @@ export class Serket extends God {
     const e = new Prop(this, m, p, {
       r: 0.95,
       h: 1.3,
-      hp: this.maxHp * 0.006,
+      hp: this.maxHp * 0.0027,
       tick: (q, dt) => m.userData.tick(dt, q.t),
       die: (q) => this.pool(q.pos),
     });
@@ -533,7 +533,7 @@ export class Serket extends God {
           const p = new Prop(this, m.root, at(i), {
             r: 1.6,
             h: 3,
-            hp: this.maxHp * 0.004,
+            hp: this.maxHp * 0.0018,
             tick: (e, dt) => {
               q.update(dt, this.t + i * 2, 0);
               m.frame(dt, this.ctx.camera);
@@ -554,7 +554,7 @@ export class Serket extends God {
 
       this.ward = false;
       this.rig.st.armsTo = 0.6;
-      this.brk = { hp: this.maxHp * 0.007, max: 1 };
+      this.brk = { hp: this.maxHp * 0.0032, max: 1 };
       let t = 0;
       let k = 1.4;
       const T = 11 - r * 2;

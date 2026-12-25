@@ -10,7 +10,7 @@ const S = 1.38;
 const D = {
   type: 'sobek',
   label: 'Sobek, Señor del Agua que Sube',
-  hp: 9600,
+  hp: 15000,
   scale: S,
   element: 'hielo',
   color: AGUA,

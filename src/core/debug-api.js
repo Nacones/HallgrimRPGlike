@@ -1,4 +1,5 @@
 // Acceso global para la consola y las pruebas.
+import { favors } from '../combat/favors.js';
 import { vec3 } from './math.js';
 import { CFG, options } from './config.js';
 import {
@@ -45,6 +46,7 @@ export function exposeDebugApi() {
   window.__game = {
     loadEgypt,
     bondTest: chargeBond,
+    favors,
     clonesTest: danceOfShadows,
     RUN_coste: (sl) => pulseCost(sl, talents[game.heroId][sl].el),
     CAM: cameraDirector,

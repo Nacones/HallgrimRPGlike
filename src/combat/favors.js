@@ -80,13 +80,18 @@ export const favors = {
       return false;
     }
 
-    if (favors.charge < 100 || !player.alive) {
+    if (
+      favors.charge < 100 ||
+      !player.alive ||
+      player.cine ||
+      (god.mode !== 'combate' && god.mode !== 'mecanica')
+    ) {
       sfx('resist', player.pos, { vol: 0.4 });
       return true;
     }
 
     favors.charge = 0;
-    ui.cine.title(f.name, f.desc);
+    ui.cine.note(f.name, f.desc);
     USE[f.id]();
     return true;
   },

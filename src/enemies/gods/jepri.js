@@ -16,7 +16,7 @@ const OBEL = [
 const D = {
   type: 'jepri',
   label: 'Jepri, el que Empuja el Sol',
-  hp: 8600,
+  hp: 13000,
   scale: 1.35,
   element: 'fuego',
   color: SOL,

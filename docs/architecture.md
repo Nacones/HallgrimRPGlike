@@ -83,7 +83,7 @@ Se usa `WebGLRenderer` con `MeshPhysicalMaterial` y GLSL propio, no `WebGPURende
 
 ## La segunda mazmorra
 
-`enemies/egypt.js` descarga aparte sus enemigos, sus piezas y a Vharos, desde que se entra en la Herida. Las salas están en `world/egypt-rooms.js` (`act: 2`) y los corredores de trampas en `run/egypt-trials.js`.
+`enemies/egypt.js` descarga aparte sus enemigos y sus piezas desde que se entra en la Herida, y cada guardián una sala antes de su combate. Los guardianes viven en `enemies/gods/`: `god.js` es el motor (guiones con generadores, umbrales de vida, marcas y posturas) y cada archivo describe un combate. Los favores están en `combat/favors.js` y los medidores en `ui/encounter.js`. Sus cuerpos salen de `tools/blender/dioses.py`. Las salas están en `world/egypt-rooms.js` (`act: 2`) y los corredores de trampas en `run/egypt-trials.js`.
 
 Las Anomalías de `public/anomalias/` son una malla de piedra y otra de luz con un hueso rígido por pedazo. `enemies/anomaly-model.js` las monta y `enemies/anomaly-body.js` las mueve: cada pose dice dónde van manos, pies y cadera, y la cinemática inversa dobla codos y rodillas. Al caminar, el apoyo retrocede a la velocidad del cuerpo, así que no patina.
 

@@ -1,5 +1,18 @@
 # Cambios
 
+## 0.15.0
+
+- La segunda mazmorra pasa de siete a catorce salas, con cuatro guardianes, tres corredores de trampas, dos usureros y el combate final a escala gigante.
+- Siete enemigos nuevos con cuerpo y mañas propias: Seguidor de Ra, Guardián de Osiris, Estudiante de Thot, Hija de Bastet, Pesador de Anubis, Arquera de Neit e Hijo de Sobek. Sustituyen a las momias, medjay, úreos y setitas.
+- Cuatro guardianes esculpidos en Blender: Jepri, Sobek, Serket y Apofis. Cada uno se detiene en tres umbrales de vida y abre una mecánica distinta.
+- Vharos pelea a su verdadero tamaño desde el borde de la sala: oye, golpea con las manos, las fauces y la cadena, y pasa por cinco juicios antes de caer.
+- Favores: Isis, el Ojo de Ra y el Martillo de Ptah. Se cargan parando golpes, esquivando justo a tiempo y resolviendo mecánicas (teclas 2, 3 y 4).
+- Las habilidades cambian de nombre con el elemento que les pongas.
+- Usurero más claro: el oro siempre a la vista, qué hace cada compra, cuánto cambia y cuánto te falta.
+- Los compañeros invocados y los dobles de sombra usan ataques de su elemento.
+- Eclipse y el Rayo Prisma pegan menos. Enemigos y jefes tienen más vida y hacen más daño.
+- La arquera sostiene el arco sin cruzar el pecho, y los antebrazos ya no atraviesan el torso en ningún ataque.
+
 ## 0.14.0
 
 - Segunda mazmorra, egipcia: siete salas al otro lado del fragmento, con enemigos propios (momias, medjay, úreos, setitas) más duros y mejor coordinados. Las momias se vuelven a coser una vez si no las quemas.

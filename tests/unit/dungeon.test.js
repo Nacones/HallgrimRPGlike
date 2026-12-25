@@ -3,10 +3,13 @@ import { test } from 'node:test';
 import { ROOMS } from '../../src/world/dungeon-rooms.js';
 
 const ENEMY_TYPES = [
-  'momia',
-  'medjay',
-  'ureo',
-  'setita',
+  'ra',
+  'osiris',
+  'thot',
+  'bastet',
+  'anubis',
+  'neit',
+  'hijo',
   'faraon',
   'melee',
   'archer',

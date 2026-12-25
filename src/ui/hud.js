@@ -1455,7 +1455,9 @@ export function createUI(opts = {}, cb = {}) {
       const up = bs.phase !== null && ph > bs.phase;
       bs.phase = ph;
       bossEl.classList.toggle('phased', ph > 0);
-      bossPhase.textContent = ph ? 'Fase ' + ['I', 'II', 'III', 'IV', 'V', 'VI'][Math.min(ph, 6) - 1] : '';
+      bossPhase.textContent = ph
+        ? 'Fase ' + ['I', 'II', 'III', 'IV', 'V', 'VI'][Math.min(ph, 6) - 1]
+        : '';
 
       if (up) {
         bossEl.animate(

@@ -1157,7 +1157,6 @@ export class Vharos extends God {
     const C = V(1.2, 0, 1.2);
     let t = 0;
     const T = 24;
-    const L = [];
     let k = 0.4;
     let w = 0;
 
@@ -1242,7 +1241,6 @@ export class Vharos extends God {
       yield;
     }
 
-    void L;
     this.enc.clear('hundir');
     this.R = 40;
     yield* this.fin();
