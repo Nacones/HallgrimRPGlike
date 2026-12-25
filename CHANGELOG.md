@@ -1,5 +1,17 @@
 # Cambios
 
+## 0.13.0
+
+- Campeones nuevos: cuerpos humanos con anatomía real, piel, ojos, pelo y pelo trenzado, hechos en Blender.
+- La ropa son ítems aparte. Cada partida empieza con ropa interior y arma, y cada sala despejada da una pieza que cambia el aspecto y los números. También se compran y se pueden ocultar desde el mapa.
+- Cada campeón pertenece a una mitología: nórdica, celta, egipcia, mexica, japonesa y griega.
+- Telas, túnicas y capas simuladas con física sobre el cuerpo y sobre lo que ya lleva puesto.
+- Material físico con luz bajo la piel, brillo de tela y pelo, parpadeo y reflejos del entorno.
+- Transiciones con inercia, gestos en reposo, inclinación al correr, variaciones en los ataques y reacción a los golpes.
+- Nubes de polvo, fuego y humo simuladas para golpes de suelo, explosiones, géiseres y ondas.
+- Grabaciones reales mezcladas con los sonidos de golpes y habilidades.
+- Enemigos más duros. Todos pueden esquivar proyectiles, golpes pesados y habilidades; los de rango medio y alto reaccionan antes.
+
 ## 0.12.0
 
 - Controles USB: funcionan los que reconoce el navegador y también los genéricos, con un asistente para asignar cada botón.

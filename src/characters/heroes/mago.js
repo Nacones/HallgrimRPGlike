@@ -1,9 +1,8 @@
 // ELDRID, la última runista: bastón a dos manos con cadena cinética larga; tres runas flotantes que se encienden con cada golpe.
 import { lerp, mix } from '../fighter.js';
-import { partGeometry } from '../rig.js';
-import { blow, arcH, arcV, two, add, sculptWeapon } from './shared/staff-clips.js';
+import { blow, arcH, arcV, two, add } from './shared/staff-clips.js';
 import { falls } from './shared/blade-clips.js';
-import { BODY, HAND, CLOTH, WEAPON, REST, CHAINS } from '../../data/mago-data.js';
+import { HAND } from '../../data/mago-data.js';
 
 const Z = [0, 0, 0];
 const IDLE = {
@@ -792,8 +791,6 @@ const clips = makeClips();
 // tres runas de cristal orbitan los hombros; f.runes (0..3) dice cuántas arden
 function weapon(kit) {
   const T = kit.THREE;
-  const m = kit.mat('weapon');
-  m.side = T.DoubleSide;
   const g = new T.Group();
   const R = [];
 
@@ -825,12 +822,8 @@ function weapon(kit) {
   }
 
   return {
-    R: sculptWeapon(kit, WEAPON.parts[0], partGeometry, m),
-    L: null,
-    shield: null,
     body: g,
     blade: [0.45, 1.0],
-    glow: [m],
     tick(f, dt, rdt) {
       const t = (g.userData.t = (g.userData.t || 0) + rdt);
       const N = f.runes || 0;
@@ -858,41 +851,20 @@ function weapon(kit) {
   };
 }
 
-const tela = {
-  bump: 0.16,
-  bumpScale: 50,
-  rim: 0.8,
-  rimColor: 0x9cc0ec,
-  side: 2,
-};
-
 export default {
   id: 'mago',
+  /** color del párpado */
+  lid: 0xa87a62,
   label: 'Eldrid',
   title: 'La última runista',
   scale: 1,
   mass: 60,
   dq: 0.9,
-  data: BODY,
   hand: HAND,
   hands: { R: 'puno', L: 'relajada' },
-  rest: REST,
-  chains: CHAINS,
-  cloth: CLOTH,
   idle: IDLE,
   clips,
   torsoR: 0.17,
-  mats: { body: tela, head: tela, leather: tela, cloth: tela },
-  clothKinds: {
-    robe: {
-      caps: [
-        ['ulR', 'llR', 0.115, 0.1],
-        ['ulL', 'llL', 0.115, 0.1],
-        ['llR', 'ftR', 0.1, 0.09],
-        ['llL', 'ftL', 0.1, 0.09],
-      ],
-    },
-  },
   arcs: {
     light1: [0.11, 0.215, 0.075, 0.235, 0],
     light2: [0.1, 0.205, 0.06, 0.23, 0],

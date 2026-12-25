@@ -2,12 +2,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
-  BONES,
-  HBONES,
   buildRig,
   setHand,
   updateHands,
-  partGeometry,
   sculptMaterial,
   Animator,
   NEUTRAL,
@@ -22,7 +19,16 @@ import {
   mirrorPose,
 } from './rig.js';
 import { Ragdoll } from './ragdoll.js';
+import { Blink, Liveliness } from './liveliness.js';
 import { WRISTS } from '../data/wrist-data.js';
+import { championMaterial } from './champion-material.js';
+import {
+  BLANK,
+  SLOTS,
+  acquireTextures,
+  championTextureSize,
+  filterIndex,
+} from './champion-assets.js';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const D = Math.PI / 180;
@@ -538,7 +544,7 @@ export const CLOTH_KINDS = {
 };
 
 class Cloth {
-  constructor(rig, chains, geo, mat, kinds) {
+  constructor(rig, chains, kinds, legs) {
     this.rig = rig;
     const sc = (this.sc = rig.scale || 1);
     let tot = 0;
@@ -559,7 +565,12 @@ class Cloth {
         };
         d.k0 = caps.length;
 
-        for (const q of d.caps) {
+        const body =
+          d.caps === LEGS && legs
+            ? LEGS.map(([a, b], i) => [a, b, legs[i > 1 ? 2 : 0], legs[i > 1 ? 3 : 1]])
+            : d.caps;
+
+        for (const q of body) {
           caps.push({
             a: rig.B[q[0]],
             b: rig.B[q[1]],
@@ -574,6 +585,8 @@ class Cloth {
 
       const K = this.K[k];
       const o = {
+        on: true,
+        slot: c.hueco || 'pelo',
         par: rig.B[c.p],
         K,
         kind: k,
@@ -588,6 +601,12 @@ class Cloth {
         rest: c.pts.map((p) => V(...p).sub(rig.J[c.p])),
       };
 
+      // de qué lado de la pierna cuelga: hacia fuera del cuerpo
+      const end = c.pts[c.pts.length - 1];
+      o.side = K.caps === LEGS ? V(end[0], 0, end[2] - rig.J.hips.z).normalize() : null;
+      o.out = V();
+      o.lift = 0.012 + (c.nivel || 0) * 0.02;
+
       for (let i = 0; i < o.m - 1; i++) {
         const d = o.rest[i + 1].clone().sub(o.rest[i]);
         o.len.push(d.length() * sc);
@@ -600,6 +619,7 @@ class Cloth {
     });
     // uniones laterales punto i con punto i: c.link='nombre de cadena' (vale para corros cerrados); las 'cape' se unen solas por orden
     const lk = [];
+    const own = [];
     chains.forEach((c, i) => {
       let j = c.link != null ? chains.findIndex((x) => x.n === c.link) : -1;
 
@@ -614,10 +634,12 @@ class Cloth {
             (this.ch[j].s + k) * 3,
             V(...c.pts[k]).distanceTo(V(...chains[j].pts[k])) * sc,
           );
+          own.push(i);
         }
       }
     });
     this.lk = Float32Array.from(lk);
+    this.lkOwner = own;
     this.P = new Float32Array(tot * 3);
     this.O = new Float32Array(tot * 3);
     this.T = new Float32Array(tot * 3);
@@ -633,12 +655,7 @@ class Cloth {
       }
     });
     this.bones = bones;
-    this.mesh = new THREE.SkinnedMesh(geo, mat);
-    this.mesh.name = 'cloth';
-    this.mesh.frustumCulled = false;
-    this.mesh.castShadow = this.mesh.receiveShadow = true;
-    rig.model.add(this.mesh);
-    this.mesh.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4());
+    this.inverses = inv;
     this.first = true;
     this.h = 1 / 60;
     this.tt = 0;
@@ -654,12 +671,29 @@ class Cloth {
   reset() {
     this.first = true;
   }
+  /** solo se simula la tela de las prendas puestas */
+  wear(on) {
+    for (const c of this.ch) {
+      c.on = c.slot === 'pelo' || on(c.slot);
+    }
+
+    this.first = true;
+  }
   update(dt) {
     const { P, O, T, v, w, cp, capL, ch } = this;
 
     for (let ci = 0; ci < ch.length; ci++) {
       const c = ch[ci];
+
+      if (!c.on) {
+        continue;
+      }
+
       const M = c.par.matrixWorld;
+
+      if (c.side) {
+        c.out.copy(c.side).transformDirection(M).setY(0).normalize();
+      }
 
       for (let i = 0; i < c.m; i++) {
         v.copy(c.rest[i]).applyMatrix4(M);
@@ -707,6 +741,11 @@ class Cloth {
 
     for (let ci = 0; ci < ch.length; ci++) {
       const c = ch[ci];
+
+      if (!c.on) {
+        continue;
+      }
+
       const s = c.s * 3;
       P[s] = T[s];
       P[s + 1] = T[s + 1];
@@ -739,11 +778,17 @@ class Cloth {
 
     for (let ci = 0; ci < this.ch.length; ci++) {
       const c = this.ch[ci];
+
+      if (!c.on) {
+        continue;
+      }
+
       const K = c.K;
       const dm = Math.pow(c.damp, n60) * r;
       const g = -K.g * h * h;
       const wa = K.wind * h * h * 3.2;
       const s = c.s * 3;
+      const n = c.side && c.out;
       const wx = wa * (this.wind.x * gu + 0.5 * Math.sin(t * 2.3 + c.ph));
       const wz = wa * (this.wind.z * gu + 0.5 * Math.sin(t * 1.9 + c.ph * 1.3));
       const mx = (K.vmax || 0.14) * n60;
@@ -819,8 +864,30 @@ class Cloth {
             const ex = ax - bx * u;
             const ey = ay - by * u;
             const ez = az - bz * u;
-            const R = cp[q + 6] + (cp[q + 7] - cp[q + 6]) * u + 0.012;
+            // en la cadera la tela va ceñida: el muslo solo empuja más abajo
+            const hip = n && k < K.k0 + 2 ? Math.min(1, 0.78 + u * 0.63) : 1;
+            const R = (cp[q + 6] + (cp[q + 7] - cp[q + 6]) * u) * hip + c.lift;
             const d2 = ex * ex + ey * ey + ez * ez;
+
+            if (n) {
+              // falda: si la pierna se le adelantó, la tela vuelve por su lado
+              const en = ex * n.x + ey * n.y + ez * n.z;
+              const et = d2 - en * en;
+              // como una lona sobre un poste: fuera del poste, la tela cae en pendiente
+              const w = et < R * R ? 0 : Math.sqrt(et) - R;
+              const need = w > R * 0.7 ? 0 : (w ? -3 * w : Math.sqrt(R * R - et)) - en;
+
+              if (need > 0 && need < 0.6) {
+                P[j] += n.x * need;
+                P[j + 1] += n.y * need;
+                P[j + 2] += n.z * need;
+                O[j] += (P[j] - O[j]) * 0.3;
+                O[j + 1] += (P[j + 1] - O[j + 1]) * 0.3;
+                O[j + 2] += (P[j + 2] - O[j + 2]) * 0.3;
+              }
+
+              continue;
+            }
 
             if (d2 < R * R && d2 > 1e-8) {
               const m = R / Math.sqrt(d2) - 1;
@@ -846,6 +913,10 @@ class Cloth {
     const lk = this.lk;
 
     for (let q = 0; q < lk.length; q += 3) {
+      if (!this.ch[this.lkOwner[q / 3]].on) {
+        continue;
+      }
+
       const j = lk[q];
       const k = lk[q + 1];
       const L = lk[q + 2];
@@ -923,72 +994,15 @@ const FADE = {
   swap: 0.001,
 };
 
-/** pasa el peso del antebrazo a su gemelo segun la cercania a la muneca: la pronacion se reparte y la malla no se estrangula */
-function foreTwist(g, rig, HD) {
-  if (!HD || g.userData.tw) {
-    return g;
-  }
+/** peleadores con texturas en memoria, del más antiguo al más reciente */
+const dressed = new Set();
 
-  g.userData.tw = 1;
-  const P = g.attributes.position;
-  const I = g.attributes.skinIndex.array;
-  const W = g.attributes.skinWeight.array;
-  const n = P.count;
-
-  for (const s of 'RL') {
-    const la = BONES.indexOf('la' + s);
-    const fw = BONES.length + HBONES.indexOf('fw' + s);
-    const A = rig.J['la' + s];
-    const B = rig.J['ha' + s];
-    const dx = B.x - A.x;
-    const dy = B.y - A.y;
-    const dz = B.z - A.z;
-    const q = dx * dx + dy * dy + dz * dz;
-
-    for (let i = 0; i < n; i++) {
-      for (let k = 0; k < 4; k++) {
-        const j = i * 4 + k;
-
-        if (I[j] !== la || !W[j]) {
-          continue;
-        }
-
-        let t = ((P.getX(i) - A.x) * dx + (P.getY(i) - A.y) * dy + (P.getZ(i) - A.z) * dz) / q;
-        t = clamp((t - 0.12) / 0.8, 0, 1);
-        const w = Math.round(W[j] * t);
-
-        if (w < 2) {
-          continue;
-        }
-
-        let m = -1;
-
-        for (let z = 0; z < 4; z++) {
-          if (z !== k && (m < 0 || W[i * 4 + z] < W[i * 4 + m])) {
-            m = z;
-          }
-        }
-
-        if (W[i * 4 + m] > 24) {
-          continue;
-        }
-
-        W[j] += W[i * 4 + m] - w;
-        I[i * 4 + m] = fw;
-        W[i * 4 + m] = w;
-        break;
-      }
-    }
-  }
-
-  return g;
-}
-
-export function createFighter(scene, def, opt = {}) {
+/** `model` viene de loadChampion(def.id): cuerpo, prendas, armas y cadenas de tela. */
+export function createFighter(scene, def, model, opt = {}) {
   const HD = def.hand;
   const rig = buildRig({
     scale: def.scale || 1,
-    rest: { ...def.rest, ...HD?.rest },
+    rest: model.rest,
   });
   const root = rig.root;
   root.name = def.id;
@@ -1015,27 +1029,48 @@ export function createFighter(scene, def, opt = {}) {
     return m;
   };
 
-  // ---- cuerpo: una malla por material
-  const spec = def.mats || {};
-  const mOf = {};
-  const gr = new Map();
+  // ---- cuerpo y prendas: dos mallas que comparten esqueleto (huesos + cadenas de tela)
+  const cloth = new Cloth(rig, model.chains, def.clothKinds, model.legs);
+  const skeleton = new THREE.Skeleton(
+    [...rig.skeleton.bones, ...cloth.bones],
+    [...rig.skeleton.boneInverses, ...cloth.inverses],
+  );
+  const mkChampion = (o) => {
+    const m = championMaterial({ emissive: emC, ...o });
+    m.userData.u.uDQ.value = def.dq ?? 0.9;
+    mats.push(m);
+    return m;
+  };
+  const skinM = mkChampion({ rim: 0.45, normalScale: 0.9, lid: def.lid });
+  const legs = Array.from({ length: 8 }, () => new THREE.Vector4());
+  const torso = Array.from({ length: 3 }, () => new THREE.Vector4());
+  const gearM = mkChampion({
+    rim: 0.55,
+    legs: model.legs ? legs : null,
+    torso,
+  });
+  const weaponM = mkChampion({ rim: 0.4 });
+  const offhandM = model.escudo || model.armaL ? mkChampion({ rim: 0.4 }) : null;
   const body = [];
 
-  const matOf = (n, df = 'hard') => {
-    const o = spec[n] ?? (/fur|hair|pelo|piel/.test(n) ? 'fur' : df);
-    const k = JSON.stringify(o);
-    return mOf[k] || (mOf[k] = mk(o));
-  };
+  const skinned = ({ geometry }, material) => {
+    const g = new THREE.BufferGeometry();
 
-  for (const p of HD ? [...def.data.parts, ...HD.mesh.parts] : def.data.parts) {
-    const m = /^mano/.test(p.name) ? (spec.manos ? matOf('manos') : matOf('body')) : matOf(p.name);
-
-    if (!gr.has(m)) {
-      gr.set(m, []);
+    for (const n in geometry.attributes) {
+      g.setAttribute(n, geometry.attributes[n]);
     }
 
-    gr.get(m).push(foreTwist(partGeometry(p), rig, HD));
-  }
+    g.setIndex(new THREE.BufferAttribute(geometry.index.array.slice(), 1));
+    const s = new THREE.SkinnedMesh(g, material);
+    s.castShadow = s.receiveShadow = true;
+    s.frustumCulled = false;
+    rig.model.add(s);
+    s.bind(skeleton, new THREE.Matrix4());
+    body.push(s);
+    return s;
+  };
+  const skinMesh = skinned(model.body, skinM);
+  const gearMesh = skinned(model.gear, gearM);
 
   if (HD) {
     for (const s of 'RL') {
@@ -1059,32 +1094,6 @@ export function createFighter(scene, def, opt = {}) {
       rig.grip[s] = HD.alpha[s];
       rig.grip['s' + s] = HD.alpha[s] ? 0.34 : 0.12;
     }
-  }
-
-  for (const [m, gs] of gr) {
-    const s = new THREE.SkinnedMesh(gs.length > 1 ? mergeGeometries(gs) : gs[0], m);
-    s.castShadow = s.receiveShadow = true;
-    s.frustumCulled = false;
-    rig.model.add(s);
-    s.bind(rig.skeleton, new THREE.Matrix4());
-    body.push(s);
-  }
-
-  const cloth =
-    def.cloth && def.chains?.length
-      ? new Cloth(
-          rig,
-          def.chains,
-          def.cloth.parts.length > 1
-            ? mergeGeometries(def.cloth.parts.map(partGeometry))
-            : partGeometry(def.cloth.parts[0]),
-          matOf('cloth', 'fur'),
-          def.clothKinds,
-        )
-      : null;
-
-  if (cloth) {
-    body.push(cloth.mesh);
   }
 
   // ---- armas
@@ -1111,6 +1120,25 @@ export function createFighter(scene, def, opt = {}) {
     },
   };
   const wp = def.weapon?.(kit) || {};
+
+  // armas de Blender: hoja por +Z; el giro las pone en línea con el puño
+  for (const [k, name, turn, m] of [
+    ['R', 'armaR', -135, weaponM],
+    ['L', 'armaL', -45, offhandM],
+    ['shield', 'escudo', 0, offhandM],
+  ]) {
+    if (model[name]) {
+      wp[k] = kit.mesh(model[name].geometry, m);
+      wp[k].rotation.z = turn * D;
+      wp[k].name = name;
+    }
+  }
+
+  if (model.armaR) {
+    wp.glow = [weaponM];
+    wp.glowL = offhandM ? [offhandM] : undefined;
+  }
+
   const wm = [];
   const shm = [];
   const holder = new THREE.Group();
@@ -1160,7 +1188,7 @@ export function createFighter(scene, def, opt = {}) {
 
   const glR = wp.glow || [];
   const glL = wp.glowL || glR;
-  const hardM = body[0].material;
+  const hardM = gearM;
 
   for (const m of [...glR, ...glL]) {
     if (!mats.includes(m)) {
@@ -1286,7 +1314,12 @@ export function createFighter(scene, def, opt = {}) {
 
   const cw0 = CW.w ?? 0.55;
 
+  const life = new Liveliness({ calm: def.calm });
+  const blink = new Blink();
+
   anim.additive = (O, dt) => {
+    life.apply(O, dt, anim, loco);
+
     {
       const c = anim.cur;
       const v = Math.hypot(loco.vx, loco.vz) / sc;
@@ -1391,6 +1424,7 @@ export function createFighter(scene, def, opt = {}) {
   let lx = 1e9;
   let lz = 0;
   let alpha = 1;
+  let shade = true;
   const flC = new THREE.Color(1, 1, 1);
   const tA = V();
   const tB = V();
@@ -1515,9 +1549,102 @@ export function createFighter(scene, def, opt = {}) {
     }
   };
 
+  // ---- equipo
+  const worn = new Set(SLOTS);
+
+  const dress = () => {
+    let bits = 0;
+    SLOTS.forEach((s, i) => {
+      bits |= worn.has(s) ? 1 << i : 0;
+    });
+
+    for (const [mesh, source, test] of [
+      [skinMesh, model.body, (x) => !(x & bits)],
+      [gearMesh, model.gear, (x) => x & bits],
+    ]) {
+      if (source.mask) {
+        const r = filterIndex(source.geometry.index.array, source.mask, test);
+        const ix = mesh.geometry.index;
+        ix.array.set(r.array);
+        ix.needsUpdate = true;
+        mesh.geometry.setDrawRange(0, r.count);
+      }
+    }
+
+    gearMesh.visible = bits !== 0;
+    cloth.wear((s) => worn.has(s));
+  };
+
+  let held = null;
+
   const f = {
     def,
     rig,
+    /** huecos con prenda puesta */
+    worn,
+    /** pone o quita una prenda: cambia la apariencia al instante */
+    equip(slot, on = true) {
+      if (worn.has(slot) !== !!on) {
+        worn[on ? 'add' : 'delete'](slot);
+        dress();
+      }
+    },
+    /** deja puestas exactamente estas prendas */
+    setOutfit(slots) {
+      worn.clear();
+
+      for (const s of slots) {
+        worn.add(s);
+      }
+
+      dress();
+    },
+    /** carga las texturas al tamaño pedido y suelta las anteriores */
+    async loadTextures(size = championTextureSize()) {
+      if (held?.size === size) {
+        return held.done;
+      }
+
+      const old = held;
+      const skin = acquireTextures(model.id, 'piel', size);
+      const gear = acquireTextures(model.id, 'ropa', size);
+      const mine = (held = { size, skin, gear });
+      mine.done = Promise.all([skin.ready, gear.ready]).then(([a, b]) => {
+        if (held !== mine) {
+          return;
+        }
+
+        skinM.userData.setMaps(a);
+
+        for (const m of [gearM, weaponM, offhandM]) {
+          m?.userData.setMaps(b);
+        }
+
+        old?.skin.release();
+        old?.gear.release();
+      });
+      mine.done.catch((e) => console.warn('texturas', model.id, e.message));
+      dressed.delete(f);
+      dressed.add(f);
+
+      // En memoria quedan los que se ven y los dos últimos que se vieron.
+      for (const o of [...dressed].filter((q) => !q.root.visible).slice(0, -2)) {
+        o.dropTextures();
+      }
+
+      return mine.done;
+    },
+    dropTextures() {
+      dressed.delete(f);
+
+      for (const m of [skinM, gearM, weaponM, offhandM]) {
+        m?.userData.setMaps(BLANK);
+      }
+
+      held?.skin.release();
+      held?.gear.release();
+      held = null;
+    },
     root,
     anim,
     loco,
@@ -1607,6 +1734,7 @@ export function createFighter(scene, def, opt = {}) {
         rd.sample(dt);
       }
 
+      skinM.userData.u.uLid.value = blink.update(rdt, rig.exert);
       wp.tick?.(f, dt, rdt);
       def.tick?.(f, dt, rdt);
 
@@ -1616,6 +1744,22 @@ export function createFighter(scene, def, opt = {}) {
         }
 
         cloth.update(dt);
+
+        if (model.legs) {
+          const e = rig.B.hips.matrixWorld.elements;
+          const l = Math.hypot(e[8], e[10]) || 1;
+          const f = rig.B.chest.matrixWorld.elements;
+          gearM.userData.u.uBack.value.set(-f[8], -f[9], -f[10]).normalize();
+          ['hips', 'chest', 'neck'].forEach((b, i) => {
+            torso[i].setFromMatrixPosition(rig.B[b].matrixWorld).w = model.back[i] * sc;
+          });
+          gearM.userData.u.uFwd.value.set(e[8] / l, e[10] / l, rig.J.hips.z);
+          LEGS.forEach(([a, b], i) => {
+            const k = i > 1 ? 2 : 0;
+            legs[i * 2].setFromMatrixPosition(rig.B[a].matrixWorld).w = model.legs[k] * sc;
+            legs[i * 2 + 1].setFromMatrixPosition(rig.B[b].matrixWorld).w = model.legs[k + 1] * sc;
+          });
+        }
       }
 
       lx = root.position.x;
@@ -1689,6 +1833,12 @@ export function createFighter(scene, def, opt = {}) {
     hipsPos(o) {
       return o.setFromMatrixPosition(rig.B.hips.matrixWorld);
     },
+    /** sacude el cuerpo según de dónde venga el golpe (dir en el mundo) */
+    impact(dir, power = 1) {
+      const c = Math.cos(root.rotation.y);
+      const n = Math.sin(root.rotation.y);
+      life.impact(dir.x * c - dir.z * n, dir.x * n + dir.z * c, power);
+    },
     // ---- aspecto
     setSwordGlow(x) {
       gSt = clamp(x, 0, 1);
@@ -1705,17 +1855,27 @@ export function createFighter(scene, def, opt = {}) {
         m.userData.u.uDis.value = x;
       }
     },
-    setVisible(b) {
+    /** `size` es el lado de las texturas que se cargan al aparecer (0 = ninguna) */
+    setVisible(b, size = championTextureSize()) {
       if (b && !root.visible) {
-        cloth?.reset();
+        cloth.reset();
         rd.resetSample();
       }
 
       root.visible = !!b;
+
+      if (b && size) {
+        f.loadTextures(size).catch(() => {});
+      }
+    },
+    /** los compañeros del fuego no proyectan sombra en calidad media o baja */
+    setShadow(b) {
+      shade = b;
+      f.setAlpha(alpha);
     },
     /** 1 = opaco; <1 = tramado translucido y oscuro (no recompila) */ setAlpha(x) {
       alpha = clamp(x, 0, 1);
-      const cs = alpha > 0.45;
+      const cs = shade && alpha > 0.45;
 
       for (const m of mats) {
         m.userData.u.uAl.value = alpha;
@@ -1888,6 +2048,7 @@ export function createFighter(scene, def, opt = {}) {
       return n;
     },
   };
+  dress();
   f.update(1e-4, 1e-4);
   return f;
 }

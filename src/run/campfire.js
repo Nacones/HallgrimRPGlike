@@ -1,5 +1,6 @@
 // Lo que hace que la partida pese: los cinco compañeros junto al fuego, los frascos con su recuerdo, las nueve piedras de Ebbe y el oro que se queda donde caes.
 import * as THREE from 'three';
+import { game } from '../core/state.js';
 import { JUNTO, QUIEN, PIEDRAS } from '../story/dialogues.js';
 
 const TAU = Math.PI * 2;
@@ -96,6 +97,7 @@ export function createFuego(X, R) {
   const suelta = () => {
     for (const s of sent) {
       F[s.id].lookAt = null;
+      F[s.id].setShadow(true);
 
       if (s.id !== getCls()) {
         F[s.id].setVisible(false);
@@ -138,7 +140,8 @@ export function createFuego(X, R) {
           const z = s[1] + Math.sin(a) * s[2];
           const f = F[h];
           f.reset();
-          f.setVisible(true);
+          f.setVisible(true, 1024);
+          f.setShadow(game.quality === 'alta' || game.quality === 'ultra');
           f.root.position.set(x, 0, z);
           f.root.rotation.y = Math.atan2(s[0] - x, s[1] - z);
           f.loco.vx = f.loco.vz = 0;
@@ -297,7 +300,7 @@ export function createFuego(X, R) {
       f.root.position.set(e.pos.x + Math.sin(a) * r, 0, e.pos.z + Math.cos(a) * r);
       f.root.rotation.y = a + Math.PI;
       f.loco.vx = f.loco.vz = 0;
-      f.setVisible(true);
+      f.setVisible(true, 1024);
       f.setAlpha(0.8);
       f.play('heavy', { speed: 1.35 });
       f.flash(0xb79bff, 1);

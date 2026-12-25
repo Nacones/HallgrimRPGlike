@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { HEROES } from '../characters/heroes/index.js';
 import { createFighter } from '../characters/fighter.js';
+import { loadChampion } from '../characters/champion-assets.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { block } from '../world/room-geometry.js';
 
@@ -297,12 +298,16 @@ export async function loadLegend(scene) {
 
   for (const id of Object.keys(K)) {
     const def = HEROES[id];
-    const f = createFighter(scene, {
-      ...def,
-      id: def.id,
-      scale: (def.scale || 1) * 1.17,
-      emissive: VIO,
-    });
+    const f = createFighter(
+      scene,
+      {
+        ...def,
+        id: def.id,
+        scale: (def.scale || 1) * 1.17,
+        emissive: VIO,
+      },
+      await loadChampion(id),
+    );
 
     for (const m of f.mats) {
       m.color.setRGB(0.17, 0.155, 0.2);

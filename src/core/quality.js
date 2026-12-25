@@ -5,6 +5,7 @@ import { audio, fx, post, renderer, resize } from './engine.js';
 import { hitboxLines } from './debug-hitboxes.js';
 import { enemyContext, idleContext } from '../enemies/enemy-context.js';
 import { ui } from '../ui/interface.js';
+import { setChampionTextureSize } from '../characters/champion-assets.js';
 
 export const QUALITY_LEVELS = ['baja', 'media', 'alta', 'ultra'];
 
@@ -24,6 +25,7 @@ const isIntegratedGpu = /intel|uhd|iris|radeon\(tm\) graphics|vega \d+ /i.test(g
 
 export function setQuality(v) {
   game.quality = v;
+  setChampionTextureSize({ ultra: 2048, alta: 2048, media: 1024, baja: 512 }[v]);
   post.quality(v);
   fx.setQuality(v === 'ultra' ? 'alta' : v);
   game.pixelRatio = Math.min(

@@ -10,6 +10,7 @@ import { createPruebas } from './trials.js';
 import { HISTORIA, CANTO, PARTES } from '../story/verses.js';
 import { createEcos } from './echoes.js';
 import { CUERPO, PAREJA, REL } from '../combat/resources.js';
+import { GEAR, GEAR_EFFECT, GEAR_ORDER, gearBonus, gearPrice, nextGear } from './gear.js';
 import { createFuego } from './campfire.js';
 import { createLeccion, aprendido } from './tutorial.js';
 import { RECUERDO } from '../enemies/nameless.js';
@@ -27,6 +28,8 @@ const REF = {
 const FRASCOS = ['cripta', 'reloj', 'lecho', 'capilla', 'vacio'];
 const HEROES = ['guerrero', 'cazador', 'sacerdote', 'brujo', 'picaro', 'mago'];
 const NUEVO = () => ({
+  ropa: [],
+  oculta: [],
   rel: {},
   bebi: [],
   vinc: [],
@@ -686,6 +689,7 @@ export function createRun(X) {
     }
 
     gain(0, Math.round(25 * (d.gold || 1)));
+    X.after(1.1, () => R.active && !R.trialOn && halla(nextGear(R.ropa)));
     ecoListo();
     save();
     panels.banner(
@@ -1174,18 +1178,39 @@ export function createRun(X) {
   // ---------------- progreso
   const stats = (heal) => {
     const old = P.maxHp;
+    const gb = gearBonus(R.ropa);
     P.maxHp =
       Math.round((185 + (R.lvl - 1) * 11 + (R.upg.malla || 0) * 15) * CUERPO[getCls()].hp) +
-      (R.devueltas ? Object.keys(R.piedras).length * 6 : 0);
+      (R.devueltas ? Object.keys(R.piedras).length * 6 : 0) +
+      gb.hp;
     P.pulsoMax = R.nueve ? 125 : 100;
-    P.staMax = CUERPO[getCls()].sta;
-    P.pow = (1 + (R.lvl - 1) * 0.04) * (1 + (R.upg.filo || 0) * 0.08);
-    P.armor = 1 - (R.upg.malla || 0) * 0.06;
+    P.staMax = CUERPO[getCls()].sta + gb.sta;
+    P.pow = (1 + (R.lvl - 1) * 0.04) * (1 + (R.upg.filo || 0) * 0.08) * (1 + gb.pow);
+    P.armor = (1 - (R.upg.malla || 0) * 0.06) * (1 - gb.armor);
 
     if (heal) {
       P.hp = Math.min(P.maxHp, P.hp + (P.maxHp - old) + P.maxHp * heal);
     }
   };
+
+  /** lo que se ve puesto: lo hallado menos lo que el jugador prefiere ocultar */
+  const viste = () => getHero().setOutfit(R.ropa.filter((s) => !R.oculta.includes(s)));
+
+  /** el héroe se pone una pieza nueva */
+  function halla(slot) {
+    if (!slot || R.ropa.includes(slot)) {
+      return;
+    }
+
+    R.ropa.push(slot);
+    viste();
+    stats(0.1);
+    fx.pillar?.(P.pos.clone().setY(0.03), { color: 0xffd9a0, h: 3.2, dur: 0.8 });
+    getHero().flash(0xffd9a0, 0.7);
+    sfx('barrier_gain');
+    ui.toast(`${GEAR[getCls()][slot]}: ${GEAR_EFFECT[slot].text}`);
+    save();
+  }
 
   function gain(x, g) {
     R.gold += Math.round(g * (R.rel.avaro && g > 0 && g < 200 ? 1.5 : 1));
@@ -1405,7 +1430,7 @@ export function createRun(X) {
     X.resetHero();
     P.hp = Math.min(P.maxHp, P.hp);
     addT = 6;
-    ctx.maxAttackers = d.boss ? 3 : Math.min(5, 2 + ((d.at[1] / 3) | 0));
+    ctx.maxAttackers = d.boss ? 3 : Math.min(6, 3 + ((d.at[1] / 3) | 0));
     audio.zona?.(id);
     P.pos.set(from === 'w' ? d.hx - 1.6 : 0, 0, from === 'w' ? 0 : d.hz - 1.6);
     P.ry = from === 'w' ? -Math.PI / 2 : Math.PI;
@@ -1924,8 +1949,14 @@ export function createRun(X) {
         }
 
         R.pot = R.potMax;
+
+        // partidas guardadas antes de que hubiera ítems
+        if (!s.ropa) {
+          R.ropa = s.trialOn ? [...GEAR_ORDER] : GEAR_ORDER.slice(0, (s.visited?.length || 1) - 1);
+        }
       }
 
+      viste();
       stats();
       P.hp = P.maxHp;
       enter(s?.id && ROOMS[s.id] ? s.id : 'umbral');
@@ -1970,6 +2001,7 @@ export function createRun(X) {
       }
 
       X.resetHero();
+      getHero().setOutfit(GEAR_ORDER);
       P.pos.set(0, 0, 0);
       getHero().env.bounds = 19.3;
       panels.hud(null);
@@ -2084,7 +2116,9 @@ export function createRun(X) {
       e.maxHp *= b ? 1 : (0.95 + i * 0.085) * (refu ? 0.55 : 1);
       e.hp = e.maxHp;
       e._dk =
-        (b ? (e.type === 'legendario' ? 1.05 : 1.15 + R.bossI * 0.1) : 0.8 + i * 0.045) * pena;
+        (b ? (e.type === 'legendario' ? 1.05 : 1.15 + R.bossI * 0.1) : 0.92 + i * 0.05) * pena;
+      // al fondo de la mazmorra reaccionan antes y atacan más a la vez
+      ctx.hurry = Math.min(1, i / 11);
 
       if (!b && !refu && T >= 2 && i >= 3 && e.element) {
         e.costra = e.costraMax = 40 + T * 18;
@@ -2162,6 +2196,12 @@ export function createRun(X) {
       sfx('heal');
       paint();
     },
+    /** muestra u oculta una pieza sin perder lo que da */
+    toggleGear(slot) {
+      R.oculta = R.oculta.includes(slot) ? R.oculta.filter((s) => s !== slot) : [...R.oculta, slot];
+      viste();
+      save();
+    },
     buy(kind, id) {
       const c = getCls();
 
@@ -2174,6 +2214,15 @@ export function createRun(X) {
 
         R.gold -= s.cost;
         R.owned[id] = true;
+      } else if (kind === 'ropa') {
+        const cost = gearPrice(R.ropa);
+
+        if (R.ropa.includes(id) || R.gold < cost) {
+          return false;
+        }
+
+        R.gold -= cost;
+        halla(id);
       } else if (kind === 'rel') {
         if (R.rel[id] || R.gold < R.precioRel) {
           return false;

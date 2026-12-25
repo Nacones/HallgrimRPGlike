@@ -1,6 +1,6 @@
 // YLVA, la cazadora: arco largo de tejo y hueso con cuerda viva, flecha en la mano y tiro mediterraneo completo.
 import { V, D, OFF, mix, chain } from '../fighter.js';
-import { BODY, HAND, CLOTH, REST, CHAINS } from '../../data/cazador-data.js';
+import { HAND } from '../../data/cazador-data.js';
 import { falls, armSwing, spinner } from './shared/blade-clips.js';
 
 // La izquierda sostiene el arco: dL = pala superior. La derecha tira: el punto de pinza queda ~8 cm delante de la muneca.
@@ -1887,22 +1887,16 @@ function weapon(kit) {
 
 export default {
   id: 'cazador',
+  /** color del párpado */
+  lid: 0xb07c62,
   label: 'Ylva',
   title: 'Ojo de cuervo',
   scale: 0.98,
   mass: 64,
-  data: BODY,
   hand: HAND,
   hands: { R: 'pinza', L: 'puno' },
-  rest: REST,
-  chains: CHAINS,
-  cloth: CLOTH,
   idle: IDLE,
   clips,
-  mats: {
-    plumas: { bump: 0.1, bumpScale: 60, rim: 0.45, rimColor: 0x86a8d0 },
-    cloth: { bump: 0.18, bumpScale: 60, rim: 1.2, rimColor: 0x9cc4ea },
-  },
   arms: {
     run: {
       hR: [-0.27, 1.1, 0.16],

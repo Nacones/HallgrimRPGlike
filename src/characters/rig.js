@@ -1839,6 +1839,19 @@ export class Animator {
     this.onEvent = null;
     this.additive = null;
     this.W = new Float32Array(N);
+    // inercia: velocidad que llevaba el cuerpo y lo que falta por absorber
+    this.P = Float32Array.from(NEUTRAL);
+    this.V = new Float32Array(N);
+    this.D = new Float32Array(N);
+    this.U = new Float32Array(N);
+    this.fresh = false;
+  }
+  /** la próxima pose se alcanza sin tirones: se conserva el impulso con el que se venía */
+  carry(fade) {
+    this.F.set(this.O);
+    this.fT = 0;
+    this.fD = Math.max(fade, 1e-3);
+    this.fresh = true;
   }
   play(name, { fade = 0.08, speed = 1, out = 0.18, hold = false } = {}) {
     const c = this.clips[name];
@@ -1847,9 +1860,7 @@ export class Animator {
       throw Error('clip ' + name);
     }
 
-    this.F.set(this.O);
-    this.fT = 0;
-    this.fD = Math.max(fade, 1e-3);
+    this.carry(fade);
     this.cur = c;
     this.name = name;
     this.t = 0;
@@ -1864,9 +1875,7 @@ export class Animator {
       return;
     }
 
-    this.F.set(this.O);
-    this.fT = 0;
-    this.fD = fade;
+    this.carry(fade);
     this.cur = null;
     this.name = null;
   }
@@ -1922,14 +1931,40 @@ export class Animator {
     }
 
     if (this.fT < 1) {
+      const { D, U, F } = this;
+
+      if (this.fresh) {
+        this.fresh = false;
+        const top = 2.2 / this.fD;
+
+        for (let j = 0; j < N; j++) {
+          D[j] = F[j] - A[j];
+          // el impulso se limita: continúa el gesto sin pasarse de largo
+          const m = abs(D[j]) * top + 0.25;
+          U[j] = cl(this.V[j], -m, m);
+        }
+      }
+
+      // muelle con amortiguación crítica: a los fD segundos queda menos del 2 %
       this.fT = Math.min(1, this.fT + dt / this.fD);
-      const u = EASE.io(this.fT);
+      const w = 6 / this.fD;
+      const t = this.fT * this.fD;
+      const e = Math.exp(-w * t) * (1 - ss(0.75, 1, this.fT));
 
       for (let j = 0; j < N; j++) {
-        O[j] = this.F[j] + (A[j] - this.F[j]) * u;
+        O[j] = A[j] + (D[j] + (U[j] + w * D[j]) * t) * e;
       }
     } else {
       O.set(A);
+    }
+
+    if (dt > 1e-4) {
+      const k = min(1, dt * 40);
+
+      for (let j = 0; j < N; j++) {
+        this.V[j] += ((O[j] - this.P[j]) / dt - this.V[j]) * k;
+        this.P[j] = O[j];
+      }
     }
 
     const W = this.W;
@@ -2820,14 +2855,14 @@ export function partGeometry(p) {
 // Material: color de vertice + rugosidad/metal/emision por vertice + detalle procedural en espacio de reposo por TIPO de superficie (atributo opcional srf: 0 generico, 1 piel, 2 cuero, 3 metal, 4 tela, 5 hueso).
 // Cada frecuencia se apaga al acercarse al tamano del pixel (no centellea). bump/bumpScale son uniforms: todos los materiales comparten programa. opts: {bump, bumpScale, emissive, rim}
 // Piel con cuaterniones duales (uDQ 0..1): al girar o doblar una articulacion la seccion conserva su grosor; con la mezcla lineal de matrices se aplasta. uDQ=0 deja la mezcla lineal de siempre (mismo programa).
-const DQ_GLSL =
+export const DQ_GLSL =
   '\nuniform float uDQ;\n#ifdef USE_SKINNING\nvec4 qMat(mat4 m,out vec3 sc){sc=vec3(length(m[0].xyz),length(m[1].xyz),length(m[2].xyz));vec3 a=m[0].xyz/sc.x,b=m[1].xyz/sc.y,c=m[2].xyz/sc.z;float t=a.x+b.y+c.z;vec4 q;\n if(t>0.){float s=sqrt(t+1.)*2.;q=vec4((b.z-c.y)/s,(c.x-a.z)/s,(a.y-b.x)/s,.25*s);}\n else if(a.x>b.y&&a.x>c.z){float s=sqrt(1.+a.x-b.y-c.z)*2.;q=vec4(.25*s,(a.y+b.x)/s,(c.x+a.z)/s,(b.z-c.y)/s);}\n else if(b.y>c.z){float s=sqrt(1.+b.y-a.x-c.z)*2.;q=vec4((a.y+b.x)/s,.25*s,(b.z+c.y)/s,(c.x-a.z)/s);}\n else{float s=sqrt(1.+c.z-a.x-b.y)*2.;q=vec4((c.x+a.z)/s,(b.z+c.y)/s,.25*s,(a.y-b.x)/s);}return q;}\nvec4 qMul(vec4 a,vec4 b){return vec4(a.w*b.xyz+b.w*a.xyz+cross(a.xyz,b.xyz),a.w*b.w-dot(a.xyz,b.xyz));}\nvec3 qRot(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}\nvec4 dqR,dqD;\nvoid dqAdd(mat4 m,float w,vec4 r0,vec3 o){if(w<=0.)return;vec3 s;vec4 q=qMat(m,s);if(dot(q,r0)<0.)q=-q;dqR+=q*w;dqD+=.5*qMul(vec4((m*vec4(o,1.)).xyz-qRot(q,o),0.),q)*w;}\n#endif\n';
-const DQ_NOR = `#ifdef USE_SKINNING
+export const DQ_NOR = `#ifdef USE_SKINNING
 if(uDQ>0.){vec3 s0;vec4 r0=qMat(boneMatX,s0);dqR=vec4(0.);dqD=vec4(0.);vec3 o=vec3(0.);dqAdd(boneMatX,skinWeight.x,r0,o);dqAdd(boneMatY,skinWeight.y,r0,o);dqAdd(boneMatZ,skinWeight.z,r0,o);dqAdd(boneMatW,skinWeight.w,r0,o);
  float L=length(dqR);dqR/=L;dqD/=L;vec3 nq=(bindMatrixInverse*vec4(qRot(dqR,(bindMatrix*vec4(normal,0.)).xyz),0.)).xyz;objectNormal=normalize(mix(normalize(objectNormal),normalize(nq),uDQ));}
 #endif
 `;
-const DQ_POS = `#ifdef USE_SKINNING
+export const DQ_POS = `#ifdef USE_SKINNING
 if(uDQ>0.){vec3 tq=2.*(dqR.w*dqD.xyz-dqD.w*dqR.xyz+cross(dqR.xyz,dqD.xyz));transformed=mix(transformed,(bindMatrixInverse*vec4(qRot(dqR,skinVertex.xyz)+tq,1.)).xyz,uDQ);}
 #endif
 `;

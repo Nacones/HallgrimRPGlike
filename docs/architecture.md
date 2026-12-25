@@ -46,6 +46,9 @@ Las habilidades (`combat/skills.js`) no tocan el motor: reciben `abilityKit`, un
 
 | Quiero cambiar…                                                | Archivo                                                               |
 | -------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Ítems de equipo: nombres, lo que dan y en qué orden salen      | `run/gear.js`                                                         |
+| Reflejos de cada enemigo para esquivar                         | `enemies/evade.js` (`REFLEXES`)                                       |
+| Nubes simuladas y su color por elemento                        | `effects/volumes.js`, `effects/element-effects.js` (`CLOUD`)          |
 | Vida, aliento y coste de esquivar de un campeón                | `combat/resources.js` (`CUERPO`)                                      |
 | Cuánto pulso se gana y se gasta                                | `combat/resources.js` (`PULSO`, `coste`)                              |
 | Daño y recarga de una habilidad                                | `combat/skills.js`                                                    |
@@ -71,3 +74,9 @@ Las habilidades (`combat/skills.js`) no tocan el motor: reciben `abilityKit`, un
 - `core/engine.js`, `ui/interface.js` y otros módulos se importan en círculo. Funciona porque las referencias se usan después del arranque, pero obliga a no ejecutar lógica al cargar un módulo.
 - `enemies/enemy.js`, `run/run.js`, `world/room.js` y los tres archivos de `effects/` siguen siendo grandes. Son el siguiente paso si se quiere dividir más.
 - Dentro de esos archivos quedan nombres cortos (`P`, `V`, `R`) heredados del prototipo.
+
+## Campeones
+
+`tools/blender/armar.py` escribe `public/campeones/<id>.bin` y seis texturas. `characters/champion-assets.js` los lee: el cuerpo y la ropa son dos mallas con el mismo esqueleto, y cada triángulo de ropa lleva el hueco al que pertenece. Vestir un ítem solo rehace la lista de triángulos, así que un campeón vestido sigue siendo dos llamadas de dibujo más sus armas. Lo que una prenda tapa del cuerpo no se dibuja.
+
+Se usa `WebGLRenderer` con `MeshPhysicalMaterial` y GLSL propio, no `WebGPURenderer`: los efectos y el posprocesado están escritos en GLSL y así el juego funciona en más equipos.

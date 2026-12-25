@@ -1,9 +1,8 @@
 // MORVANE, el brujo: hoz ritual (filo hacia +X local = lado del antebrazo) y garra izquierda libre. Columna arqueada, conjuros que nacen en la cadera y salen por el hombro.
 import { lerp, mix, dirAz, OFF } from '../fighter.js';
-import { partGeometry } from '../rig.js';
-import { blow, arcH, add, sculptWeapon } from './shared/staff-clips.js';
+import { blow, arcH, add } from './shared/staff-clips.js';
 import { floor } from './sacerdote.js';
-import { BODY, HAND, CLOTH, WEAPON, REST, CHAINS } from '../../data/brujo-data.js';
+import { HAND } from '../../data/brujo-data.js';
 
 // encorvado, garra a la altura de la mascara, hoz baja y atras
 const IDLE = {
@@ -1265,25 +1264,8 @@ function makeClips() {
 
 const clips = makeClips();
 
-function weapon(kit) {
-  const m = kit.mat('weapon');
-  m.side = kit.THREE.DoubleSide;
-  return {
-    R: sculptWeapon(kit, WEAPON.parts[0], partGeometry, m),
-    L: null,
-    shield: null,
-    blade: [0.3, 0.68],
-    glow: [m],
-  };
-}
-
-const tela = {
-  bump: 0.2,
-  bumpScale: 46,
-  rim: 0.75,
-  rimColor: 0x8c98bc,
-  side: 2,
-};
+// El macuahuitl viene de Blender (armaR).
+const weapon = () => ({ blade: [0.3, 0.68] });
 
 // al correr conserva la joroba y clava la mirada al frente
 function additive(O, dt, f) {
@@ -1299,30 +1281,17 @@ function additive(O, dt, f) {
 
 export default {
   id: 'brujo',
+  /** color del párpado */
+  lid: 0x2a211e,
   label: 'Morvane',
   title: 'El que oye bajo la tierra',
   scale: 1.05,
   mass: 72,
-  data: BODY,
   hand: HAND,
   hands: { R: 'puno', L: 'garra' },
-  rest: REST,
-  chains: CHAINS,
-  cloth: CLOTH,
   idle: IDLE,
   clips,
   additive,
-  mats: { body: tela, hood: tela, skull: tela, gear: tela, cloth: tela },
-  clothKinds: {
-    robe: {
-      caps: [
-        ['ulR', 'llR', 0.125, 0.115],
-        ['ulL', 'llL', 0.125, 0.115],
-        ['llR', 'ftR', 0.115, 0.1],
-        ['llL', 'ftL', 0.115, 0.1],
-      ],
-    },
-  },
   arcs: {
     light1: [0.1, 0.21, 0.06, 0.235, 0],
     light2: [0.1, 0.21, 0.05, 0.235, 0],

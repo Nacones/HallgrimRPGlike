@@ -1,4 +1,4 @@
-// HALLGRIM — sonido 100% sintetizado (WebAudio). Sin archivos ni red.
+// HALLGRIM — sonido: síntesis (WebAudio) con grabaciones CC0 encima (recordings.js).
 // createAudio() → { unlock, play(name,{vol,pitch,pan,dist}), setVolume, setMusicVolume, setIntensity(0..1),
 //                   setBoss(bool), setSlow(0..1), ambient(on), ready (Promise), progress(), names, stats() }
 // Los efectos se pre-renderizan en segundo plano al crear el audio y están disponibles poco a poco.
@@ -7,6 +7,7 @@ import { fetchVoice } from '../story/voice-files.js';
 import { SR, makeKit, finish, rnd } from './synth.js';
 import { R } from './sound-bank.js';
 import { LAYERS, LOOP, renderLayer } from './music.js';
+import { LAYERS as RECORDED, addLayers, layersLength, loadRecordings } from './recordings.js';
 
 const MAX_VOICES = 24;
 const MERGE = 0.04;
@@ -69,12 +70,43 @@ const pause = () =>
     c.port2.postMessage(0);
   });
 
+/** síntesis normalizada + tomas grabadas */
+async function mixRecordings(name, synth, recordings) {
+  let peak = 1e-4;
+
+  for (let i = 0; i < synth.length; i++) {
+    peak = Math.max(peak, Math.abs(synth[i]));
+  }
+
+  const c = new OfflineAudioContext(
+    1,
+    Math.max(synth.length, Math.ceil(layersLength(name) * SR)),
+    SR,
+  );
+  const buffer = c.createBuffer(1, synth.length, SR);
+  buffer.copyToChannel(synth, 0);
+  const source = c.createBufferSource();
+  source.buffer = buffer;
+  const gain = c.createGain();
+  gain.gain.value = RECORDED[name].sinte / peak;
+  source.connect(gain).connect(c.destination);
+  source.start();
+  addLayers(c, name, recordings);
+  return (await c.startRendering()).getChannelData(0);
+}
+
 export async function renderSound(name) {
   const rec = R[name];
   const t0 = performance.now();
   const c = new OfflineAudioContext(1, Math.ceil(rec.d * SR), SR);
   rec.make(makeKit(c));
-  const raw = (await c.startRendering()).getChannelData(0);
+  let raw = (await c.startRendering()).getChannelData(0);
+  const recordings = RECORDED[name] && (await loadRecordings());
+
+  if (recordings) {
+    raw = await mixRecordings(name, raw, recordings);
+  }
+
   const data = finish(raw, { peak: rec.peak, drive: rec.drive, hp: rec.hp });
   const b = new AudioBuffer({
     length: data.length,
@@ -147,10 +179,10 @@ export function loadBank() {
 
     STATS.firstPassMs = performance.now() - STATS.startedAt;
 
-    for (let v = 1; v < 3; v++) {
+    for (let v = 1; v < 4; v++) {
       for (const n of names) {
-        // pasadas 2 y 3: variaciones
-        if (R[n].v > v && (BANK[n]?.length ?? 0) <= v) {
+        // pasadas 2 a 4: variaciones (una más si lleva grabaciones)
+        if (R[n].v + (RECORDED[n] ? 1 : 0) > v && (BANK[n]?.length ?? 0) <= v) {
           await addVariation(n);
           await pause();
         }

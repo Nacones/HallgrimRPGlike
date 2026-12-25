@@ -25,10 +25,10 @@ import { ROOMS } from '../world/dungeon-rooms.js';
 
 // vida de los enemigos fuertes, ajustada al daño de las clases
 for (const [k, v] of Object.entries({
-  huskarl: 190,
-  berserker: 520,
-  brute: 1050,
-  nigromante: 820,
+  huskarl: 265,
+  berserker: 640,
+  brute: 1200,
+  nigromante: 920,
   jarl: 4200,
   coloso: 5200,
   reina: 4800,

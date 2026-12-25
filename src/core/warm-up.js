@@ -10,7 +10,7 @@ import { spawnAt } from '../enemies/spawner.js';
 /** Dibuja una vez todo lo que existe para que nada se compile en plena pelea. */
 export function warmUp() {
   for (const f of Object.values(fighters)) {
-    f.setVisible(true);
+    f.setVisible(true, 0);
     f.update(0.016, 0.016);
   }
 
@@ -24,7 +24,7 @@ export function warmUp() {
   step(0.016);
 
   for (const f of Object.values(fighters)) {
-    f.setVisible(true);
+    f.setVisible(true, 0);
   }
 
   renderer.compile(scene, camera);

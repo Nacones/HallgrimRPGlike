@@ -66,7 +66,7 @@ void main(){vec2 u=v,d=v-.5;float r2=dot(d,d);vec2 px=uPx/uUV;
  float lum=max(c.r,max(c.g,c.b));
  if(uAO+uAir>0.){float z=vp(u).z;vec4 A=vec4(0.);float W=0.;vec2 g=u/uAPx-.5,f=fract(g);g=(floor(g)+.5)*uAPx;
   for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1);vec2 q=g+o*uAPx;float k=(o.x>.5?f.x:1.-f.x)*(o.y>.5?f.y:1.-f.y)/(.03+abs(vp(q).z-z))+1e-5;A+=textureLod(tA,q*uAUV,0.)*k;W+=k;}A/=W;
-  float ao=mix(1.,A.a,uAO*(1.-smoothstep(.5,1.7,lum)));c*=mix(vec3(ao),vec3(1.),vec3(.16,.09,.06)*(1.-ao)*2.);c+=A.rgb*uAir;}
+  float ao=mix(1.,A.a,uAO*(1.-smoothstep(.5,1.7,lum))*clamp(textureLod(tS,clamp(u*uUV,uPx*.5,uUV-uPx*.5),0.).a,0.,1.));c*=mix(vec3(ao),vec3(1.),vec3(.16,.09,.06)*(1.-ao)*2.);c+=A.rgb*uAir;}
  c+=textureLod(tB,min(v*uBM,uBM),0.).rgb*uBloom;
  c=toSRGB(aces(c));float l=dot(c,vec3(.2126,.7152,.0722));
  c=mix(vec3(l),c,uSat);

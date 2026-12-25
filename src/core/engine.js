@@ -4,6 +4,7 @@ import { HERO_IDS } from './config.js';
 import { game } from './state.js';
 import { createAudio } from '../audio/audio.js';
 import { createFighter } from '../characters/fighter.js';
+import { loadChampion } from '../characters/champion-assets.js';
 import { HEROES } from '../characters/heroes/index.js';
 import { createFX } from '../effects/effects.js';
 import { loadLegend } from '../enemies/nameless.js';
@@ -53,6 +54,9 @@ export const fx = createFX(scene, camera, room);
 
 export const fighters = {};
 
+// Se piden todos a la vez y se montan en orden.
+const models = HERO_IDS.map(loadChampion);
+
 for (let i = 0; i < HERO_IDS.length; i++) {
   const id = HERO_IDS[i];
   await showProgress(
@@ -60,13 +64,14 @@ for (let i = 0; i < HERO_IDS.length; i++) {
     'Despertando: ' + ['Hallgrim', 'Ylva', 'Osvald', 'Morvane', 'Sigrun', 'Eldrid'][i] + '…',
   );
   const def = HEROES[id];
-  const f = (fighters[id] = createFighter(scene, def));
+  const f = (fighters[id] = createFighter(scene, def, await models[i]));
   f.setVisible(false);
 }
 
 game.hero = fighters.guerrero;
 game.basic = BASIC.guerrero;
 game.hero.setVisible(true);
+await game.hero.loadTextures();
 
 await showProgress(0.86, 'Algo respira detrás del muro…');
 

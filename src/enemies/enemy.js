@@ -21,6 +21,7 @@ import {
 import { Ragdoll } from '../characters/ragdoll.js';
 import { FOE_WRISTS as FWR } from '../data/wrist-data.js';
 import { autoClips, GAITS } from './shared/foe-kit.js';
+import { REFLEXES, wantsToEvade } from './evade.js';
 import * as BASE from './foes/base.js';
 import { props } from './shared/falling-props.js';
 
@@ -1116,6 +1117,8 @@ class Enemy {
     this.sideT = rnd(1, 3);
     this.ringK = rnd(0.88, 1.2);
     this.hopCd = 1;
+    this.evadeCd = rnd(0.4, 1.4);
+    this.judged = new WeakSet();
     this.poise = 0;
     this.poiseMax = c.poiseMax;
     this.poiseT = 0;
@@ -1189,6 +1192,24 @@ class Enemy {
     this.state = s;
     this.stateT = 0;
     this.stateD = d;
+  }
+  /** salto corto hacia `way`: de lado o atrás según cómo mire */
+  evade(way) {
+    const r = REFLEXES[this.type];
+
+    if (this.state === 'attack') {
+      this.endAttack();
+    }
+
+    const side = way.x * this.dir.z - way.z * this.dir.x;
+    const clip = Math.abs(side) < 0.5 ? 'esquivaB' : side > 0 ? 'esquivaL' : 'esquivaR';
+    // al caer queda expuesto un instante: esquivar tiene un precio
+    this.set('hop', r.time + 0.2);
+    this.cool = Math.max(this.cool, 0.35);
+    this.v.anim.play(clip, { fade: 0.04 });
+    this.lunge.set(way.x * r.speed, 0, way.z * r.speed);
+    this.engaged = false;
+    this.sfx('dash');
   }
   // reaccion direccional: muelle amortiguado sumado a cualquier animacion
   additive(O) {
@@ -1767,6 +1788,7 @@ class Enemy {
     if (!frozen) {
       this.cool -= dt;
       this.hopCd -= dt;
+      this.evadeCd -= dt;
       this.bigCd -= dt;
 
       if (this.bigT > 0 && this.state !== 'attack') {
@@ -1785,6 +1807,21 @@ class Enemy {
 
       if ((this.poiseT -= dt) < 0 && this.state !== 'stun') {
         this.poise = Math.max(0, this.poise - dt * (this.tier >= 3 ? this.poiseMax * 0.13 : 16));
+      }
+    }
+
+    // reflejos: salta fuera antes del golpe; los de rango alto hasta cortan su propio ataque
+    if (!frozen && ai && !this.jmp) {
+      const free =
+        this.state === 'move' ||
+        (this.state === 'attack' &&
+          REFLEXES[this.type]?.cancel &&
+          !this.casting &&
+          this.stateT < this.A.first * 0.45);
+      const way = free && wantsToEvade(this, ctx, ctx.hurry ?? 0);
+
+      if (way) {
+        this.evade(way);
       }
     }
 
@@ -2916,7 +2953,7 @@ class Enemy {
       from,
       dir,
       speed: sp,
-      dmg: dmg ?? (arrow ? 10 : 14),
+      dmg: dmg ?? (arrow ? 13 : 18),
       owner: this,
       heavy: false,
       element: this.element,

@@ -7,6 +7,7 @@ export default [
       'dist/',
       'node_modules/',
       'src/data/',
+      'tools/blender/origen/',
       'gallery/data/',
       'test-results/',
       'playwright-report/',

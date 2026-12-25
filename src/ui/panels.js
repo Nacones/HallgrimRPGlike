@@ -1,4 +1,5 @@
 // Paneles de la mazmorra: talentos (T), tienda (X), mapa (M), estado de la partida, avisos, fundido y victoria. El juego se pausa con un panel abierto.
+import { GEAR, GEAR_EFFECT, GEAR_SLOT, GEAR_ORDER, gearPrice, nextGear } from '../run/gear.js';
 import { ROOMS, UPG } from '../run/run.js';
 import { pintarArbol } from '../combat/talent-tree.js';
 import { HISTORIA, CANTO, PARTES } from '../story/verses.js';
@@ -196,6 +197,28 @@ export function createPanels({
     );
     const g = h('div', 'hgp-shop', b);
 
+    const pieza = nextGear(R.ropa);
+
+    if (pieza) {
+      const precio = gearPrice(R.ropa);
+      const a = h(
+        'article',
+        'rel',
+        g,
+        `<h3>${GEAR[c][pieza]}</h3><p>${GEAR_EFFECT[pieza].text}</p><small>${GEAR_SLOT[pieza]} · Cambia tu aspecto</small>`,
+      );
+      B(
+        a,
+        `${precio} de oro`,
+        () => {
+          R.buy('ropa', pieza);
+          shop();
+        },
+        'buy',
+        R.gold < precio,
+      );
+    }
+
     for (const s of ELS) {
       const k = SKILLS[c][s];
 
@@ -365,6 +388,25 @@ export function createPanels({
     );
 
     if (R.active) {
+      const eq = h('div', 'hgp-equipo', b, '<h3>Equipo</h3>');
+
+      for (const s of GEAR_ORDER) {
+        const on = R.ropa.includes(s);
+        const q = B(
+          eq,
+          on
+            ? `<small>${GEAR_SLOT[s]}</small><b>${GEAR[getCls()][s]}</b><span>${GEAR_EFFECT[s].text}${R.oculta.includes(s) ? ' · oculta' : ''}</span>`
+            : `<small>${GEAR_SLOT[s]}</small><b>Sin hallar</b><span>Vence otra sala</span>`,
+          () => {
+            R.toggleGear(s);
+            map();
+          },
+          on ? (R.oculta.includes(s) ? 'off' : 'on') : '',
+        );
+        q.disabled = !on;
+        q.title = on ? 'Mostrar u ocultar' : '';
+      }
+
       const L = Object.keys(R.rel || {});
       h(
         'div',

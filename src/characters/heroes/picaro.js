@@ -1,6 +1,6 @@
 // SIGRUN, la picara: dos dagas curvas (derecha al derecho, izquierda en agarre inverso), postura baja y elastica.
-import { D, mix, EDGE } from '../fighter.js';
-import { BODY, HAND, CLOTH, REST, CHAINS } from '../../data/picaro-data.js';
+import { mix } from '../fighter.js';
+import { HAND } from '../../data/picaro-data.js';
 import { cut, pose, poseL, reverseGrip, spinner, falls, armSwing } from './shared/blade-clips.js';
 
 // bL = direccion de la HOJA izquierda (se convierte a dL al final). Azimut: 0 frente, + hacia SU derecha.
@@ -1196,182 +1196,22 @@ IB.dL = bL.map((x) => -x);
 // ============================================================ DAGAS: hoja curva de un filo, hoja hacia +Z (la izquierda va montada hacia -Z: agarre inverso)
 const LEN = 0.47;
 
-function daggerGeo(kit, s) {
-  const g = new kit.Geo();
-  const I = [0.4, 0.42, 0.46];
-  const DK = [0.1, 0.105, 0.12];
-  const W1 = [0.055, 0.03, 0.026];
-  const W2 = [0.26, 0.022, 0.026];
-  const BN = [0.58, 0.52, 0.41];
-  const GL = [0.42, 0.55, 0.08];
-  const mI = [0.34, 0.65, 0];
-  const mE = [0.16, 0.75, 0];
-  const mD = [0.5, 0.5, 0];
-  const mW = [0.88, 0, 0];
-
-  // x = filo (hacia los nudillos); la hoja se curva hacia el filo como una garra
-  const st = [
-    [0.06, 0.021, 0.019, 0.007],
-    [0.085, 0.027, 0.021, 0.0074],
-    [0.13, 0.03, 0.02, 0.0072],
-    [0.19, 0.029, 0.019, 0.0066],
-    [0.26, 0.028, 0.0175, 0.006],
-    [0.33, 0.026, 0.014, 0.005],
-    [0.385, 0.02, 0.0105, 0.004],
-    [0.435, 0.0115, 0.006, 0.0025],
-    [LEN, 0.001, 0.001, 0.0008],
-  ];
-  const cv = (z) =>
-    0.62 * Math.max(0, z - 0.1) ** 2 - 0.01 * Math.sin(Math.min(1, z / 0.2) * Math.PI);
-
-  const ring = ([z, e, b, t]) => {
-    const c = cv(z);
-    return [
-      [c + e, 0, z * s],
-      [c + e * 0.45, t * 0.75 * s, z * s],
-      [c - b * 0.35, t * s, z * s],
-      [c - b, t * 0.45 * s, z * s],
-      [c - b, -t * 0.45 * s, z * s],
-      [c - b * 0.35, -t * s, z * s],
-      [c + e * 0.45, -t * 0.75 * s, z * s],
-    ];
-  };
-
-  for (let i = 0; i < st.length - 1; i++) {
-    const A = ring(st[i]);
-    const B = ring(st[i + 1]);
-
-    for (let k = 0; k < 7; k++) {
-      const j = (k + 1) % 7;
-      const ed = k === 0 || k === 6;
-      const fl = (k === 2 || k === 4) && i > 0 && i < 5;
-      g.quad(
-        A[k],
-        A[j],
-        B[j],
-        B[k],
-        ed ? EDGE : fl ? GL : k === 3 ? DK : I,
-        ed ? mE : fl ? [0.4, 0.1, 0.55] : k === 3 ? mD : mI,
-      );
-    }
-  }
-
-  // dientes en el lomo, guarda en gancho, empunadura vendada y pomo de anilla
-  for (let i = 0; i < 3; i++) {
-    const z = 0.105 + i * 0.03;
-    const c = cv(z) - 0.0145;
-    g.loft(
-      [
-        [c, -0.003, (z - 0.007) * s],
-        [c, 0.003, (z - 0.007) * s],
-        [c, 0.003, (z + 0.009) * s],
-        [c, -0.003, (z + 0.009) * s],
-      ],
-      [
-        [c - 0.012, -0.0006, (z + 0.012) * s],
-        [c - 0.012, 0.0006, (z + 0.012) * s],
-        [c - 0.012, 0.0006, (z + 0.014) * s],
-        [c - 0.012, -0.0006, (z + 0.014) * s],
-      ],
-      I,
-      mI,
-      0,
-      1,
-    );
-  }
-
-  g.loft(
-    kit.ringXY(0.044 * s, 0.03, 0.013, 8),
-    kit.ringXY(0.062 * s, 0.024, 0.01, 8),
-    DK,
-    mD,
-    1,
-    1,
-  );
-  g.box([0.034, 0, 0.06 * s], [0.008, 0.008, 0.014], DK, mD, 0.2);
-  g.box([-0.028, 0, 0.046 * s], [0.006, 0.008, 0.012], BN, [0.5, 0, 0]);
-
-  for (let i = 0; i < 5; i++) {
-    const z = -0.056 + i * 0.02;
-    g.loft(
-      kit.ringXY(z * s, 0.0135 + 0.002 * (i % 2), 0.0115, 7),
-      kit.ringXY((z + 0.02) * s, 0.0135 + 0.002 * ((i + 1) % 2), 0.0115, 7),
-      i === 2 ? W2 : W1,
-      mW,
-    );
-  }
-
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * 6.2832;
-    const b = ((i + 1) / 8) * 6.2832;
-    const P = (q, r) => [Math.cos(q) * r, 0, (-0.076 + Math.sin(q) * r) * s];
-
-    for (const [y0, r0, y1, r1] of [
-      [0.005, 0.013, 0.005, 0.023],
-      [0.005, 0.023, -0.005, 0.023],
-      [-0.005, 0.023, -0.005, 0.013],
-      [-0.005, 0.013, 0.005, 0.013],
-    ]) {
-      const p = (q, r, y) => {
-        const v = P(q, r);
-        v[1] = y;
-        return v;
-      };
-
-      g.quad(p(a, r0, y0), p(b, r0, y0), p(b, r1, y1), p(a, r1, y1), I, mI);
-    }
-  }
-
-  return g.build();
-}
-
-function weapon(kit) {
-  const mR = kit.mat({
-    bump: 0.08,
-    bumpScale: 34,
-    rim: 0.6,
-    rimColor: 0xa8d4ff,
-    side: kit.THREE.DoubleSide,
-  });
-  const mL = kit.mat({
-    bump: 0.08,
-    bumpScale: 34,
-    rim: 0.6,
-    rimColor: 0xa8d4ff,
-    side: kit.THREE.DoubleSide,
-  });
-  const R = kit.mesh(daggerGeo(kit, 1), mR);
-  const L = kit.mesh(daggerGeo(kit, -1), mL);
-  R.rotation.z = -135 * D;
-  L.rotation.z = -45 * D;
-  R.name = 'dagaR';
-  L.name = 'dagaL';
-  return {
-    R,
-    L,
-    shield: null,
-    blade: [0.05, LEN],
-    bladeL: [-0.05, -LEN],
-    glow: [mR, mL],
-  };
-}
+// Los dos tantos vienen de Blender (armaR, armaL).
+const weapon = () => ({ blade: [0.05, LEN], bladeL: [-0.05, -LEN] });
 
 export default {
   id: 'picaro',
+  /** color del párpado */
+  lid: 0xb4835f,
   label: 'Sigrun',
   title: 'La que nadie oye',
   scale: 0.96,
   mass: 58,
-  data: BODY,
   dual: true,
   hand: HAND,
   hands: { R: 'puno', L: 'puno' },
-  rest: REST,
-  chains: CHAINS,
-  cloth: CLOTH,
   idle: IB,
   clips,
-  mats: { cloth: { bump: 0.16, bumpScale: 52, rim: 1.1, rimColor: 0x9cc4ea } },
   clothKinds: { scarf: { stiff: 0.022, damp: 0.945, wind: 2.2, g: 5.5 } },
   arcs: {
     light1: [0.045, 0.105, 0.015, 0.12],

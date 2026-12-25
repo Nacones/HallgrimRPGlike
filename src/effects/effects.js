@@ -1,6 +1,7 @@
 // HALLGRIM — efectos. Todo por lotes: 2 de partículas, 1 de cintas, 1 de láminas, 1 de decals, 3 elementales (element-effects.js) y sólidos instanciados que solo se dibujan si hay alguno.
 // Mezcla premultiplicada: cada elemento decide cuánto SUMA (luz) y cuánto TAPA (occ); así el brillo acumulado no quema a blanco.
 import * as THREE from 'three';
+import { createVolumes } from './volumes.js';
 import { createV3 } from './ability-effects.js';
 import { createElements, EL, PROJ, ZONES, REACTIONS, STATUS } from './element-effects.js';
 
@@ -800,7 +801,8 @@ const PREMULT = {
   blendSrc: THREE.OneFactor,
   blendDst: THREE.OneMinusSrcAlphaFactor,
   blendSrcAlpha: THREE.ZeroFactor,
-  blendDstAlpha: THREE.OneFactor,
+  // el alfa del cuadro guarda cuánto fondo se ve: el humo tapa también la oclusión del suelo
+  blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
   side: THREE.DoubleSide,
 };
 
@@ -1205,6 +1207,7 @@ export function createFX(scene, camera, room) {
     return { d, out, ib, g, cap, n: 0, occ, mesh: addMesh(g, pMat, order) };
   }
 
+  const volumes = createVolumes({ blending: PREMULT, LP, LC, addMesh, camR, camU, camF });
   const matter = family(1700, 10, 1);
   const glow = family(1500, 14, 0.4);
 
@@ -3239,6 +3242,10 @@ diffuseColor.a=al;if(al<.01)discard;`,
       pulse(x, y, z, ICE, 18 * s, 0.16);
     },
     stone(x, y, z, s, d) {
+      if (s >= 1.2 && y < 0.8) {
+        volumes.spawn('ring', x, 0, z, { size: 3.4 * s, smoke: DUST, alpha: 0.75 });
+      }
+
       for (let i = cnt(8 * s); i--;) {
         debris(
           false,
@@ -4962,6 +4969,7 @@ diffuseColor.a=al;if(al<.01)discard;`,
     seeded,
     toCol,
     BURST,
+    volumes,
     solids: { ice, stone, arrows },
     FL: { BOUNCE, FLICK, SOFT, COOL },
     get time() {
@@ -5005,6 +5013,7 @@ diffuseColor.a=al;if(al<.01)discard;`,
     finish,
     BURST,
     tcard: timed,
+    volumes,
     solids: { ice, stone, arrows },
     FL: { BOUNCE, LAND, FLICK, SOFT, COOL },
     angOf,
@@ -5055,6 +5064,7 @@ diffuseColor.a=al;if(al<.01)discard;`,
       live[i].draw();
     }
 
+    volumes.step(dt, warm);
     stepProps(dt);
     stepFamily(matter, dt);
     stepFamily(glow, dt);
@@ -5093,6 +5103,7 @@ diffuseColor.a=al;if(al<.01)discard;`,
     heatD.n = 0;
     FE.clear();
     V3x.clear();
+    volumes.clear();
     matter.n = glow.n = 0;
 
     for (const j of jets) {

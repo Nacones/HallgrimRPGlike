@@ -1,8 +1,7 @@
 // OSVALD, el sacerdote: maza pesada con reborde de hierro. Corpulento: la cadera carga la maza y el cuerpo la acompana hasta que se frena.
 import { D, lerp, mix, dirAz } from '../fighter.js';
-import { partGeometry } from '../rig.js';
-import { blow, arcH, arcV, two, add, sculptWeapon } from './shared/staff-clips.js';
-import { BODY, HAND, CLOTH, WEAPON, REST, CHAINS } from '../../data/sacerdote-data.js';
+import { blow, arcH, arcV, two, add } from './shared/staff-clips.js';
+import { HAND } from '../../data/sacerdote-data.js';
 
 // maza alzada como un cetro, mano izquierda ante el pecho
 const IDLE = {
@@ -1606,57 +1605,21 @@ export function floor(ID, { hy = 0.82, spd = 1, px = 0.44, pz = 0.52 } = {}) {
 
 const clips = makeClips();
 
-function weapon(kit) {
-  const m = kit.mat('weapon');
-  m.side = kit.THREE.DoubleSide;
-  return {
-    R: sculptWeapon(kit, WEAPON.parts[0], partGeometry, m),
-    L: null,
-    shield: null,
-    blade: [0.46, 0.8],
-    glow: [m],
-  };
-}
-
-const paño = {
-  bump: 0.2,
-  bumpScale: 46,
-  rim: 1.05,
-  rimColor: 0x9db4d0,
-  side: 2,
-};
+// El cetro del anj viene de Blender (armaR).
+const weapon = () => ({ blade: [0.46, 0.8] });
 
 export default {
   id: 'sacerdote',
+  /** color del párpado */
+  lid: 0x4a2a18,
   label: 'Osvald',
   title: 'Martillo de los santos mudos',
   scale: 1.03,
   mass: 118,
-  data: BODY,
   hand: HAND,
   hands: { R: 'puno', L: 'relajada' },
-  rest: REST,
-  chains: CHAINS,
-  cloth: CLOTH,
   idle: IDLE,
   clips,
-  mats: { body: paño, leather: paño, metal: paño, stole: paño, cloth: paño },
-  clothKinds: {
-    robe: {
-      caps: [
-        ['ulR', 'llR', 0.16, 0.15],
-        ['ulL', 'llL', 0.16, 0.15],
-        ['llR', 'ftR', 0.15, 0.125],
-        ['llL', 'ftL', 0.15, 0.125],
-      ],
-    },
-    skirt: {
-      caps: [
-        ['ulR', 'llR', 0.19, 0.17],
-        ['ulL', 'llL', 0.19, 0.17],
-      ],
-    },
-  },
   arcs: {
     light1: [0.15, 0.29, 0.12, 0.31, 0],
     light3: [0.23, 0.35, 0.18, 0.365, 0],

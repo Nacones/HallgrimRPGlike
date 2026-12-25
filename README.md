@@ -4,7 +4,8 @@ RPG de acción isométrico de fantasía oscura para el navegador, hecho con [Thr
 
 El tiempo se partió, los dioses cayeron al barro y del hueco salieron las Anomalías. Eliges un campeón, bajas por una mazmorra de diecisiete salas y combinas elementos para llegar vivo hasta la Herida.
 
-- **Seis campeones** con carga propia: furia, carcaj, fe, sangre, veneno o runas.
+- **Seis campeones** de seis mitologías, con carga propia: furia, carcaj, fe, sangre, veneno o runas.
+- **Equipo visible**: empiezas casi sin nada y cada pieza que hallas cambia tu aspecto y tus números.
 - **Seis elementos** y quince reacciones. Combinarlos rompe las costras y devuelve pulso.
 - **36 habilidades** con variantes, árbol de talentos, reliquias, tienda y decisiones que cambian el final.
 - **Cuatro jefes** con refuerzos y un jefe gigante de tres fases.

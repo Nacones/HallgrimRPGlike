@@ -117,6 +117,16 @@ const BLACKSMOKE = [0.012, 0.01, 0.01];
 const FROSTMIST = [0.17, 0.25, 0.33];
 const STEAM = [0.34, 0.37, 0.4];
 const MOSS = [0.05, 0.085, 0.02];
+/** nube simulada de cada elemento: humo, brasa y cuánto brilla */
+const CLOUD = [
+  /* fuego */ { smoke: [0.085, 0.075, 0.07], hot: [1, 0.5, 0.1], heat: 1.3 },
+  /* hielo */ { smoke: [0.2, 0.29, 0.38], hot: [0.3, 0.6, 0.9], heat: 0.25 },
+  /* rayo */ { smoke: [0.1, 0.095, 0.085], hot: [1, 0.72, 0.3], heat: 0.8 },
+  /* tierra */ { smoke: [0.12, 0.1, 0.075], hot: [0.5, 0.4, 0.15], heat: 0 },
+  /* sombra */ { smoke: [0.045, 0.028, 0.075], hot: [0.5, 0.17, 1], heat: 0.9 },
+  /* luz */ { smoke: [0.2, 0.16, 0.1], hot: [1, 0.72, 0.36], heat: 0.8 },
+];
+const SOOT = CLOUD[0].smoke;
 const VOID = [0.31, 0.08, 0.68];
 const POISON = [0.2, 0.5, 0.06];
 const PRISM = [
@@ -607,6 +617,7 @@ function geoCaltrop(finish) {
 /* ───────── módulo ───────── */
 export function createElements(K) {
   const {
+    volumes,
     emit,
     matter,
     glow,
@@ -1311,8 +1322,17 @@ export function createElements(K) {
   /* ───── impactos ───── */
   function boom(x, y, z, s = 1) {
     tShell(3, x, Math.max(y, 0.25 * s), z, 0.34 * s + 0.16, EL.fuego.c, 1, 0.27, 0.8);
-    flames(9 * s, x, y + 0.1, z, 0.35 * s, 3.4 * s, 1.6, 0.36 * s, 0.5);
-    smoke(6 * s, x, y + 0.3, z, 1.8 * s, 1.5, 0.3 * s, 0.85 * s, 1.1, BLACKSMOKE, 1, 0.7);
+    volumes.spawn('explosion', x, Math.max(0, y - 0.3), z, {
+      size: 3.4 * s,
+      hot: EL.fuego.hot,
+      heat: 0.8,
+      smoke: SOOT,
+      alpha: 0.8,
+      from: 0.12,
+      delay: 0.06,
+      dur: 1.5,
+    });
+    flames(8 * s, x, y + 0.1, z, 0.35 * s, 3.4 * s, 1.6, 0.36 * s, 0.4);
     sparks(22 * s, x, y + 0.1, z, 0, 0.7, 0, 1, 3, 11, EL.fuego.c, 4.5, 0.55, 0.022);
     embers(10 * s, x, y, z, 0.6 * s, EL.fuego.hot, 2);
 
@@ -2199,6 +2219,7 @@ export function createElements(K) {
     const { x, z } = at(pos);
     const n = Math.round(r * 5);
     nova0(x, z, e, r, dur, 1.1);
+    volumes.spawn('ring', x, 0, z, { size: r * 2.3, ...CLOUD[e.i], alpha: 0.8 });
 
     const ringp = (k, f) => {
       for (let i = cnt(k); i--;) {
@@ -5537,7 +5558,7 @@ export function createElements(K) {
       Sb,
       root,
       slab,
-      C: { VOID, ROCK, BLACKSMOKE, FROSTMIST, STEEL, POISON },
+      C: { VOID, ROCK, BLACKSMOKE, FROSTMIST, STEEL, POISON, CLOUD },
     },
     api: {
       zone,

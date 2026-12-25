@@ -1956,3 +1956,51 @@ body .hg-boss-hp em {
   font: 500 17.5px/1.45 var(--texto);
   color: #ddd4c3;
 }
+
+/* equipo: seis huecos en el mapa */
+.hgp-equipo {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 6px 0 12px;
+}
+.hgp-equipo h3 {
+  grid-column: 1/-1;
+  margin: 0;
+  font: 600 26px/1.1 var(--lapida);
+}
+.hgp-equipo button {
+  display: grid;
+  gap: 2px;
+  padding: 9px 13px;
+  text-align: left;
+  color: #ddd4c3;
+  background: rgb(20 17 22 / 0.7);
+  border: 1px solid #4a4038;
+}
+.hgp-equipo button.on {
+  border-color: #c9a25e;
+}
+.hgp-equipo button.off b {
+  color: #9a9183;
+}
+.hgp-equipo button:disabled {
+  opacity: 0.5;
+}
+.hgp-equipo small {
+  font: 500 14px/1.2 var(--texto);
+  color: #a99d8a;
+}
+.hgp-equipo b {
+  font: 600 18px/1.2 var(--texto);
+  color: #f0dcb4;
+}
+.hgp-equipo span {
+  font: 500 15px/1.25 var(--texto);
+}
+
+@media (max-width: 1000px) {
+  .hgp-equipo {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

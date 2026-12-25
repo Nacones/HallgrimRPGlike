@@ -216,6 +216,7 @@ export function createV3(K) {
 
   /* ───── geometrías propias ───── */
   const {
+    volumes,
     rnd,
     sst,
     cnt,
@@ -269,7 +270,7 @@ export function createV3(K) {
     slab,
     C,
   } = K.P;
-  const { VOID, ROCK, BLACKSMOKE, FROSTMIST, POISON } = C;
+  const { VOID, ROCK, BLACKSMOKE, FROSTMIST, POISON, CLOUD } = C;
   const F = EL.fuego;
   const I_ = EL.hielo;
   const G_ = EL.tierra;
@@ -518,6 +519,7 @@ export function createV3(K) {
     const x = A.x;
     const z = A.z;
     heat(x, 1.1 * s, z, 0.3 * s, 1.5 * s, 0.7, 0.45);
+    volumes.spawn('column', x, 0, z, { size: 5 * s, ...CLOUD[e.i], alpha: 0.7 });
 
     if (e.i === 0) {
       tStand(13, x, 0, z, 0.62 * s, 3.4 * s, e.c, 1, 0.62);

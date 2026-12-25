@@ -62,6 +62,7 @@ export function receiveHit(dmg, heavy, dir, src, shot, unb) {
       heavy ? 1.2 : 0.7,
     );
     sfx('block');
+    game.hero.impact(dir, heavy ? 0.55 : 0.3);
     shake(heavy ? 0.35 : 0.15);
     player.push.addScaledVector(dir, heavy ? 7 : 3);
     hitStop(0.03);
@@ -95,6 +96,7 @@ export function receiveHit(dmg, heavy, dir, src, shot, unb) {
     heavy ? 1.5 : 1,
   );
   sfx('hurt');
+  game.hero.impact(dir, heavy ? 1 : 0.65);
   game.hurtFlash = 1;
   shake(heavy ? 0.6 : 0.3);
   hitStop(heavy ? 0.08 : 0.04);
