@@ -17,6 +17,7 @@ const D = {
   scale: S,
   element: 'sombra',
   color: ASCUA,
+  light: 0xffb090,
   radius: 1.7,
   height: 2.8,
   armor: 0.75,
@@ -100,12 +101,22 @@ export class Apofis extends God {
   put(p) {
     this.pos.copy(p).setY(0);
 
-    if (flat(this.pos, this.trail[0]) > 0.16) {
-      this.trail.unshift(this.pos.clone());
+    // un punto cada veinte centímetros: así el cuerpo nunca se estira
+    for (let n = 0; n < 60; n++) {
+      const a = this.trail[0];
+      const l = flat(this.pos, a);
 
-      if (this.trail.length > 330) {
-        this.trail.length = 330;
+      if (l < 0.2) {
+        break;
       }
+
+      this.trail.unshift(
+        V(a.x + ((this.pos.x - a.x) / l) * 0.2, 0, a.z + ((this.pos.z - a.z) / l) * 0.2),
+      );
+    }
+
+    if (this.trail.length > 330) {
+      this.trail.length = 330;
     }
   }
   /** reptar por el borde durante un rato */

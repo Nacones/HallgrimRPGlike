@@ -13,6 +13,7 @@ const D = {
   scale: S,
   element: 'sombra',
   color: VIO,
+  light: 0xe0b8ff,
   radius: 1.7,
   height: 3.1,
   armor: 0.6,
@@ -612,8 +613,8 @@ export class Serket extends God {
     yield* this.moveTo(V(0, 0, 0), 0.8, 2);
     this.rig.st.armsTo = 1;
     let R = 13;
-    const ring = disc(0.97, 1.03, VIO, 1.6);
-    const wall = disc(1.03, 2.6, VIO, 0.22);
+    const ring = disc(0.985, 1.012, VIO, 1);
+    const wall = disc(1.012, 2.6, VIO, 0.12);
     this.scene.add(ring, wall);
     this.extra.push(ring, wall);
     let k = 0;

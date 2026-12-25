@@ -196,6 +196,10 @@ export class God {
       this.body.add(this.model.root);
       this.root.add(this.body);
       this.B = this.model.bones;
+      // luz propia: que su forma se lea en salas oscuras
+      this.lampara = new THREE.PointLight(D.light || D.color, 26, 11, 1.5);
+      this.lampara.position.set(0, D.height * 1.25, D.radius * 2.2);
+      this.root.add(this.lampara);
     }
 
     this.enc = ui.encounter;

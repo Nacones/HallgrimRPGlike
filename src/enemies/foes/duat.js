@@ -469,7 +469,7 @@ class Djed {
     this.root = new THREE.Group();
     this.root.add(djed());
     this.root.position.copy(this.pos);
-    owner.v.root.parent.add(this.root);
+    owner.root.parent.add(this.root);
     ctx.enemies.push(this);
   }
   setMark() {}
@@ -936,14 +936,14 @@ const bastet = make(
           e.at(0.3, () => {
             ctx.fx.phase?.(e.pos, { element: 'sombra' });
             e.sfx('soul_out');
-            e.v.root.visible = false;
+            e.root.visible = false;
           });
           e.at(0.95, () => {
             // sale por tu espalda; el maullido la delata
             const b = at(player.ry + Math.PI);
             const p = player.pos.clone().addScaledVector(b, 1.7);
             e.blink(p);
-            e.v.root.visible = true;
+            e.root.visible = true;
             e.face(Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z));
             e.anim('tajo', { fade: 0.02 });
             e.sfx('enemy_wind', e.pos);
@@ -952,17 +952,17 @@ const bastet = make(
           e.at(1.37, () => e.melee({ range: 2.6, arc: 2, dmg: 36, heavy: true }));
         },
         tick(e, dt, T) {
-          if (T > 1 && !e.v.root.visible) {
-            e.v.root.visible = true;
+          if (T > 1 && !e.root.visible) {
+            e.root.visible = true;
           }
         },
       },
     },
     onHit(e) {
-      e.v.root.visible = true;
+      e.root.visible = true;
     },
     onDeath(e) {
-      e.v.root.visible = true;
+      e.root.visible = true;
     },
   },
 );

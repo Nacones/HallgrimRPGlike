@@ -16,7 +16,7 @@ import {
   tasks,
   timers,
 } from './state.js';
-import { tmp } from './scratch.js';
+import { tmp, tmp2 } from './scratch.js';
 import { audio, camera, fx, post, room, scene } from './engine.js';
 import { buffs } from '../combat/ability-kit.js';
 import { updateZones } from '../combat/areas.js';
@@ -219,6 +219,13 @@ export function step(rdt) {
     }
   }
 
+  // en un duelo la cámara mira entre los dos
+  if (game.duel && !game.duel.titan && !game.duel.dead && game.duel.state !== 'spawn') {
+    const e = game.duel;
+    const l = Math.hypot(e.pos.x - tmp.x, e.pos.z - tmp.z);
+    tmp.lerp(tmp2.set(e.pos.x, tmp.y, e.pos.z), 0.3 * Math.min(1, 12 / (l + 0.1)));
+  }
+
   if (game.run?.active && !game.titan?.boss) {
     const u = (player.pos.x + player.pos.z) * Math.SQRT1_2;
     const m = (CFG.hx + CFG.hz) * Math.SQRT1_2 - 7.5;
@@ -267,7 +274,7 @@ export function step(rdt) {
   for (let i = 0; i < enemyBars.length; i++) {
     const b = enemyBars[i];
     const e = enemies[i];
-    b.visible = !!e && !e.dead && !e.limb && !e.titan && e.state !== 'spawn';
+    b.visible = !!e && !e.dead && !e.limb && !e.titan && !e.god && e.state !== 'spawn';
 
     if (b.visible) {
       const s = toScreen(tmp.set(e.pos.x, (e.height || 1.8) + 0.3, e.pos.z));
@@ -399,7 +406,7 @@ function updateBossBar() {
   ui.boss?.(
     b
       ? {
-          name: b.label || ENEMY_TYPES[b.type].label,
+          name: b.D?.corto || b.label || ENEMY_TYPES[b.type].label,
           frac: Math.max(0, b.hp / b.maxHp),
           poise: b.poiseMax ? clamp(b.poise / b.poiseMax, 0, 1) : 0,
           phase: b.tier >= 5 ? b.phase || 1 : 0,

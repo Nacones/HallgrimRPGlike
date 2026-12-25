@@ -36,7 +36,7 @@ export function plasma(r, color, core = 0xfff2d0, dark = 0) {
     fragmentShader: `varying vec3 vL,vN,vW;uniform float uT,uD;uniform vec3 uC,uK;${NOISE}void main(){
 vec3 p=normalize(vL);float a=n3(p*3.5+vec3(0.,-uT*.8,uT*.2)),b=n3(p*9.+vec3(uT*.5,uT*1.1,0.));
 float v=pow(1.-abs(a*2.-1.),3.)+.6*pow(1.-abs(b*2.-1.),5.),f=1.-abs(dot(normalize(vN),normalize(-vW)));
-vec3 c=mix(uC*(.30+a*.75)+uK*v*.75,uC*.05+uC*pow(f,2.2)*2.6+uK*v*.18,uD);gl_FragColor=vec4(c+uC*pow(f,3.)*.5,1.);
+vec3 c=mix(uC*(.30+a*.75)+uK*v*.75,uC*.05+uC*pow(f,2.2)*2.6+uK*v*.18,uD);gl_FragColor=vec4((c+uC*pow(f,3.)*.5)*mix(.62,1.,uD),1.);
 #include <colorspace_fragment>
 }`,
   });
@@ -126,7 +126,7 @@ export function statue(name = 'guardian', s = 1.5) {
   q.scale.setScalar(s);
   q.position.y = 0.4;
   const ray = mesh(
-    new THREE.PlaneGeometry(0.5, 7).rotateX(-Math.PI / 2).translate(0, 0.08, 4.2),
+    new THREE.PlaneGeometry(0.32, 3.4).rotateX(-Math.PI / 2).translate(0, 0.08, 2.7),
     glow(0x40c8b0, 0.5),
     false,
   );
@@ -181,7 +181,7 @@ export function spear(color = 0xff6a4a) {
 /** isla redonda de piedra que asoma del agua */
 export function island(r = 2.2) {
   const g = new THREE.Group();
-  const q = mesh(new THREE.CylinderGeometry(r, r * 1.12, 0.36, 40), std({ color: 0xb89562 }));
+  const q = mesh(new THREE.CylinderGeometry(r, r * 1.12, 0.36, 40), std({ color: 0x6e5c3e }));
   q.position.y = 0.05;
   const a = mesh(
     new THREE.RingGeometry(r * 0.82, r * 0.94, 48).rotateX(-Math.PI / 2),

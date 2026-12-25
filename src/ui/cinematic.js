@@ -36,6 +36,8 @@ export function createCine(root) {
   let pk = '';
   let qk = '';
   let resT = 0;
+  let titleAt = -9e9;
+  let later = 0;
   const hb = mk('hc-habla', el, '<b></b><p></p>');
   const lc = mk('hc-lec', el, '<small></small><b></b><span></span><p></p><i></i>');
   const api = {
@@ -75,8 +77,19 @@ export function createCine(root) {
       title.children[2].textContent = s;
       title.classList.toggle('lg', t.length > 12);
       pop('t', title, 4200);
+      titleAt = performance.now();
+      hint.classList.remove('on');
     },
+    /** consejo; si hay un rótulo en pantalla, espera a que se apague */
     hint(t) {
+      const wait = titleAt + 3400 - performance.now();
+      clearTimeout(later);
+
+      if (wait > 0) {
+        later = setTimeout(() => api.hint(t), wait + 30);
+        return;
+      }
+
       hint.textContent = t;
       pop('h', hint, 4600);
     },

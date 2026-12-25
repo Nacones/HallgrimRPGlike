@@ -20,6 +20,7 @@ const D = {
   scale: 1.35,
   element: 'fuego',
   color: SOL,
+  light: 0xffd0a0,
   radius: 1.9,
   height: 2.6,
   armor: 0.42,

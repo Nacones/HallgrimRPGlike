@@ -73,6 +73,8 @@ def piel_de(C, col, cubierto=()):
     for p in cubierto:
         if hasattr(p, "cubre"):
             tapa |= p.cubre
+        if hasattr(p, "tapa"):  # el faldellín esconde el muslo entero: si no, la carne asoma al dar un paso
+            tapa |= (C.X[:, 1] < p.tapa[0]) & (C.X[:, 1] > p.tapa[1]) & (C.brazo < 0.12)
     F = [tuple(dict.fromkeys(int(i) for i in f)) for f in C.F if not tapa[f].all()]
     p = Pieza(cerrar(C, C.X, C.W), F).de("piel", col, "cuerpo")
     p.W = C.W.copy()
@@ -94,6 +96,7 @@ def tonel(C, y0, y1, r0, r1, col, mat="lino", ondas=9, abre=0.0):
     p = lamina(f, 72, 12, 0.006).de(mat, col, "cuerpo")
     p.hueco = "cintura"
     p.W = piernas(C, p.V, y0)
+    p.tapa = (y0 - 0.02, y1 + 0.07)
     return p
 
 

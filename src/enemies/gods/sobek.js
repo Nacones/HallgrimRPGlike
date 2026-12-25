@@ -14,6 +14,7 @@ const D = {
   scale: S,
   element: 'hielo',
   color: AGUA,
+  light: 0xc8ffe8,
   radius: 1.5,
   height: 3.9,
   armor: 0.6,

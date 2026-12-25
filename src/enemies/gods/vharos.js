@@ -42,6 +42,7 @@ const HOME = W(0, -8.4, -17.5);
 const D = {
   type: 'vharos',
   label: 'Vharos, el Perro de las Mil Ciegas',
+  corto: 'Vharos',
   hp: 15500,
   scale: 1,
   element: 'tierra',
@@ -137,7 +138,7 @@ export class Vharos extends God {
     this.arena.userData.u.uA.value = 0.97;
     scene.add(this.arena);
     this.extra.push(this.arena);
-    this.lamp = new THREE.PointLight(VIO, 420, 34, 1.7);
+    this.lamp = new THREE.PointLight(VIO, 210, 32, 1.7);
     scene.add(this.lamp);
     this.extra.push(this.lamp);
     // luz propia para que su piedra se lea contra la noche
@@ -153,9 +154,9 @@ export class Vharos extends God {
     const { rift } = game.titan;
     rift.g.visible = true;
     rift.u.uOpen.value = 1.3;
-    rift.u.uK.value = 0.8;
-    rift.u.uA.value.setRGB(1.1, 0.62, 0.26);
-    rift.u.uB.value.setRGB(0.62, 0.36, 1.6);
+    rift.u.uK.value = 0.7;
+    rift.u.uA.value.setRGB(0.58, 0.31, 0.11);
+    rift.u.uB.value.setRGB(0.55, 0.3, 1.5);
     CAM.fogT = 1;
   }
   setup() {
@@ -711,7 +712,7 @@ export class Vharos extends God {
     this.model.uniforms.uC.value.set(color);
     const { rift } = game.titan;
     const c = new THREE.Color(color);
-    rift.u.uA.value.setRGB(c.r * 1.5 + 0.15, c.g * 1.5 + 0.1, c.b * 1.5 + 0.1);
+    rift.u.uA.value.setRGB(c.r * 0.8 + 0.08, c.g * 0.8 + 0.05, c.b * 0.8 + 0.05);
     this.ctx.shake(0.8);
     yield 0.7;
     this.sfx('brute_roar', player.pos, { pitch: 0.42, vol: 1.3 });
