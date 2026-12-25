@@ -49,6 +49,8 @@ export const game = {
 };
 
 export const player = {
+  /** ventajas del equipo que no son vida, daño ni defensa */
+  gear: { crit: 0, cd: 0, kill: 0, dash: 0 },
   pos: vec3(),
   vel: vec3(),
   alive: true,

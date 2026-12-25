@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Bag, block, xf, horn, setSeed, R } from '../world/room-geometry.js';
 
+import { createEgyptTrials } from './egypt-trials.js';
+
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -1630,6 +1632,8 @@ export function createPruebas(X, { glowM, dyn, colAdd, colDel }) {
       },
     };
   }
+
+  Object.assign(DT, createEgyptTrials({ X, grupo, add, bolsa, golpe, glowM, colAdd, colDel }));
 
   let cur = null;
   const api = {

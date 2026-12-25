@@ -352,7 +352,11 @@ const minions = (e, ctx) => {
   let n = 0;
 
   for (const o of ctx.enemies) {
-    if (!o.dead && o.type === 'melee' && (o.owner === e || o.pos.distanceToSquared(e.pos) < 196)) {
+    if (
+      !o.dead &&
+      o.type === (e.kit.minion ?? 'melee') &&
+      (o.owner === e || o.pos.distanceToSquared(e.pos) < 196)
+    ) {
       n++;
     }
   }
@@ -697,7 +701,7 @@ export default {
               dur: 0.7,
             });
             e.at(1.4, () => {
-              const m = e.summon('melee', x, z);
+              const m = e.summon(e.kit.minion ?? 'melee', x, z);
 
               if (m) {
                 m.owner = e;

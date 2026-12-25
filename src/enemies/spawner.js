@@ -41,7 +41,14 @@ for (const [k, v] of Object.entries({
 
 const elementOrRandom = (e) => (EL[e] ? e : ELS[(Math.random() * 6) | 0]);
 
-const isKnownType = (t) => t === 'legendario' || t === 'anomalia' || !!ENEMY_TYPES[t];
+/** jefes con clase propia */
+const MAKERS = { legendario: createLegend };
+
+export const registerBoss = (type, make) => {
+  MAKERS[type] = make;
+};
+
+const isKnownType = (t) => !!MAKERS[t] || t === 'anomalia' || !!ENEMY_TYPES[t];
 
 export const pick = (a) => {
   a = a.filter(isKnownType);
@@ -72,7 +79,7 @@ export function spawnAt(type, x, z, el) {
     return ui.toast('No caben más de ' + CFG.maxEnemies + ' enemigos');
   }
 
-  const e = (type === 'legendario' ? createLegend : createEnemy)(scene, type, {
+  const e = (MAKERS[type] ?? createEnemy)(scene, type, {
     x,
     z,
     element: elementOrRandom(el),

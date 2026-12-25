@@ -161,7 +161,11 @@ for (const sl of ELS) {
     const rk = (n) => game.run?.rango?.(game.heroId, sl, n) || 0;
     c[sl] = options.noCooldown
       ? 0
-      : s.cd * PULSO.recarga * (hasRelic('cuerda') ? 0.8 : 1) * (1 - PASO.r * rk('r'));
+      : s.cd *
+        PULSO.recarga *
+        (hasRelic('cuerda') ? 0.8 : 1) *
+        (1 - player.gear.cd) *
+        (1 - PASO.r * rk('r'));
 
     if (rk('m')) {
       finishers[sl]();

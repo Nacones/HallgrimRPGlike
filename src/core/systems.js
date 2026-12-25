@@ -129,6 +129,17 @@ export function createSystems() {
   });
   game.run = createRun({
     titan: game.titan,
+    camera,
+    cancelAct() {
+      player.act = null;
+      player.blocking = false;
+      game.buffered = null;
+      player.push.set(0, 0, 0);
+      game.hero.stop(0.1);
+    },
+    flash: (v) => {
+      game.flash = options.destellos ? v * 0.25 : v;
+    },
     CAM: cameraDirector,
     narr: game.narrator,
     P: player,

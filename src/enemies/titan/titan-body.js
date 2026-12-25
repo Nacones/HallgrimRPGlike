@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { sculptMaterial } from '../../characters/rig.js';
 import { ANOMALIA } from '../../data/anomalia-data.js';
+import { source, texture } from '../anomaly-model.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const Q = () => new THREE.Quaternion();
@@ -87,6 +88,10 @@ function material(tex) {
     uCrk: { value: 1 },
     uCoreP: { value: new THREE.Vector3() },
     uCoreI: { value: 1 },
+    tBc: { value: tex.map },
+    tBn: { value: tex.map },
+    tBo: { value: tex.map },
+    uHQ: { value: 0 },
   });
   u.uEmI.value = 2.2;
 
@@ -95,27 +100,28 @@ function material(tex) {
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float aG;varying vec3 vWp;flat varying int vG;',
+        '#include <common>\nattribute float aG;attribute vec2 aUv;varying vec2 vUa;varying vec3 vWp;flat varying int vG;',
       )
       .replace(
         '#include <skinning_vertex>',
-        '#include <skinning_vertex>\nvWp=transformed;vG=int(aG+.5);',
+        '#include <skinning_vertex>\nvWp=transformed;vUa=aUv;vG=int(aG+.5);',
       );
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 vWp;flat varying int vG;uniform float uT,uRift,uWarm;uniform vec4 uGl,uFl;uniform vec3 uEm2,uRiftC;uniform sampler2D tSt;uniform float uCrk,uCoreI;uniform vec3 uCoreP;float gCr=0.;',
+        '#include <common>\nvarying vec3 vWp;flat varying int vG;uniform float uT,uRift,uWarm;uniform vec4 uGl,uFl;uniform vec3 uEm2,uRiftC;uniform sampler2D tSt;uniform float uCrk,uCoreI;uniform vec3 uCoreP;uniform sampler2D tBc,tBn,tBo;uniform float uHQ;varying vec2 vUa;float gCr=0.;',
       )
       .replace(
         'if(kd==0){diffuseColor.rgb*=.72+.56*nn;hgt=nn;}',
         `if(kd==0){vec3 tw=pow(abs(normalize(cross(dFdx(vP),dFdy(vP)))),vec3(5.));tw/=tw.x+tw.y+tw.z;float sc=vR.y>.3?3.4:2.1;vec3 q=vP*sc;vec3 st=texture2D(tSt,q.zy).rgb*tw.x+texture2D(tSt,q.xz).rgb*tw.y+texture2D(tSt,q.xy).rgb*tw.z;float sl=dot(st,vec3(.33));
         float me=smoothstep(.2,.5,vR.y),st2=n3(vec3(vP.x*9.,vP.y*46.,vP.z*9.));diffuseColor.rgb*=mix(mix(vec3(1.),st/.30,.85)*(.70+.5*nn)*(.86+.28*st2),vec3(.55+.9*nn),me);
         float a=abs(n3(vP*11.+3.)-.5+(n3(vP*31.)-.5)*.16),b=abs(n3(vP*23.+17.)-.5+(n3(vP*57.)-.5)*.14),zn=smoothstep(.50,.66,n3(vP*3.1+7.)),px=clamp(pxm*9.,0.,.05);float c1=smoothstep(.013+px*.6,.002,a)*zn,c2=smoothstep(.010+px*.5,.001,b)*smoothstep(.50,.74,n3(vP*4.3+31.))*.6;float gh=smoothstep(.10,.0,a)*zn;float cr=max(c1,c2)*(1.-me);
-        gCr=(cr+gh*gh*.10*(1.-me))*uCrk;if(me>0.){float pa=n3(vP*17.)*.6+n3(vP*47.)*.4,gv=smoothstep(.35,.5,abs(fract((atan(vP.y,vP.x)*7.+vP.z*22.))-.5));diffuseColor.rgb*=mix(1.,(.35+1.1*smoothstep(.3,.75,pa))*(1.-.45*gv),me);sl=mix(sl,.33+pa*.22-gv*.16,me);}diffuseColor.rgb*=1.-.75*max(smoothstep(.10,.03,a)*zn,cr);hgt=nn*.55+sl*1.5+st2*.22-max(smoothstep(.06,.0,a)*zn,cr)*.7;rgM=(sl-.3)*.4;}`,
+        gCr=(cr+gh*gh*.10*(1.-me))*uCrk;if(me>0.){float pa=n3(vP*17.)*.6+n3(vP*47.)*.4,gv=smoothstep(.35,.5,abs(fract((atan(vP.y,vP.x)*7.+vP.z*22.))-.5));diffuseColor.rgb*=mix(1.,(.35+1.1*smoothstep(.3,.75,pa))*(1.-.45*gv),me);sl=mix(sl,.33+pa*.22-gv*.16,me);}diffuseColor.rgb*=1.-.75*max(smoothstep(.10,.03,a)*zn,cr);hgt=nn*.55+sl*1.5+st2*.22-max(smoothstep(.06,.0,a)*zn,cr)*.7;rgM=(sl-.3)*.4;if(uHQ>.5){vec3 bo=texture2D(tBo,vUa).rgb;float lu=dot(texture2D(tBc,vUa).rgb,vec3(.33));diffuseColor.rgb*=mix(.32,1.08,bo.r*bo.r)*clamp(.45+lu*4.2,.55,1.6);rgM+=(bo.g-.8)*.5;}}`,
       )
       .replace(
         'totalEmissiveRadiance+=uEm*vR.z*uEmI;',
-        `{float g=uGl[vG],w=.62+.38*sin(uT*1.9-vWp.y*.55+n3(vWp*.35)*6.);totalEmissiveRadiance+=mix(uEm,uEm2,clamp(g-1.6,0.,1.))*max(vR.z,gCr*(.55+.45*g))*uEmI*(w*g+max(0.,g-1.)*.5);
+        `if(kd==0&&uHQ>.5){vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 s0=dFdx(vUa),s1=dFdy(vUa);vec3 a1=cross(q1,normal),a0=cross(normal,q0),tT=a1*s0.x+a0*s1.x,tB=a1*s0.y+a0*s1.y;float dd=max(dot(tT,tT),dot(tB,tB)),sc=dd==0.?0.:inversesqrt(dd);vec3 mm=texture2D(tBn,vUa).xyz*2.-1.;normal=normalize(tT*(mm.x*sc)-tB*(mm.y*sc)+normal*mm.z);}
+       {float g=uGl[vG],w=.62+.38*sin(uT*1.9-vWp.y*.55+n3(vWp*.35)*6.);totalEmissiveRadiance+=mix(uEm,uEm2,clamp(g-1.6,0.,1.))*max(vR.z,gCr*(.55+.45*g))*uEmI*(w*g+max(0.,g-1.)*.5);
        vec3 wn=inverseTransformDirection(normal,viewMatrix),wv=normalize(cameraPosition-vWp);float nv=saturate(dot(wn,wv)),fr=pow(1.-nv,2.4),bk=smoothstep(-.25,.75,dot(wn,normalize(vec3(-.62,.55,-.62))));
        vec3 al=diffuseColor.rgb;totalEmissiveRadiance+=uRiftC*uRift*(al*1.9+.05)*fr*(.35+bk*1.8)*mix(1.,.5,vR.x);totalEmissiveRadiance+=uRiftC*uRift*al*.30*max(0.,dot(wn,vec3(-.35,.80,-.45)));
        vec3 cl=uCoreP-vWp;float cd=dot(cl,cl);totalEmissiveRadiance+=al*uRiftC*uCoreI*max(0.,dot(wn,cl*inversesqrt(cd+.1))*.85+.15)*9./(1.+cd*.055);totalEmissiveRadiance+=al*vec3(.30,.26,.42)*max(0.,dot(wn,vec3(.45,.62,.64)))*.55;
@@ -124,7 +130,7 @@ function material(tex) {
       );
   };
 
-  m.customProgramCacheKey = () => 'anomalia3|luz';
+  m.customProgramCacheKey = () => 'anomalia5|luz';
   return m;
 }
 
@@ -268,11 +274,20 @@ export class Colossus {
         P[i] = p.lo[a] + (q[i] / 65535) * (p.hi[a] - p.lo[a]);
       }
 
+      const N = dec(p.nor, Int8Array);
+
+      for (let i = 0; i < N.length; i += 3) {
+        if (!N[i] && !N[i + 1] && !N[i + 2]) {
+          N[i + 1] = 127;
+        }
+      }
+
       G[p.name] = {
         P,
-        N: dec(p.nor, Int8Array),
+        N,
         C: dec(p.col, Uint8Array),
         R: dec(p.rme, Uint8Array),
+        U: dec(p.uv, Uint16Array),
         I: p.wide ? dec(p.idx, Uint32Array) : dec(p.idx, Uint16Array),
       };
     }
@@ -386,6 +401,17 @@ export class Colossus {
 
     this.mat = material(tex);
     this.u = this.mat.userData.u;
+    // piedra horneada en Blender: llega después; mientras tanto se usa la calculada
+    const url = (k) => `${source.base}coloso_${k}.webp`;
+    this.ready = Promise.all([texture(url('c'), true), texture(url('n')), texture(url('o'))]).then(
+      ([c, n, o]) => {
+        this.u.tBc.value = c;
+        this.u.tBn.value = n;
+        this.u.tBo.value = o;
+        this.u.uHQ.value = 1;
+      },
+      () => {},
+    );
     const skel = new THREE.Skeleton(
       this.bones,
       this.bones.map(() => new THREE.Matrix4()),
@@ -487,6 +513,7 @@ export class Colossus {
     const SI = new Uint8Array(nv * 4);
     const SW = new Uint8Array(nv * 4);
     const GA = new Float32Array(nv);
+    const U = new Uint16Array(nv * 2);
     const I = new Uint32Array(ni);
     let o = 0;
     let k = 0;
@@ -496,6 +523,7 @@ export class Colossus {
       P.set(p.P, o * 3);
       N.set(p.N, o * 3);
       R.set(p.R, o * 3);
+      U.set(p.U, o * 2);
 
       for (let j = 0; j < n * 3; j++) {
         C[o * 3 + j] = (p.C[j] / 255) ** 2;
@@ -530,6 +558,7 @@ export class Colossus {
     G.setAttribute('rme', new THREE.BufferAttribute(R, 3, true));
     G.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
     G.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4, true));
+    G.setAttribute('aUv', new THREE.BufferAttribute(U, 2, true));
     G.setAttribute('aG', new THREE.BufferAttribute(GA, 1));
     G.setIndex(new THREE.BufferAttribute(I, 1));
     G.boundingSphere = new THREE.Sphere(V(), 60);

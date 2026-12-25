@@ -15,6 +15,8 @@ pip install -r tools/requirements.txt
 | `audio/`     | `grabaciones.py` recorta y junta las grabaciones CC0 en `src/assets/sounds/`                                                                           |
 | `story/`     | `build_book.py` pasa `story/*.txt` al juego. `build_voices.py` graba los versos de `script.py`                                                         |
 
+`blender/anomalias.py <id>` y `blender/coloso.py` esculpen y hornean las Anomalías en `public/anomalias/`. `enemigos.py` y `utileria.py` hacen los enemigos y las piezas de la segunda mazmorra.
+
 `blender/` funciona con el paquete `bpy` 5.3 o dentro de Blender. `humano.py` necesita además los recursos CC0 de MPFB2 (variable `HUMANO`).
 
 `blender/caida.py` también se puede usar suelto: viste cualquier cuerpo con una capa, falda o túnica simulada.

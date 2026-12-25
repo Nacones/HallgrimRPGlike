@@ -278,7 +278,7 @@ export const commands = {
   },
   dash() {
     const k = CFG.dash;
-    const co = CUERPO[game.heroId].dash * (hasRelic('ligera') ? 0.7 : 1);
+    const co = CUERPO[game.heroId].dash * (hasRelic('ligera') ? 0.7 : 1) * (1 - player.gear.dash);
 
     if (game.dashCooldown > 0) {
       return denyCommand('dash');

@@ -80,3 +80,11 @@ Las habilidades (`combat/skills.js`) no tocan el motor: reciben `abilityKit`, un
 `tools/blender/armar.py` escribe `public/campeones/<id>.bin` y seis texturas. `characters/champion-assets.js` los lee: el cuerpo y la ropa son dos mallas con el mismo esqueleto, y cada triángulo de ropa lleva el hueco al que pertenece. Vestir un ítem solo rehace la lista de triángulos, así que un campeón vestido sigue siendo dos llamadas de dibujo más sus armas. Lo que una prenda tapa del cuerpo no se dibuja.
 
 Se usa `WebGLRenderer` con `MeshPhysicalMaterial` y GLSL propio, no `WebGPURenderer`: los efectos y el posprocesado están escritos en GLSL y así el juego funciona en más equipos.
+
+## La segunda mazmorra
+
+`enemies/egypt.js` descarga aparte sus enemigos, sus piezas y a Vharos, desde que se entra en la Herida. Las salas están en `world/egypt-rooms.js` (`act: 2`) y los corredores de trampas en `run/egypt-trials.js`.
+
+Las Anomalías de `public/anomalias/` son una malla de piedra y otra de luz con un hueso rígido por pedazo. `enemies/anomaly-model.js` las monta y `enemies/anomaly-body.js` las mueve: cada pose dice dónde van manos, pies y cadera, y la cinemática inversa dobla codos y rodillas. Al caminar, el apoyo retrocede a la velocidad del cuerpo, así que no patina.
+
+`run/scenes.js` guarda las escenas. Una escena es una función del tiempo que fija cámara y héroe; mientras dura, los enemigos no piensan y el héroe no recibe daño.

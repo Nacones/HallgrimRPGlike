@@ -92,6 +92,9 @@ export function damageEnemy(e, dmg, o = {}) {
       crit = true;
       dmg *= 1.9;
       e._expose = 0;
+    } else if (!o.noCrit && Math.random() < player.gear.crit) {
+      crit = true;
+      dmg *= 1.9;
     } else if (game.heroId === 'picaro' && o.melee && Math.random() < 0.2) {
       crit = true;
       dmg *= 1.8;

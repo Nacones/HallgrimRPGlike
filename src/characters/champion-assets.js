@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 const BASE = `${import.meta.env?.BASE_URL ?? './'}campeones/`;
-const VERSION = '13';
+const VERSION = '14';
 
 /** Huecos de equipo. El orden es el de los bits de la máscara que oculta la piel tapada. */
 export const SLOTS = ['cabeza', 'torso', 'manos', 'cintura', 'pies', 'manto'];
@@ -123,6 +123,7 @@ export function loadChampion(id) {
     const { cuerpo, armaR, armaL, escudo } = meshes;
     return {
       id,
+      skin: id.split('_')[0],
       rest: head.rest,
       chains: head.chains,
       legs: head.patas,
@@ -231,12 +232,15 @@ export function acquireTextures(id, kind, size = maxSize) {
     release() {
       if (--e.users === 0) {
         textures.delete(key);
-        e.ready.then((s) => {
-          for (const t of Object.values(s)) {
-            t.dispose();
-            t.image?.close?.();
-          }
-        });
+        // con margen: un cuadro a medio dibujar todavía puede estar usándolas
+        e.ready.then((s) =>
+          setTimeout(() => {
+            for (const t of Object.values(s)) {
+              t.dispose();
+              t.image?.close?.();
+            }
+          }, 1500),
+        );
       }
     },
   };

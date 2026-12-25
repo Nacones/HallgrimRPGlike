@@ -54,7 +54,7 @@ const onClipEvent = (n) => {
   }
 };
 
-for (const f of Object.values(fighters)) {
+export function wireHero(f) {
   f.anim.onEvent = onClipEvent;
   f.onStep = () =>
     sfx('footstep_stone', player.pos, {
@@ -62,6 +62,8 @@ for (const f of Object.values(fighters)) {
       pitch: randomBetween(0.9, 1.1),
     });
 }
+
+Object.values(fighters).forEach(wireHero);
 
 export const trailColor = () =>
   game.heroId === 'picaro'

@@ -33,6 +33,7 @@ import { cameraDirector } from './camera.js';
 import { gamepad } from './gamepad.js';
 import { step } from './loop.js';
 import { restartGame, returnToMenu, startGame } from './session.js';
+import { loadEgypt } from '../enemies/egypt.js';
 import { enemyContext } from '../enemies/enemy-context.js';
 import { clearAll, spawnAt, spawnGroup } from '../enemies/spawner.js';
 import { switchHero } from '../player/hero-switch.js';
@@ -42,6 +43,7 @@ import { ROOMS } from '../world/dungeon-rooms.js';
 /** API de depuración: la usan la consola del navegador y las pruebas de tests/e2e. */
 export function exposeDebugApi() {
   window.__game = {
+    loadEgypt,
     bondTest: chargeBond,
     clonesTest: danceOfShadows,
     RUN_coste: (sl) => pulseCost(sl, talents[game.heroId][sl].el),

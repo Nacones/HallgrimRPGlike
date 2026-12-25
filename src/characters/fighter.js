@@ -1607,7 +1607,7 @@ export function createFighter(scene, def, model, opt = {}) {
       }
 
       const old = held;
-      const skin = acquireTextures(model.id, 'piel', size);
+      const skin = acquireTextures(model.skin, 'piel', size);
       const gear = acquireTextures(model.id, 'ropa', size);
       const mine = (held = { size, skin, gear });
       mine.done = Promise.all([skin.ready, gear.ready]).then(([a, b]) => {

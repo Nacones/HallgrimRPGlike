@@ -312,10 +312,33 @@ def olas():
     return capa(a * 0.6 + 0.2, (0.66, 0.50, 0.30), suave(0.75, 0.95, a) * 0.55, 0.0, 0.7)
 
 
-TODOS = {n: f for n, f in globals().items() if callable(f) and n in "nudo nudo_ancho bandas triskel rayos nemes usej trenza borde greca greca_griega ondas lamelar escamas tartan jeroglificos cenefa_egipcia cenefa_mexica cenefa_griega cenefa_manto cenefa_norte olas".split()}
+def jaguar():
+    """rosetas oscuras sobre el pelaje"""
+    rng = np.random.default_rng(7)
+    u, v = ejes()
+    a, cen = np.zeros((N, N)), np.zeros((N, N))
+    P = []
+    for _ in range(4000):
+        q = rng.random(2)
+        if all(np.hypot(*(np.abs(q - z) - np.round(np.abs(q - z)))) > 0.105 for z in P):
+            P.append(q)
+    for q in P:
+        dx, dy = (u - q[0] + 0.5) % 1 - 0.5, (v - q[1] + 0.5) % 1 - 0.5
+        th, r = np.arctan2(dy, dx), np.hypot(dx, dy * 1.15)
+        f = rng.random() * 6
+        R = 0.036 * (1 + 0.16 * np.sin(th * 3 + f))
+        rota = suave(-0.35, 0.25, np.sin(th * rng.integers(3, 5) + f * 2) + 0.35)
+        a = np.maximum(a, suave(0.013, 0.007, np.abs(r - R)) * rota)
+        cen = np.maximum(cen, suave(R, R * 0.6, r))
+    C, D = capa(np.zeros((N, N)), (0.025, 0.016, 0.012), np.maximum(a, cen * 0.28), 0.0, 0.85)
+    C[..., :3] = np.where((a > 0.3)[..., None], C[..., :3], np.array([0.24, 0.10, 0.03]))
+    return C, D
+
+
+TODOS = {n: f for n, f in globals().items() if callable(f) and n in "nudo nudo_ancho bandas triskel rayos nemes usej trenza borde greca greca_griega ondas lamelar escamas tartan jeroglificos cenefa_egipcia cenefa_mexica cenefa_griega cenefa_manto cenefa_norte olas jaguar".split()}
 TODOS["escudo_nudo"] = nudo
 TODOS["greca_griega_radial"] = greca_griega
 # repeticiones (a lo largo de u, de v) cuando el dibujo va sobre una pieza
-REP = {"nudo": (9, 1), "nudo_ancho": (12, 1), "escudo_nudo": (4, 1), "bandas": (1, 1), "usej": (14, 1), "greca": (6, 1), "greca_griega": (10, 1), "greca_griega_radial": (8, 1), "ondas": (6, 2), "lamelar": (1, 1), "escamas": (1, 1), "tartan": (5, 5)}
+REP = {"nudo": (9, 1), "nudo_ancho": (12, 1), "escudo_nudo": (4, 1), "bandas": (1, 1), "usej": (14, 1), "greca": (6, 1), "greca_griega": (10, 1), "greca_griega_radial": (8, 1), "ondas": (6, 2), "lamelar": (1, 1), "escamas": (1, 1), "tartan": (5, 5), "jaguar": (2, 2)}
 # cenefas del bajo: repeticiones a lo ancho y cuántas veces cabe su alto en la tela
 BAJO = {"cenefa_griega": (3, 3.4), "cenefa_egipcia": (3, 3.2), "cenefa_mexica": (3, 3.0), "cenefa_norte": (2, 1.6)}

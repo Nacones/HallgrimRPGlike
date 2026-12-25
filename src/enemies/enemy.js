@@ -215,6 +215,7 @@ function makeGait(st, type, G) {
   };
 }
 
+/** da de alta un tipo de enemigo: animaciones, ataques y variantes */
 function register(kit) {
   const id = kit.id;
   const I = kit.idle;
@@ -3605,6 +3606,8 @@ class Enemy {
     }
   }
 }
+
+export const registerFoe = register;
 
 export function createEnemy(scene, type, opts) {
   return new Enemy(scene, type, opts);

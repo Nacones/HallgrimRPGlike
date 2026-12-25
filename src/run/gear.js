@@ -3,15 +3,62 @@
 /** orden en que aparecen */
 export const GEAR_ORDER = ['cintura', 'pies', 'torso', 'manos', 'manto', 'cabeza'];
 
-/** lo que da cada hueco, igual para todos los campeones */
-export const GEAR_EFFECT = {
-  cabeza: { text: '+7 % de daño', pow: 0.07 },
-  torso: { text: '−8 % de daño recibido', armor: 0.08 },
-  manos: { text: '+5 % de daño', pow: 0.05 },
-  cintura: { text: '+20 de vida', hp: 20 },
-  pies: { text: '+12 de aliento', sta: 12 },
-  manto: { text: '+14 de vida y −3 % de daño recibido', hp: 14, armor: 0.03 },
+const EFFECTS = {
+  /** repartido: el conjunto con el que se empieza */
+  temple: {
+    cabeza: { pow: 0.07 },
+    torso: { armor: 0.08 },
+    manos: { pow: 0.05 },
+    cintura: { hp: 20 },
+    pies: { sta: 12 },
+    manto: { hp: 14, armor: 0.03 },
+  },
+  /** todo al golpe, poca defensa */
+  furia: {
+    cabeza: { pow: 0.09, crit: 0.03 },
+    torso: { pow: 0.05, armor: 0.02 },
+    manos: { pow: 0.08 },
+    cintura: { hp: 8, crit: 0.03 },
+    pies: { sta: 14 },
+    manto: { pow: 0.04, crit: 0.04 },
+  },
+  /** aguante */
+  muro: {
+    cabeza: { hp: 24, armor: 0.03 },
+    torso: { armor: 0.12 },
+    manos: { pow: 0.03, armor: 0.03 },
+    cintura: { hp: 36 },
+    pies: { sta: 10, armor: 0.02 },
+    manto: { hp: 20, armor: 0.04 },
+  },
+  /** recargas cortas y mucho aliento */
+  presteza: {
+    cabeza: { cd: 0.06, pow: 0.03 },
+    torso: { armor: 0.05, cd: 0.03 },
+    manos: { cd: 0.05, pow: 0.03 },
+    cintura: { hp: 14, sta: 6 },
+    pies: { sta: 24 },
+    manto: { cd: 0.05, armor: 0.02 },
+  },
 };
+
+const pct = (x) => Math.round(x * 100);
+const TEXT = {
+  pow: (x) => `+${pct(x)} % de daño`,
+  armor: (x) => `−${pct(x)} % de daño recibido`,
+  hp: (x) => `+${x} de vida`,
+  sta: (x) => `+${x} de aliento`,
+  crit: (x) => `+${pct(x)} % de golpe certero`,
+  cd: (x) => `recargas ${pct(x)} % más cortas`,
+  kill: (x) => `cada muerte te cura un ${pct(x)} %`,
+  pulse: (x) => `+${x} de pulso máximo`,
+  dash: (x) => `esquivar cuesta un ${pct(x)} % menos`,
+};
+
+export const describe = (e) =>
+  Object.entries(e)
+    .map(([k, x]) => TEXT[k](x))
+    .join(' y ');
 
 export const GEAR_SLOT = {
   cabeza: 'Cabeza',
@@ -73,15 +120,210 @@ export const GEAR = {
   },
 };
 
-/** suma de lo que dan las piezas halladas */
-export function gearBonus(found) {
-  const b = { hp: 0, sta: 0, pow: 0, armor: 0 };
+/** Los tres conjuntos de cada campeón. El primero es GEAR; los otros dos se ganan a los jefes o se compran. */
+const set = (name, style, full, pieces) => ({ name, style, full, pieces });
+const P = (cabeza, torso, manos, cintura, pies, manto) => ({
+  cabeza,
+  torso,
+  manos,
+  cintura,
+  pies,
+  manto,
+});
 
-  for (const slot of found) {
-    const e = GEAR_EFFECT[slot];
+export const SETS = {
+  guerrero: [
+    set('Señor del lobo', 'temple', { kill: 0.05 }, GEAR.guerrero),
+    set(
+      'Einherjar',
+      'muro',
+      { armor: 0.08 },
+      P(
+        'Yelmo alado de valquiria',
+        'Loriga de Asgard',
+        'Brazales de Gungnir',
+        'Faldón del Valhalla',
+        'Grebas del Bifröst',
+        'Manto de los elegidos',
+      ),
+    ),
+    set(
+      'Ulfhednar',
+      'furia',
+      { crit: 0.12 },
+      P(
+        'Cabeza de Hati',
+        'Correas del trance',
+        'Vendas de sangre',
+        'Faldellín de guerra',
+        'Pieles de la jauría',
+        'Lomo de Sköll',
+      ),
+    ),
+  ],
+  cazador: [
+    set('Cacería Salvaje', 'temple', { dash: 0.2 }, GEAR.cazador),
+    set(
+      'Morrigan',
+      'furia',
+      { crit: 0.12 },
+      P(
+        'Corona de cuervos',
+        'Corsé de la reina fantasma',
+        'Guantes de Badb',
+        'Falda de la batalla',
+        'Botas de Macha',
+        'Plumaje de Nemain',
+      ),
+    ),
+    set(
+      'Tuatha Dé Danann',
+      'presteza',
+      { pulse: 25 },
+      P(
+        'Astas de la cierva blanca',
+        'Coraza de Nuada',
+        'Brazales de plata viva',
+        'Falda del lago',
+        'Grebas de Lugh',
+        'Capa de Manannán',
+      ),
+    ),
+  ],
+  sacerdote: [
+    set('Heraldo de Ra', 'temple', { pulse: 20 }, GEAR.sacerdote),
+    set(
+      'Anubis',
+      'muro',
+      { kill: 0.06 },
+      P(
+        'Máscara del chacal',
+        'Coraza del embalsamador',
+        'Brazales del juicio',
+        'Shenti de la Duat',
+        'Grebas de la balanza',
+        'Hombreras y manto del ocaso',
+      ),
+    ),
+    set(
+      'Sekhmet',
+      'furia',
+      { pow: 0.1 },
+      P(
+        'Nemes de la leona',
+        'Escamas del sol airado',
+        'Brazaletes de sangre',
+        'Faldón del desierto rojo',
+        'Sandalias de la plaga',
+        'Plumas de fuego',
+      ),
+    ),
+  ],
+  brujo: [
+    set('Espejo humeante', 'temple', { kill: 0.05 }, GEAR.brujo),
+    set(
+      'Guerrero jaguar',
+      'furia',
+      { crit: 0.12 },
+      P(
+        'Fauces del ocelotl',
+        'Piel de Tepeyóllotl',
+        'Garras de la noche',
+        'Maxtlatl del monte',
+        'Grebas del sol nocturno',
+        'Lomo del jaguar',
+      ),
+    ),
+    set(
+      'Señor del Mictlán',
+      'presteza',
+      { cd: 0.1 },
+      P(
+        'Cráneo de Mictlantecuhtli',
+        'Costillar de los muertos',
+        'Huesos del antebrazo',
+        'Faldón del noveno piso',
+        'Tibias talladas',
+        'Tilma de los búhos',
+      ),
+    ),
+  ],
+  picaro: [
+    set('Kitsune', 'temple', { dash: 0.2 }, GEAR.picaro),
+    set(
+      'Oni',
+      'muro',
+      { pow: 0.1 },
+      P(
+        'Máscara de Shuten-dōji',
+        'Dō de laca roja',
+        'Kote del ogro',
+        'Kusazuri de Rashōmon',
+        'Suneate carmesí',
+        'Melena y sode del oni',
+      ),
+    ),
+    set(
+      'Tengu',
+      'presteza',
+      { dash: 0.3 },
+      P(
+        'Máscara de Sōjōbō',
+        'Suikan del monte Kurama',
+        'Mangas del viento',
+        'Hakama del yamabushi',
+        'Geta de la cumbre',
+        'Alas del tengu',
+      ),
+    ),
+  ],
+  mago: [
+    set('Hécate', 'temple', { cd: 0.08 }, GEAR.mago),
+    set(
+      'Oráculo de Apolo',
+      'furia',
+      { pulse: 25 },
+      P(
+        'Corona de rayos',
+        'Coraza de Delfos',
+        'Brazaletes de la lira',
+        'Quitón del oráculo',
+        'Sandalias de Pitón',
+        'Clámide carmesí',
+      ),
+    ),
+    set(
+      'Corte de Hades',
+      'muro',
+      { kill: 0.06 },
+      P(
+        'Corona de Dis',
+        'Coraza de la Estigia',
+        'Brazales de Caronte',
+        'Peplo de Perséfone',
+        'Grebas del Tártaro',
+        'Manto de las sombras',
+      ),
+    ),
+  ],
+};
 
-    for (const k in b) {
-      b[k] += e?.[k] ?? 0;
+/** lo que da una pieza de un conjunto */
+export const pieceEffect = (hero, n, slot) => EFFECTS[SETS[hero][n].style][slot];
+
+const ZERO = { hp: 0, sta: 0, pow: 0, armor: 0, crit: 0, cd: 0, kill: 0, pulse: 0, dash: 0 };
+
+/** suma de lo que dan las piezas halladas; las seis juntas despiertan el don del conjunto */
+export function gearBonus(hero, n, found) {
+  const b = { ...ZERO };
+  const all = GEAR_ORDER.every((s) => found.includes(s));
+
+  for (const e of [
+    ...found.map((s) => pieceEffect(hero, n, s)),
+    ...(all ? [SETS[hero][n].full] : []),
+  ]) {
+    for (const k in e) {
+      b[k] += e[k];
     }
   }
 
@@ -93,3 +335,6 @@ export const nextGear = (found) => GEAR_ORDER.find((s) => !found.includes(s)) ??
 
 /** precio en la tienda: sube con lo que ya se lleva */
 export const gearPrice = (found) => 95 + found.length * 30;
+
+/** los conjuntos segundo y tercero cuestan más: cambian todas las piezas a la vez */
+export const setPrice = (n) => [0, 260, 340][n];

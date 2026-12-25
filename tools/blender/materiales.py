@@ -37,6 +37,7 @@ M = {
     "hoja": dict(srf=4, rug=0.62, rug_var=0.12, var=0.5, esc=30, grano="nervios", alt=0.0010, desg=(0.34, 0.24, 0.08), desg_k=0.7, desg_m=0),
     "soga": dict(srf=4, rug=0.92, rug_var=0.04, var=0.4, esc=60, grano="mechas", alt=0.0012, suc=0.8),
     "papel": dict(srf=4, rug=0.88, rug_var=0.04, var=0.12, esc=20, grano="liso", suc=0.4, suc_c=(0.2, 0.13, 0.07)),
+    "roca": dict(srf=0, rug=0.88, rug_var=0.10, var=0.42, esc=9, grano="roca", alt=0.0022, desg=(0.62, 0.58, 0.52), desg_k=0.6, suc=0.9, suc_c=(0.035, 0.030, 0.034)),
     "brillo": dict(srf=0, rug=0.35, rug_var=0.05, var=0.1, esc=30, grano="liso", suc=0.0),
 }
 SRF = {k: v["srf"] for k, v in M.items()}
@@ -191,6 +192,17 @@ def crear(nombre, tipo, dibujo=None):
             f = r.rampa(o, 0.17, 0.22)
             col = r.mezcla(f, (0.92, 0.93, 0.95), r.mezcla(1.0, col, (0.72, 0.74, 0.78), "MULTIPLY"))
             rug = r.mat("ADD", rug, r.entre(f, 0.2, 0.0))
+    elif g == "roca":
+        # estratos, lajas y poros
+        e = r.ruido(r.estira(P, (0.35, 2.6, 0.35), (0.25, 0, 0.12)), 16, 5, 0.62)
+        l = r.celdas(P, 11)
+        po = r.rampa(r.celdas(P, 70, "F1"), 0.08, 0.30)
+        f = r.rampa(l, 0.0, 0.045)
+        alt = r.mat("ADD", r.mat("MULTIPLY", e, 0.9), r.mat("ADD", r.mat("MULTIPLY", f, 0.30), r.mat("MULTIPLY", po, 0.22)))
+        col = r.mezcla(1.0, col, r.n("ShaderNodeCombineColor", *[r.rampa(e, 0.34, 0.66, 0.62, 1.28)] * 3), "MULTIPLY")
+        col = r.mezcla(r.mat("MULTIPLY", r.rampa(r.ruido(P, 5, 3), 0.52, 0.66), 0.45), col, r.mezcla(1.0, col, (0.72, 0.80, 1.05), "MULTIPLY"))
+        col = r.mezcla(f, r.mezcla(1.0, col, (0.40, 0.36, 0.38), "MULTIPLY"), col)
+        rug = r.mat("ADD", rug, r.mat("MULTIPLY", r.rampa(e, 0.4, 0.6), -0.08))
     elif g == "martillado":
         c = r.celdas(P, 95, "SMOOTH_F1")
         alt = r.mat("ADD", r.mat("MULTIPLY", c, 0.7), r.mat("MULTIPLY", n2, 0.25))

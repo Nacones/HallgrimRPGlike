@@ -1,5 +1,17 @@
 # Cambios
 
+## 0.14.0
+
+- Segunda mazmorra, egipcia: siete salas al otro lado del fragmento, con enemigos propios (momias, medjay, úreos, setitas) más duros y mejor coordinados. Las momias se vuelven a coser una vez si no las quemas.
+- Dos corredores solo de trampas. A veces espera en ellos el Rey sin Nombre, un enemigo legendario con mejor recompensa.
+- Jefe nuevo: Vharos, el Perro de las Mil Ciegas. No ve, oye: el ruido que haces decide a dónde va. Las campanas lo atraen y se estrella contra ellas.
+- Escenas: comienzo de la partida, caída de cada jefe, el fragmento que te traga y la llegada a la arena. Se saltan con Espacio.
+- Tres conjuntos de equipo por campeón, cada uno de una figura de su mitología, con aspecto y números distintos. Se ganan de los jefes o se compran, y se cambian desde el mapa.
+- Anomalías esculpidas de nuevo en Blender, con el detalle horneado en texturas. La del final de la primera mazmorra también.
+- Compañeros invocados: aparecen al encadenar tres reacciones y atacan con el elemento que los llamó. El indicador enseña cuánto falta.
+- Dobles de sombra que se colocan alrededor del objetivo y golpean por turnos.
+- Nivel máximo 20.
+
 ## 0.13.1
 
 - Mano de la arquera corregida: engancha la cuerda con tres dedos, se abre al soltar y cae relajada al correr. La flecha solo aparece cuando la mano está en la cuerda.

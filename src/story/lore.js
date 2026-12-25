@@ -104,9 +104,11 @@ export const PASO_JEFE = {
   reina: "Sostiene una ola en alto sobre tres mil bocas abiertas.",
   heraldo: "Sabe lo que falta en la cuenta del mundo. Lo calló.",
   legendario: "No consigues recordar dónde lo has visto.",
+  vharos: "Le sacaron los ojos para que no contara. Aprendió a oír quién miente.",
 };
 /** últimas palabras: título, texto y, si hace falta, según quién lo venza */
 export const ADIOS = {
+  vharos: ["Vharos", "«Qué callado estás. Así sonaba la casa antes.»"],
   coloso: ["Vörnir", "«Cierra al salir. Pero mira primero si viene alguien.»"],
   reina: [
     "Ysolde",

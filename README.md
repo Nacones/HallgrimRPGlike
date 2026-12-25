@@ -2,7 +2,7 @@
 
 RPG de acción isométrico de fantasía oscura para el navegador, hecho con [Three.js](https://threejs.org).
 
-El tiempo se partió, los dioses cayeron al barro y del hueco salieron las Anomalías. Eliges un campeón, bajas por una mazmorra de diecisiete salas y combinas elementos para llegar vivo hasta la Herida.
+El tiempo se partió, los dioses cayeron al barro y del hueco salieron las Anomalías. Eliges un campeón, bajas por una mazmorra de diecisiete salas hasta la Herida y, si sales vivo, cruzas a otra de siete enterrada en la arena.
 
 - **Seis campeones** de seis mitologías, con carga propia: furia, carcaj, fe, sangre, veneno o runas.
 - **Equipo visible**: empiezas casi sin nada y cada pieza que hallas cambia tu aspecto y tus números.

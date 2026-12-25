@@ -449,7 +449,7 @@ export function createMenu(root, U) {
       },
       {
         key: 'N',
-        tip: 'Dieciséis cantos hacia abajo. Donde cese el acero, hablarán los ecos.',
+        tip: 'Dos mazmorras: la que baja hasta la Herida y la que hay al otro lado.',
       },
     );
     item(
@@ -491,6 +491,10 @@ export function createMenu(root, U) {
         },
       );
     }
+    item(s, 'Galería', () => window.open('./gallery/', '_blank', 'noopener'), {
+      key: 'V',
+      tip: 'Las cinco Anomalías de cerca. Se abre en otra pestaña.',
+    });
     item(s, 'Guía de combate', () => U.guide(), {
       key: 'G',
       tip: 'Elementos, reacciones, enemigos y pasivas de cada clase.',

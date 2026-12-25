@@ -1273,13 +1273,13 @@ def bufanda(C):
     return out
 
 
-def plumas(C, y0, n, largo, col, sale, mat="pluma", dibujo=None, solo_hombro=False):
+def plumas(C, y0, n, largo, col, sale, mat="pluma", dibujo=None, solo_hombro=False, sobre=False):
     """hilera de plumas sobre los hombros"""
     from piezas import pluma
 
     out = []
     m = (np.abs(C.X[:, 1] - y0) < 0.05) & (C.brazo < 0.5)
-    q, N = C.X[m], C.N[m]
+    q, N = (C.ropa() if sobre else C.X)[m], C.N[m]
     an = np.linspace(-np.pi, np.pi, 181)
     D = np.stack([np.sin(an), 0 * an, np.cos(an)], 1)
     J_ = ((q - [0, y0, 0]) @ D.T - 2.2 * np.abs(q[:, 1] - y0)[:, None]).argmax(0)
@@ -1299,10 +1299,19 @@ def plumas(C, y0, n, largo, col, sale, mat="pluma", dibujo=None, solo_hombro=Fal
 
 def vestir(hid):
     """todas las piezas del campeón, listas para hornear, y sus armas"""
-    C = Cuerpo(hid)
-    H = base.heroe(hid)
-    P = globals()[hid](C)
-    viejas, _, armas = heroes.TRAJES[hid](H)
+    import conjuntos
+
+    quien = hid.split("_")[0]
+    C = Cuerpo(quien)
+    H = base.heroe(quien)
+    _, _, armas = heroes.TRAJES[quien](H)
+    if hid in conjuntos.TODOS:
+        P, viejas = conjuntos.TODOS[hid](C, H)
+        for p in (p for q in armas.values() for p in q):
+            p.mat, p.col = conjuntos.ARMAS.get(hid, {}).get(p.mat, (p.mat, p.col))
+    else:
+        P = globals()[hid](C)
+        viejas = heroes.TRAJES[hid](H)[0]
     P += ajustar(C, H, viejas, P)
     for p in P:
         if p.mat == "mascara":  # orejas de zorro: más cortas, anchas y abiertas

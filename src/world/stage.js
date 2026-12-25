@@ -18,7 +18,53 @@ const G = (lift, mid, gain, sat) => ({
 });
 
 /** m: musgo/humedad/polvo/hollín · hemi+moon: ambiente tenue (el dibujo lo hacen las luces horneadas) · mist/deep: bruma y abismo · mote: polvo o ascuas */
+const ARENISCA = [2.0, 1.46, 0.88];
+
 export const THEMES = {
+  arena: {
+    stone: ARENISCA,
+    egypt: true,
+    m: [0.02, 0.0, 0.95, 0.15],
+    hemi: 0x8c7a5c,
+    hemiI: 2.1,
+    moon: 0xffd49a,
+    moonI: 1.7,
+    grade: G([0.004, 0.001, 0.0], [1.04, 1, 0.92], [1.08, 1, 0.86], 1.06),
+    rune: [0.55, 0.26, 0.04],
+    mist: [0.07, 0.05, 0.028],
+    deep: [0.1, 0.062, 0.026],
+    mote: [1.2, 0.85, 0.45],
+  },
+  tumba: {
+    stone: [1.75, 1.32, 0.9],
+    egypt: true,
+    m: [0.0, 0.0, 0.8, 0.5],
+    hemi: 0x6a5c50,
+    hemiI: 1.95,
+    moon: 0xe8b070,
+    moonI: 1.3,
+    grade: G([0.002, 0, 0.004], [1.03, 1, 0.94], [1.07, 0.99, 0.88], 1.06),
+    rune: [0.6, 0.24, 0.03],
+    mist: [0.05, 0.034, 0.02],
+    deep: [0.075, 0.042, 0.018],
+    mote: [1.1, 0.75, 0.4],
+  },
+  juicio: {
+    stone: [1.85, 1.34, 0.86],
+    egypt: true,
+    m: [0.0, 0.05, 0.7, 0.45],
+    hemi: 0x74604c,
+    hemiI: 2.0,
+    moon: 0xffbe74,
+    moonI: 1.35,
+    grade: G([0.004, 0, 0.003], [1.04, 0.99, 0.93], [1.09, 0.99, 0.86], 1.08),
+    rune: [0.7, 0.28, 0.03],
+    mist: [0.06, 0.038, 0.02],
+    deep: [0.1, 0.05, 0.016],
+    mote: [1.3, 0.8, 0.35],
+    ember: true,
+  },
+
   umbral: {
     m: [0.4, 0.3, 0.4, 0.15],
     hemi: 0x5f7396,
@@ -476,6 +522,22 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
     setSeed(1000 + d.seed * 77);
     const T = THEMES[d.theme];
     const bag = Bag();
+
+    // la piedra toma el color de su cantera
+    if (T.stone) {
+      const { add } = bag;
+
+      bag.add = (key, g, m, o = {}) => {
+        if (key !== 'wall' && key !== 'col' && key !== 'floor') {
+          return add(key, g, m, o);
+        }
+
+        const t = o.tint ?? 1;
+        const c = typeof t === 'number' ? [t, t, t] : t;
+        return add(key, g, m, { ...o, tint: c.map((v, i) => v * T.stone[i]) });
+      };
+    }
+
     const col = [];
     const sites = [];
     const fl = [];
@@ -1576,23 +1638,25 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
               wallAt(s, e * (DW + 0.16), 0.25, 0.36),
               { tint: 0.95 },
             );
-            bag.add(
-              'wall',
-              horn(
-                [
-                  [0, 3.4, 0.5],
-                  [e * 0.1, 4.4, 0.62],
-                  [-e * 0.35, 5.2, 0.75],
-                  [-e * 0.95, 5.6, 0.8],
-                ],
-                0.26,
-                0.04,
-                8,
-                12,
-              ),
-              wallAt(s, e * (DW + 0.3), 0, 0),
-              { tint: [1.5, 1.35, 1.1], smooth: true },
-            );
+            if (!T.egypt) {
+              bag.add(
+                'wall',
+                horn(
+                  [
+                    [0, 3.4, 0.5],
+                    [e * 0.1, 4.4, 0.62],
+                    [-e * 0.35, 5.2, 0.75],
+                    [-e * 0.95, 5.6, 0.8],
+                  ],
+                  0.26,
+                  0.04,
+                  8,
+                  12,
+                ),
+                wallAt(s, e * (DW + 0.3), 0, 0),
+                { tint: [1.5, 1.35, 1.1], smooth: true },
+              );
+            }
           }
 
           bag.add(

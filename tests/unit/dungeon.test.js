@@ -2,7 +2,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ROOMS } from '../../src/world/dungeon-rooms.js';
 
-const ENEMY_TYPES = ['melee', 'archer', 'brute', 'huskarl', 'berserker', 'nigromante'];
+const ENEMY_TYPES = [
+  'momia',
+  'medjay',
+  'ureo',
+  'setita',
+  'faraon',
+  'melee',
+  'archer',
+  'brute',
+  'huskarl',
+  'berserker',
+  'nigromante',
+];
 const rooms = Object.entries(ROOMS);
 
 test('todas las salas tienen nombre, tamaño y lugar en el mapa', () => {

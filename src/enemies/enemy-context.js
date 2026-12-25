@@ -1,9 +1,9 @@
 // Lo que un enemigo puede ver y hacer sobre el mundo. `idleContext` es la versión sin inteligencia.
 import { TAU, angleDelta, clamp, vec3 } from '../core/math.js';
-import { CFG } from '../core/config.js';
+import { CFG, options } from '../core/config.js';
 import { enemies, game, player, projectiles, zones } from '../core/state.js';
 import { tmp3 } from '../core/scratch.js';
-import { camera, fx, room } from '../core/engine.js';
+import { camera, fx, post, room } from '../core/engine.js';
 import { createZone } from '../combat/areas.js';
 import { receiveHit } from '../combat/defense.js';
 import { fireProjectile } from '../combat/projectiles.js';
@@ -160,4 +160,21 @@ export const idleContext = {
   ...enemyContext,
   ai: false,
   player: { pos: vec3(), vel: vec3(), alive: false, radius: 0.4 },
+};
+
+// luz general: algunos jefes apagan la sala
+let dimTo = 1;
+let dimNow = 1;
+
+enemyContext.dim = (k) => {
+  dimTo = k;
+};
+
+enemyContext.dimStep = (dt) => {
+  if (Math.abs(dimNow - dimTo) < 0.004) {
+    return;
+  }
+
+  dimNow += (dimTo - dimNow) * (1 - Math.exp(-dt * 2.5));
+  post.set('exposure', (0.72 + 0.56 * options.brillo) * dimNow);
 };

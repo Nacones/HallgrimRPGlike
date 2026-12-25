@@ -20,6 +20,7 @@ if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
 import atuendo
 import base
+import conjuntos
 import hornear
 import materiales
 import pelo
@@ -33,7 +34,7 @@ def montar(hid):
     """todos los ítems en una malla de Blender con sus atributos"""
     C, P = atuendo.vestir(hid)
     K = pelo.Cabeza(C.X, C.F, C.ojos, C.J)
-    mech, cad_pelo = pelo.peinar(hid, K)
+    mech, cad_pelo = pelo.peinar(hid.split("_")[0], K)
     nb = len(atuendo.HUESOS)
     cadenas, inicio = [], {}
     k = nb
@@ -163,6 +164,12 @@ def malla_ropa(o, G, D, uv):
 # mechones que el casco o la máscara de cada campeón tapan
 def tapado(hid, V, cen):
     c, r = V.mean(0), V[0]
+    modo = conjuntos.TAPA.get(hid)
+    if modo == "aire":
+        return False
+    if modo == "gorro":
+        return r[1] > cen[1] + 0.02 and r[2] < cen[2] + 0.02 and c[1] > cen[1] - 0.05
+    hid = hid.split("_")[0]
     if hid == "guerrero":
         return r[1] > cen[1] + 0.005 and r[2] < cen[2] + 0.03 and c[1] > cen[1] - 0.03
     if hid == "brujo":
@@ -179,7 +186,7 @@ def malla_cuerpo(hid, D):
     U = np.concatenate([C.uv[:, [0, 1, 2]], C.uv[:, [0, 2, 3]]])
     ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])
     T, U = T[ok], U[ok]
-    fi = np.load(os.path.join(AQUI, "cuerpos.npz"))[hid + "_interior"]
+    fi = np.load(os.path.join(AQUI, "cuerpos.npz"))[C.hid + "_interior"]
     X = C.X
     NN = C.normales(X)
     cub = np.zeros(len(C.X), int)
@@ -334,7 +341,7 @@ def hacer(hid, res=2048, carpeta="public/campeones", tmp="/tmp/horno", muestras=
         for k, l, q in (("color", res, 84), ("normal", res, 88), ("orm", res // 2, 82)):
             im = cv2.imread(os.path.join(tmp, f"{hid}_{k}.png"))
             webp(im, os.path.join(carpeta, f"{hid}_ropa_{k[0]}.webp"), l, q)
-    if pintar:
+    if pintar and hid not in conjuntos.TODOS:  # la piel es la misma en los tres conjuntos
         c, r, nm = piel.pintar(hid, res)
         for k, im, l, q in (("c", c, res, 86), ("n", nm, res, 88), ("o", r, res // 2, 82)):
             webp((np.clip(im, 0, 1)[..., ::-1] * 255 + 0.5).astype("u1"), os.path.join(carpeta, f"{hid}_piel_{k}.webp"), l, q)

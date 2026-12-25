@@ -4,6 +4,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { buildAnomaly, loadAnomaly, source } from '../src/enemies/anomaly-model.js';
+
+source.base = '../anomalias/';
 
 const $ = (q) => document.querySelector(q);
 const PI = Math.PI;
@@ -91,92 +94,8 @@ S.add(rim2);
 const cl = new THREE.PointLight(0xb080ff, 1.5, 5, 1.7);
 S.add(cl);
 const T = { value: 0 };
-const EN = { value: 1 };
 const NOISE = `float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 
-/** k: 0 piedra con grietas de luz · 1 hierro · 2 madera · 3 hueso y tela · 4 pluma */
-const solid = (k) => {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
-
-  m.onBeforeCompile = (s) => {
-    s.uniforms.uT = T;
-    s.uniforms.uE = EN;
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 rme;varying vec3 vR,vP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=rme;vP=position;');
-    s.fragmentShader = s.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>\n#define K ${k}\nvarying vec3 vR,vP;uniform float uT,uE;${NOISE}`,
-      )
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-float px=length(fwidth(vP)),a1=n3(vP*22.),a2=n3(vP*61.+7.),a3=n3(vP*150.),fa=1.-smoothstep(.2,.7,px*150.),hgt=0.,crk=0.,rg=0.;
-#if K==0
- float st=n3(vec3(vP.x*7.,vP.y*30.,vP.z*7.)),lk=abs(n3(vP*6.+19.)-.5+(n3(vP*21.)-.5)*.17),ln=abs(n3(vP*9.+4.)-.5+(n3(vP*33.)-.5)*.13),zn=smoothstep(.54,.66,n3(vP*2.7+11.));
- diffuseColor.rgb*=(.66+.46*a1)*(.84+.28*a2)*(.90+.2*st);float dk=smoothstep(.018+px,.002,ln)*smoothstep(.42,.6,n3(vP*4.+2.));diffuseColor.rgb*=1.-.62*dk;
- crk=smoothstep(.014+px*.7,.002,lk)*zn;float gh=smoothstep(.11,.0,lk)*zn;diffuseColor.rgb*=1.-.5*gh;crk+=gh*gh*.07;hgt=a1*.7+a2*.3+st*.12-dk*.6-gh*.6;rg=(a2-.5)*.3;
-#elif K==1
- diffuseColor.rgb*=.55+.9*a1*(.6+.8*a2);hgt=a1*.3+a2*.35;rg=(a1-.5)*.5;
-#elif K==2
- float gr=n3(vec3(vP.x*70.,vP.y*7.,vP.z*70.)),g2=n3(vec3(vP.x*190.,vP.y*11.,vP.z*190.));diffuseColor.rgb*=(.45+.85*gr)*(.75+.5*g2);hgt=gr*.6+g2*.3;
-#else
- diffuseColor.rgb*=(.62+.55*a1)*(.8+.4*a2);hgt=a1*.3+a2*.3;
-#endif`,
-      )
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vR.x+rg,.12,1.);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vR.y;')
-      .replace(
-        '#include <normal_fragment_maps>',
-        `{vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);float hx=dFdx(hgt),hy=dFdy(hgt);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float d=dot(dx,r1);normal=normalize(abs(d)*normal-sign(d)*(hx*r1+hy*r2)*${k === 0 ? '.016' : '.010'});}`,
-      )
-      .replace(
-        '#include <emissivemap_fragment>',
-        'totalEmissiveRadiance+=vec3(.62,.30,1.35)*(max(vR.z,0.)*3.+crk*2.6*(.65+.35*sin(uT*1.7+vP.y*9.)))*uE;',
-      );
-  };
-
-  m.customProgramCacheKey = () => 'an' + k;
-  return m;
-};
-
-const MAT = {
-  roca: solid(0),
-  mascara: solid(0),
-  rueda: solid(0),
-  hierro: solid(1),
-  madera: solid(2),
-  hueso: solid(3),
-  tela: solid(3),
-  pluma: solid(3),
-};
-MAT.tela.side = 2;
-MAT.luz = new THREE.ShaderMaterial({
-  uniforms: { uT: T, uE: EN },
-  vertexShader:
-    'varying vec3 p,n,w;void main(){p=position;n=normalMatrix*normal;vec4 q=modelViewMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*q;}',
-  fragmentShader: `varying vec3 p,n,w;uniform float uT,uE;${NOISE}void main(){float a=n3(p*14.+vec3(0.,-uT*1.5,uT*.3)),b=n3(p*33.+vec3(uT*.7,uT*2.1,0.)),f=pow(1.-abs(a*2.-1.),7.)+.7*pow(1.-abs(b*2.-1.),9.),r=abs(dot(normalize(n),normalize(-w)));gl_FragColor=vec4((vec3(.085,.030,.23)+vec3(.60,.26,1.45)*f*1.35+vec3(1.,.85,1.2)*pow(f,3.)*.55)*(.35+.65*r)*uE,1.);\n#include <tonemapping_fragment>\n}`,
-});
-MAT.venda = MAT.luz;
-const fireM = new THREE.ShaderMaterial({
-  transparent: true,
-  depthWrite: false,
-  blending: THREE.AdditiveBlending,
-  uniforms: { uT: T, uE: EN },
-  vertexShader:
-    'attribute vec4 a;varying vec2 v;varying float k;uniform float uT;void main(){v=uv;k=a.w;vec4 q=modelViewMatrix*vec4(position*0.,1.);q.xy+=(position.xy+vec2(0.,.42))*vec2(a.x,a.y);gl_Position=projectionMatrix*q;}',
-  fragmentShader: `varying vec2 v;varying float k;uniform float uT,uE;${NOISE}void main(){vec2 u=v*2.-1.;float y=v.y,n=n3(vec3(u.x*2.4,y*2.6-uT*2.3,k))*.62+n3(vec3(u.x*6.,y*6.-uT*3.7,k+4.))*.38;float w=(1.-y)*.85+.05,d=1.-abs(u.x+(n-.5)*.9*y)/w;float f=clamp(d*1.7,0.,1.)*smoothstep(0.,.10,y)*smoothstep(1.,.35,y+(.5-n)*.8);f*=smoothstep(.22,.62,n+.35*(1.-y));gl_FragColor=vec4(mix(vec3(.30,.08,.92),vec3(.92,.55,1.5),pow(f,3.))*f*.72*uE,1.);}`,
-});
-const voidM = new THREE.ShaderMaterial({
-  transparent: true,
-  depthWrite: false,
-  side: 2,
-  uniforms: { uT: T, uE: EN },
-  vertexShader:
-    'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `varying vec2 v;uniform float uT,uE;${NOISE}void main(){float r=length(v),a=atan(v.y,v.x);if(r>1.)discard;float sw=r*7.-uT*1.5;float s=n3(vec3(cos(a+sw*.55)*2.2,sin(a+sw*.55)*2.2,r*5.-uT*.8)),q=n3(vec3(cos(a*2.+sw)*3.,sin(a*2.+sw)*3.,r*13.));float hole=smoothstep(.36,.44,r),ring=exp(-abs(r-.47)*17.);vec3 c=(vec3(.42,.17,1.10)*pow(s,1.5)*2.3+vec3(1.1,.8,1.5)*pow(q,3.)*1.5)*pow(1.-r,.75)*hole+vec3(1.5,1.05,2.1)*ring*hole;gl_FragColor=vec4(c*uE,max(1.-hole,smoothstep(1.,.62,r)*(.45+.55*s)));\n#include <tonemapping_fragment>\n}`,
-});
 // suelo y fondo
 const ground = new THREE.Mesh(
   new THREE.CircleGeometry(16, 64).rotateX(-PI / 2),
@@ -245,14 +164,6 @@ comp.addPass(new RenderPass(S, cam));
 const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.3, 0.5, 1.0);
 comp.addPass(bloom);
 comp.addPass(new OutputPass());
-const dec = (b, A) => {
-  const s = atob(b);
-  const a = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) {
-    a[i] = s.charCodeAt(i);
-  }
-  return new A(a.buffer);
-};
 const cache = {};
 let M = null;
 let cur = 0;
@@ -267,67 +178,9 @@ let alive = true;
 let auto = true;
 let tq = 0;
 
-function build(D) {
-  const g = new THREE.Group();
-  const B = {};
-  const rest = {};
-  for (const b in D.bones) {
-    B[b] = new THREE.Group();
-    B[b].name = b;
-  }
-  for (const b in D.bones) {
-    const { p, r } = D.bones[b];
-    const q = r ? D.bones[r].p : [0, 0, 0];
-    B[b].position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
-    rest[b] = B[b].position.clone();
-    (r ? B[r] : g).add(B[b]);
-  }
-  let tr = 0;
-  for (const p of D.parts) {
-    const q = dec(p.pos, Uint16Array);
-    const P = new Float32Array(q.length);
-    for (let i = 0; i < q.length; i++) {
-      P[i] = p.lo[i % 3] + (q[i] / 65535) * (p.hi[i % 3] - p.lo[i % 3]);
-    }
-    const G = new THREE.BufferGeometry();
-    G.setAttribute('position', new THREE.BufferAttribute(P, 3));
-    G.setAttribute('normal', new THREE.BufferAttribute(dec(p.nor, Int8Array), 3, true));
-    if (p.col) {
-      const c = dec(p.col, Uint8Array);
-      const C = new Float32Array(c.length);
-      for (let i = 0; i < c.length; i++) {
-        C[i] = (c[i] / 255) ** 2;
-      }
-      G.setAttribute('color', new THREE.BufferAttribute(C, 3));
-      G.setAttribute('rme', new THREE.BufferAttribute(dec(p.rme, Uint8Array), 3, true));
-    }
-    G.setIndex(new THREE.BufferAttribute(dec(p.idx, Uint16Array), 1));
-    tr += G.index.count / 3;
-    const o = new THREE.Mesh(G, MAT[p.m] || MAT.roca);
-    o.castShadow = o.receiveShadow = !/luz|venda/.test(p.m);
-    B[p.b].add(o);
-  }
-  const vo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), voidM);
-  vo.scale.setScalar(D.vr * 2.9);
-  vo.renderOrder = 3;
-  B.vortice.add(vo);
-  for (const [b, p, s] of D.fuego) {
-    for (let i = 0; i < 3; i++) {
-      const G = new THREE.PlaneGeometry(1, 1);
-      const a = new Float32Array(16);
-      for (let k = 0; k < 4; k++) {
-        a.set([s * (1.0 - i * 0.22), s * (1.7 - i * 0.3), 0, i * 3.7 + p[0]], k * 4);
-      }
-      G.setAttribute('a', new THREE.BufferAttribute(a, 4));
-      const o = new THREE.Mesh(G, fireM);
-      const q = D.bones[b].p;
-      o.position.set(p[0] - q[0] + (i - 1) * s * 0.1, p[1] - q[1], p[2] - q[2] + 0.02 * i);
-      o.frustumCulled = false;
-      o.renderOrder = 4;
-      B[b].add(o);
-    }
-  }
-  return { g, B, rest, tr, D };
+function build(data) {
+  const m = buildAnomaly(data, { color: 0x9a5cff });
+  return { g: m.root, B: m.bones, rest: m.rest, m, tr: data.stone.index.count / 3 };
 }
 
 /** cada una se mueve como es: pesa, ordena, desconfía, se ahoga, no parpadea */
@@ -475,7 +328,7 @@ async function load(i) {
   if (!cache[q.id]) {
     $('#l').style.opacity = 1;
     try {
-      cache[q.id] = build((await import(`./data/${q.id}.js`)).default);
+      cache[q.id] = build(await loadAnomaly(q.id));
     } catch (e) {
       console.error(e);
       $('#l').textContent = 'No se pudo cargar este modelo. Recarga la página.';
@@ -627,11 +480,11 @@ function step(dt) {
       o.position.copy(r).multiplyScalar(k);
     }
   }
+  M.m.frame(dt, cam);
   const vo = M.B.vortice;
   vo.getWorldPosition(wp);
   cl.position.copy(wp);
   cl.position.z += 0.5;
-  vo.children[vo.children.length - 1].rotation.z = 0;
   dsm += (dist - dsm) * Math.min(1, dt * 9);
   hy += (q.h * 0.5 - hy) * Math.min(1, dt * 5);
   const D = q.h * 2.12 * dsm * (cam.aspect < 0.9 ? 1.55 : 1) * (1 + expl * 0.62);

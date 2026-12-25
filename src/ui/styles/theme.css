@@ -2145,3 +2145,105 @@ button.hgp-don {
 .hgp-lazo.viene {
   animation: don-entra 0.45s cubic-bezier(0.2, 1.3, 0.4, 1);
 }
+
+/* conjuntos de equipo */
+.hgp-conj {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 6px 0 14px;
+}
+.hgp-conj h3 {
+  grid-column: 1/-1;
+  margin: 0;
+  font: 600 26px/1.1 var(--lapida);
+}
+.hgp-conj button {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 2px 14px;
+  align-items: center;
+  padding: 12px 16px;
+  text-align: left;
+  color: inherit;
+  background: rgb(222 215 200 / 0.065);
+  border: 1px solid transparent;
+}
+.hgp-conj button.on {
+  border-color: #e2b45e;
+}
+.hgp-conj button:disabled {
+  opacity: 0.5;
+}
+.hgp-conj .ico {
+  grid-row: 1/4;
+  width: 48px;
+  fill: rgb(255 255 255 / 0.05);
+  stroke: #f0c060;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+.hgp-conj b {
+  font: 600 21px/1.15 var(--lapida);
+}
+.hgp-conj span,
+.hgp-conj small {
+  font-size: 14px;
+}
+.hgp-conj small {
+  color: #e6c49a;
+}
+.hgp-shop .ico.conjunto {
+  stroke: #f0c060;
+}
+@media (max-width: 820px) {
+  .hgp-conj {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ruido que haces ante el jefe ciego */
+.hgp-ruido {
+  position: absolute;
+  left: 50%;
+  bottom: 168px;
+  display: grid;
+  grid-template-columns: auto 220px auto;
+  align-items: center;
+  gap: 12px;
+  color: #d9c7a0;
+  transform: translateX(-50%);
+  text-shadow: 0 1px 3px #000;
+}
+.hgp-ruido[hidden] {
+  display: none;
+}
+.hgp-ruido b {
+  font-size: 16px;
+}
+.hgp-ruido small {
+  min-width: 118px;
+  font-size: 15px;
+}
+.hgp-ruido i {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  background: rgb(8 6 10 / 0.8);
+  border: 1px solid #7d6a48;
+}
+.hgp-ruido u {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #8a7040, #ffb450 45%, #ff5a30);
+  transform-origin: 0 50%;
+}
+.hgp-ruido s {
+  position: absolute;
+  inset: 0 auto 0 30%;
+  width: 2px;
+  background: #fff0cc;
+}
+.hgp-ruido.oye small {
+  color: #ff8a5a;
+}

@@ -1,7 +1,16 @@
 // Paneles de la mazmorra: talentos (T), tienda (X), mapa (M), estado de la partida, avisos, fundido y victoria. El juego se pausa con un panel abierto.
 import { ECOS } from '../core/config.js';
 import { itemIcon } from './item-icons.js';
-import { GEAR, GEAR_EFFECT, GEAR_SLOT, GEAR_ORDER, gearPrice, nextGear } from '../run/gear.js';
+import {
+  GEAR_ORDER,
+  GEAR_SLOT,
+  SETS,
+  describe,
+  gearPrice,
+  nextGear,
+  pieceEffect,
+  setPrice,
+} from '../run/gear.js';
 import { ROOMS, UPG } from '../run/run.js';
 import { pintarArbol } from '../combat/talent-tree.js';
 import { HISTORIA, CANTO, PARTES } from '../story/verses.js';
@@ -29,6 +38,7 @@ const KEYS = {
   luz: 'V',
 };
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const svg = (e, EL) =>
   `<svg viewBox="-1 -1 26 26" fill="${hex(EL[e].color)}" aria-label="${EL[e].label}"><path d="${ICON[e]}"/></svg>`;
 
@@ -72,6 +82,30 @@ export function createPanels({
   const ban = h('div', 'hgp-ban', root);
   const veil = h('div', 'hgp-veil', root);
   // vínculo: cargas que faltan para que acuda un compañero, y quién acaba de llegar
+  const noiseEl = h('div', 'hgp-ruido', root, '<b>Ruido</b><i><u></u><s></s></i><small></small>');
+  noiseEl.hidden = true;
+  let noiseText = '';
+
+  /** cuánto te oye Vharos: pasada la marca sabe dónde estás */
+  function noise(e) {
+    noiseEl.hidden = !e;
+
+    if (!e) {
+      return;
+    }
+
+    noiseEl.children[1].children[0].style.transform = `scaleX(${e.noise.toFixed(3)})`;
+    const heard = e.ear.k > 0.12 && !e.ear.bell;
+    const text =
+      e.exposed > 0 ? 'Aturdido' : e.ear.bell ? 'Va a la campana' : heard ? 'Te oye' : 'Te busca';
+
+    if (text !== noiseText) {
+      noiseText = text;
+      noiseEl.children[2].textContent = text;
+      noiseEl.classList.toggle('oye', text === 'Te oye');
+    }
+  }
+
   const bondEl = h('div', 'hgp-lazo', root, '<div></div><p></p>');
   bondEl.hidden = true;
   let bondLast = '';
@@ -264,7 +298,7 @@ export function createPanels({
         'article',
         'rel',
         g,
-        `${itemIcon(pieza, 'ropa')}<h3>${GEAR[c][pieza]}</h3><p>${GEAR_EFFECT[pieza].text}</p><small>${GEAR_SLOT[pieza]} · Cambia tu aspecto</small>`,
+        `${itemIcon(pieza, 'ropa')}<h3>${SETS[c][R.conj].pieces[pieza]}</h3><p>${cap(describe(pieceEffect(c, R.conj, pieza)))}</p><small>${GEAR_SLOT[pieza]} · Cambia tu aspecto</small>`,
       );
       B(
         a,
@@ -275,6 +309,30 @@ export function createPanels({
         },
         'buy',
         R.gold < precio,
+      );
+    }
+
+    for (const n of [1, 2]) {
+      if (R.conjs.includes(n)) {
+        continue;
+      }
+
+      const s = SETS[c][n];
+      const a = h(
+        'article',
+        'rel',
+        g,
+        `${itemIcon('torso', 'conjunto')}<h3>${s.name}</h3><p>Otro atuendo completo con otras ventajas. Con las seis piezas: ${describe(s.full)}.</p><small>Conjunto · Lo sueltan también los jefes</small>`,
+      );
+      B(
+        a,
+        `${setPrice(n)} de oro`,
+        () => {
+          R.buy('conjunto', n);
+          shop();
+        },
+        'buy',
+        R.gold < setPrice(n),
       );
     }
 
@@ -428,12 +486,20 @@ export function createPanels({
     let L = '';
     let N = '';
 
+    const acto = ROOMS[R.id]?.act ?? 1;
+
     for (const id in ROOMS) {
       const r = ROOMS[id];
-      const a = r.at;
+
+      if ((r.act ?? 1) !== acto) {
+        continue;
+      }
+
+      const a = acto === 1 ? r.at : [r.at[0], r.at[1] * 1.9];
 
       for (const s in r.next) {
-        const q = ROOMS[r.next[s]].at;
+        const n = ROOMS[r.next[s]].at;
+        const q = acto === 1 ? n : [n[0], n[1] * 1.9];
         const on = R.visited.includes(id) && R.visited.includes(r.next[s]);
         L += `<path d="M${X(a)} ${Y(a)}L${X(q)} ${Y(q)}" stroke="${on ? '#d9cfb8' : '#3a3e46'}" stroke-width="${on ? 3 : 2}" stroke-dasharray="${on ? '' : '4 5'}"/>`;
       }
@@ -452,14 +518,29 @@ export function createPanels({
     );
 
     if (R.active) {
-      const eq = h('div', 'hgp-equipo', b, '<h3>Equipo</h3>');
+      const cj = h('div', 'hgp-conj', b, '<h3>Conjuntos</h3>');
+      SETS[getCls()].forEach((s, n) => {
+        const mio = R.conjs.includes(n);
+        const q = B(
+          cj,
+          `${itemIcon(['cabeza', 'torso', 'manto'][n], 'conjunto')}<b>${s.name}</b><span>${mio ? cap(describe(s.full)) + ' con las seis piezas' : 'Véncelo a un jefe o cómpralo al usurero'}</span><small>${n === R.conj ? 'Puesto' : mio ? 'Vestir' : 'Sin conseguir'}</small>`,
+          () => {
+            R.wearSet(n);
+            map();
+          },
+          n === R.conj ? 'on' : '',
+        );
+        q.disabled = !mio;
+      });
+
+      const eq = h('div', 'hgp-equipo', b, '<h3>Piezas</h3>');
 
       for (const s of GEAR_ORDER) {
         const on = R.ropa.includes(s);
         const q = B(
           eq,
           on
-            ? `<small>${GEAR_SLOT[s]}</small><b>${GEAR[getCls()][s]}</b><span>${GEAR_EFFECT[s].text}${R.oculta.includes(s) ? ' · oculta' : ''}</span>`
+            ? `<small>${GEAR_SLOT[s]}</small><b>${SETS[getCls()][R.conj].pieces[s]}</b><span>${cap(describe(pieceEffect(getCls(), R.conj, s)))}${R.oculta.includes(s) ? ' · oculta' : ''}</span>`
             : `<small>${GEAR_SLOT[s]}</small><b>Sin hallar</b><span>Vence otra sala</span>`,
           () => {
             R.toggleGear(s);
@@ -754,6 +835,7 @@ export function createPanels({
       (box.querySelector('.lb-p') || box.querySelector('.hgp-body'))?.scrollBy(0, d);
     },
     bond,
+    noise,
     talents: () => open('t'),
     shop: () => open('x'),
     map: () => open('m'),
