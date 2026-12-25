@@ -1894,6 +1894,7 @@ export class Animator {
   }
   update(dt) {
     const { A, S, O } = this;
+    const waiting = this.fresh;
     this.base(A, dt);
 
     if (this.cur) {
@@ -1940,7 +1941,14 @@ export class Animator {
       }
     }
 
-    if (this.fT < 1) {
+    if (this.fresh && !waiting) {
+      // el cambio ocurrió en este mismo cuadro: A aún es la pose vieja. Se sigue con el impulso y se mezcla desde el próximo
+      for (let j = 0; j < N; j++) {
+        O[j] = this.F[j] + cl(this.V[j], -6, 6) * dt;
+      }
+
+      this.F.set(O);
+    } else if (this.fT < 1) {
       const { D, U, F } = this;
 
       if (this.fresh) {
