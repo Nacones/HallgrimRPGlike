@@ -75,7 +75,6 @@ export const player = {
   ultEl: null,
   serie: [],
   carcaj: CARCAJ,
-  carT: 0,
   reac: 0,
   golpes: 0,
   /** segundos sin poder usar habilidades */

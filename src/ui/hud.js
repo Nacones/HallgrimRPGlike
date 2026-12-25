@@ -164,7 +164,7 @@ const DEFAULT_CLASSES = [
     title: 'Arco de cuchillas. Dispara fuerte y gira de cerca.',
     passive: {
       name: 'Cinco flechas',
-      desc: 'Cada vuelta de cuchillas que corta te devuelve una flecha.',
+      desc: 'Solo vuelven hiriendo de cerca. La cargada es de sombra.',
     },
     skills: skills([
       ['Flecha de Brea Viva', 'Se clava; un tajo la revienta'],

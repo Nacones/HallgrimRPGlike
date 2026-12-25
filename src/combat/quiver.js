@@ -1,4 +1,4 @@
-// El carcaj de Ylva: cinco flechas. Se gastan disparando y se recuperan cortando de cerca.
+// El carcaj de Ylva: cinco flechas. Se gastan disparando y solo se recuperan hiriendo de cerca con los básicos.
 import { game, player } from '../core/state.js';
 import { options } from '../core/config.js';
 import { fx } from '../core/engine.js';
@@ -33,13 +33,12 @@ export const hasArrow = () => player.carcaj >= 1 || options.noCooldown;
 
 export function spendArrow() {
   player.carcaj = Math.max(0, player.carcaj - 1);
-  player.carT = 1.4;
 }
 
 export function warnEmpty() {
   if (!(player._av > game.realTime)) {
     player._av = game.realTime + 2.5;
-    ui.toast('Carcaj vacío: corta de cerca con el arco para recuperar flechas');
+    ui.toast('Carcaj vacío: hiere de cerca con el arco para recuperar flechas');
   }
 }
 

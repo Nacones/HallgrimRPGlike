@@ -19,7 +19,6 @@ import { damageEnemy } from './damage.js';
 import { meleeStrike } from './melee.js';
 import { MAX_BARRIER, MAX_FURY, reduceCooldowns } from './passives.js';
 import { fireProjectile } from './projectiles.js';
-import { addArrows } from './quiver.js';
 import { applyStatus } from './statuses.js';
 import { directionTo, distanceToLine, enemiesNear, nearestToAim } from './targeting.js';
 import { bodyCenter, elementColor, hitStop, sfx, shake } from '../core/feedback.js';
@@ -572,12 +571,10 @@ export const abilityKit = {
       },
     });
   },
-  arrows: addArrows,
   /** vacía el carcaj y dice cuántas flechas enteras había */
   emptyQuiver() {
     const n = options.noCooldown ? 5 : Math.floor(player.carcaj);
     player.carcaj = 0;
-    player.carT = 1;
     return n;
   },
   onLine: distanceToLine,
@@ -597,7 +594,6 @@ export const abilityKit = {
     const to = from.clone().addScaledVector(dir, o.dist);
     const out = 0.16 + o.dist * 0.03;
     const last = new Map();
-    const fed = new Set();
     let t = 0;
     let k = 0;
     m.position.copy(from);
@@ -672,12 +668,6 @@ export const abilityKit = {
               dir: directionTo(e, m.position),
             });
             lightningBolt(m.position.clone(), bodyCenter(e).clone(), o.el);
-
-            // cada enemigo distinto devuelve una flecha, hasta tres
-            if (!fed.has(e) && fed.size < 3) {
-              fed.add(e);
-              addArrows(1);
-            }
           }
         }
 

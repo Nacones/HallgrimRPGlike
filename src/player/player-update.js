@@ -22,9 +22,9 @@ import { damageEnemy } from '../combat/damage.js';
 import { ELS } from '../combat/elements.js';
 import { MAX_FURY } from '../combat/passives.js';
 import { addPulse } from '../combat/pulse.js';
-import { CARCAJ, PULSO } from '../combat/resources.js';
-import { faceAim, nearestEnemy, nearestToAim } from '../combat/targeting.js';
-import { hitStop, sfx, shake } from '../core/feedback.js';
+import { PULSO } from '../combat/resources.js';
+import { faceAim, nearestToAim } from '../combat/targeting.js';
+import { elementColor, hitStop, sfx, shake } from '../core/feedback.js';
 import { addAfterimage, tb } from './afterimages.js';
 import { collide, collisionVector, moveDir, moveVector } from './movement.js';
 import { ui } from '../ui/interface.js';
@@ -225,7 +225,7 @@ export function updatePlayer(dt, rdt) {
       if (c >= 1 && !a.full) {
         a.full = true;
         fx.ring(tmp.copy(player.pos).setY(0.05), {
-          color: trailColor(),
+          color: game.basic.h.el ? elementColor(game.basic.h.el) : trailColor(),
           r0: 0.3,
           r1: 1.8,
           dur: 0.3,
@@ -425,12 +425,6 @@ export function updatePlayer(dt, rdt) {
     addPulse((lucha ? PULSO.pelea : PULSO.reposo) * dt);
 
     if (game.heroId === 'cazador') {
-      if (player.carcaj < CARCAJ && (player.carT -= dt) <= 0) {
-        // en la pelea las flechas se ganan cortando; solo gotean si no hay a quién acercarse
-        const cerca = lucha && nearestEnemy(player.pos, 8);
-        player.carcaj = Math.min(CARCAJ, player.carcaj + dt * (!lucha ? 4 : cerca ? 0.12 : 0.6));
-      }
-
       game.hero.weapon.setArrows(player.carcaj);
     }
 

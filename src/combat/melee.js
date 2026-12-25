@@ -32,7 +32,7 @@ export function meleeStrike(o) {
 
     const bs = o.basic !== false && !o.el;
     const eg = bs && player.edge > 0;
-    damageEnemy(e, o.dmg * (eg ? 1.5 : 1), {
+    const dealt = damageEnemy(e, o.dmg * (eg ? 1.5 : 1), {
       ...o,
       crit: o.crit,
       stagger: (o.stagger ?? 0.28) * (bs ? game.basic.poise : 1),
@@ -42,6 +42,11 @@ export function meleeStrike(o) {
       dir: vec3(dx, 0, dz).normalize().lerp(f, 0.45).normalize(),
     });
     n++;
+
+    // solo si de verdad dolió: ni bloqueos, ni esquivas, ni inmunes
+    if (dealt > 0) {
+      o.onDamage?.(e);
+    }
   }
 
   for (const s of projectiles) {

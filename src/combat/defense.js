@@ -12,7 +12,6 @@ import { MAX_FURY, MAX_POISON, addRune, reduceCooldowns } from './passives.js';
 import { favors } from './favors.js';
 import { fireProjectile } from './projectiles.js';
 import { addPulse, damageShell, hasRelic } from './pulse.js';
-import { addArrows } from './quiver.js';
 import { CUERPO, PULSO } from './resources.js';
 import { PARRY } from './skills.js';
 import { applyStatus } from './statuses.js';
@@ -204,7 +203,6 @@ export function perfectDodge() {
   player.staT = 0;
   addPulse(PULSO.perfecta);
   favors.add(8);
-  addArrows(1);
   reduceCooldowns(0.7);
 
   if (hasRelic('quieta')) {

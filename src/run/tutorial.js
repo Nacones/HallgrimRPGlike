@@ -67,7 +67,7 @@ export function createLeccion(X, R) {
         t: 'Golpe fuerte',
         d:
           c === 'cazador'
-            ? 'La flecha se carga medio latido y lo atraviesa todo. Gasta aliento, la barra gris.'
+            ? 'La flecha de sombra se carga medio latido y lo atraviesa todo. Gasta aliento, la barra gris.'
             : 'Mantén y suelta. Gasta aliento, la barra gris, y rompe la guardia.',
         k: 'Clic der',
         foe: 1,

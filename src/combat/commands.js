@@ -16,7 +16,7 @@ import { triggerReaction } from './reactions.js';
 import { addArrows, feedPitch, hasArrow, spendArrow, warnEmpty } from './quiver.js';
 import { CUERPO, PULSO } from './resources.js';
 import { setMark } from './statuses.js';
-import { aimAssist, enemiesNear, faceAim, nearestToAim } from './targeting.js';
+import { aimAssist, faceAim, nearestToAim } from './targeting.js';
 import { sfx, shake } from '../core/feedback.js';
 import { moveDir } from '../player/movement.js';
 import { ui } from '../ui/interface.js';
@@ -80,10 +80,20 @@ function spinSlash(e) {
     lunge: k.lunge,
     fade: 0.06,
     hit(j) {
+      let hurt = 0;
       const n = meleeStrike({
         ...k,
         knock: last && j ? 7 : 2,
         stagger: last && j ? 0.6 : 0.3,
+        onDamage(q) {
+          hurt++;
+          feedPitch(q, true);
+
+          // los que están atados sueltan una flecha más por tajo
+          if (q._presa > game.time) {
+            addArrows(1);
+          }
+        },
       });
       sfx('swing_light', player.pos, { pitch: 1.18 + i * 0.07 - j * 0.12 });
 
@@ -91,19 +101,14 @@ function spinSlash(e) {
         return;
       }
 
-      player.bashOk++;
-      reduceCooldowns(0.12);
-      addArrows(1);
-      addPulse(PULSO.golpe * 0.8);
-
-      for (const q of enemiesNear(player.pos, k.range)) {
-        feedPitch(q, true);
-
-        // los que están atados sueltan una flecha más por tajo
-        if (q._presa > game.time) {
-          addArrows(1);
-        }
+      // única forma de recuperar flechas: herir de cerca
+      if (hurt) {
+        player.bashOk++;
+        addArrows(1);
       }
+
+      reduceCooldowns(0.12);
+      addPulse(PULSO.golpe * 0.8);
 
       if (last && j && player.bashOk >= 4 && player.bashCd <= 0) {
         player.bashCd = 9;
@@ -126,17 +131,24 @@ function kick(e) {
     speed: k.spd,
     lunge: k.lunge,
     hit() {
+      let hurt = false;
       const n = meleeStrike({
         ...k,
         big: true,
         knock: [6, 4, 9][i],
         stagger: [0.6, 0.55, 0.85][i],
+        onDamage() {
+          hurt = true;
+        },
       });
       sfx(n ? 'kick_hit' : 'kick', player.pos, { pitch: [1, 1.12, 0.82][i] });
       fx.kick?.(player.pos, player.ry, i, n > 0);
 
-      if (n) {
+      if (hurt) {
         addArrows(1);
+      }
+
+      if (n) {
         addPulse(PULSO.golpe);
       }
     },
@@ -209,6 +221,10 @@ export const commands = {
     sfx(game.basic.bow ? 'bow_draw' : 'charge');
     game.heldFor = 0;
     startAction('heavy_charge', { loop: true, charge: true });
+
+    if (game.basic.h.el) {
+      fx.orbit?.(game.hero.root, { element: game.basic.h.el, r: 0.75, dur: game.basic.h.charge });
+    }
   },
   heavy(c, counter) {
     faceAim();
@@ -231,6 +247,7 @@ export const commands = {
         if (game.basic.bow) {
           fireProjectile({
             kind: 'arrowHeavy',
+            el: k.el,
             pos: abilityKit.at(0.9, 1.35),
             dir: forward(vec3()),
             speed: 36,

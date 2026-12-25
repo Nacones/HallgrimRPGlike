@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.16.1
+
+- Las flechas de Ylva ya no vuelven solas, ni con esquivas ni con habilidades: solo al herir de cerca con los básicos. Un golpe bloqueado, esquivado o a un enemigo inmune no devuelve nada.
+- Su flecha cargada es de sombra: deja la marca del elemento y combina con las habilidades.
+
 ## 0.16.0
 
 - Ylva cambia de arma y de forma de pelear: arco de cuchillas modelado en Blender, con carcaj donde se ven las flechas que quedan.

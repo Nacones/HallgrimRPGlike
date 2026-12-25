@@ -388,7 +388,7 @@ export const SKILLS = {
       name: 'Molino de Escarcha',
       cd: 10,
       cost: 110,
-      desc: 'Avanzas girando con las cuchillas heladas. Cada vuelta que corta te devuelve una flecha y la última congela.',
+      desc: 'Avanzas girando con las cuchillas heladas. Las vueltas frenan y la última congela.',
       v: [
         ['Vendaval', 'Las vueltas arrastran a los enemigos hacia ti y dejan el suelo helado.'],
         ['Molino con Cepo', 'Al frenar saltas atrás y dejas una trampa que congela.'],
@@ -399,7 +399,7 @@ export const SKILLS = {
       run(G, i, S) {
         const p = G.pos();
         const last = i === 3;
-        const n = G.area({
+        G.area({
           pos: p,
           r: last ? 3.4 : 2.8,
           dmg: last ? 46 : 24,
@@ -408,10 +408,6 @@ export const SKILLS = {
           knock: S.v === 1 ? -4 : last ? 5 : 1.5,
           status: last && S.v !== 2 ? ['freeze', 1.6] : ['slow', 1.5],
         });
-
-        if (n) {
-          G.arrows(1);
-        }
 
         G.sfx('swing_heavy', p, { pitch: 1 + i * 0.1, vol: 0.7 });
 
@@ -550,7 +546,7 @@ export const SKILLS = {
       name: 'Paso del Cuervo',
       cd: 11,
       cost: 120,
-      desc: 'Te deshaces en cuervos, cruzas cortando a todos en tu camino y ganas una flecha por cada uno. Dos cuervos se quedan picoteando.',
+      desc: 'Te deshaces en cuervos, y cruzas cortando a todos en tu camino. Dos cuervos se quedan picoteando.',
       v: [
         ['Bandada', 'Cruzas menos, pero sueltas seis cuervos.'],
         ['Emboscada', 'Apareces a la espalda de quien apuntas y tu próximo golpe es certero.'],
@@ -565,21 +561,15 @@ export const SKILLS = {
         if (prey) {
           G.behind(prey);
           G.hurt(prey, 64, { el: 'sombra', heavy: true, stagger: 0.6, dir: G.fwd() });
-          G.arrows(2);
           G.P.crit = 3;
         } else {
           const to = G.blink(S.v === 1 ? 4.5 : 7);
           const L = Math.hypot(to.x - from.x, to.z - from.z);
-          let n = 0;
-
           for (const e of G.near(from, L + 3)) {
             if (G.onLine(e, from, d, L + 1.2) < 1.9) {
               G.hurt(e, 54, { el: 'sombra', knock: 1, stagger: 0.5, dir: d.clone() });
-              n++;
             }
           }
-
-          G.arrows(n);
         }
 
         G.fx.burst('ash', G.pos().setY(1), null, 1.6);
@@ -1848,8 +1838,8 @@ export const BASIC = {
       { dmg: 32, spd: 1 },
       { dmg: 38, spd: 1 },
     ],
-    // flecha cargada: medio latido justo
-    h: { dmg: 62, spd: 1, charge: 0.5, sta: 9 },
+    // flecha cargada: medio latido justo, y de sombra (la oscuridad de este mundo)
+    h: { dmg: 22, el: 'sombra', spd: 1, charge: 0.5, sta: 9 },
     // giros: débiles, pero llenan el carcaj
     bash: [
       { dmg: 15, range: 2.5, arc: 6.3, lunge: 0.7, spd: 1.05 },
@@ -1969,7 +1959,7 @@ export const PASSIVE = {
   },
   cazador: {
     name: 'Cinco flechas',
-    desc: 'Tus flechas pegan fuerte, pero solo llevas cinco. De cerca giras con las cuchillas: pega poco, y cada vuelta que corta te devuelve una flecha. Si toda la rueda acierta, te cura y te vuelve invisible.',
+    desc: 'Tus flechas pegan fuerte, pero solo llevas cinco. La cargada es de sombra. No vuelven solas: de cerca giras con las cuchillas, pega poco, y cada vuelta que hiere te devuelve una. Si toda la rueda acierta, te cura y te vuelve invisible.',
   },
   sacerdote: {
     name: 'Escudo de fe',
