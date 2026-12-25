@@ -1,4 +1,5 @@
 // Menús: título, principal, elección de campeón, pausa, opciones, controles y muerte. Todo se maneja con teclado, mouse o control; cada opción tiene su tecla.
+import { ECOS } from '../core/config.js';
 import { keyLabel, keycap, padcap } from './glyphs.js';
 import { SETUP_STEPS } from '../core/gamepad.js';
 import { esfera, caida, PROLOGO } from './broken-clock.js';
@@ -90,7 +91,7 @@ const CTL = [
   ['Poción', '1', 'DOWN'],
   ['Dones', 'T', 'LEFT'],
   ['Mapa', 'M', 'RIGHT'],
-  ['Libro de Horas: los cantos ya oídos', 'H', 'R3'],
+  ...(ECOS ? [['Libro de Horas: los cantos ya oídos', 'H', 'R3']] : []),
   ['Guía de combate', 'G', 'SEL'],
   ['Pausa', 'Esc', 'START'],
   ['Invocar enemigos (sala de pruebas)', 'Tab', '—'],
@@ -476,18 +477,20 @@ export function createMenu(root, U) {
         tip: 'Invoca a cualquier enemigo o jefe y prueba las seis clases sin medida.',
       },
     );
-    item(
-      s,
-      'Libro de Horas',
-      () => {
-        hide();
-        U.cb('onLibro');
-      },
-      {
-        key: 'L',
-        tip: 'La historia entera, página a página. Se escribe a medida que la oyes.',
-      },
-    );
+    if (ECOS) {
+      item(
+        s,
+        'Libro de Horas',
+        () => {
+          hide();
+          U.cb('onLibro');
+        },
+        {
+          key: 'L',
+          tip: 'La historia entera, página a página. Se escribe a medida que la oyes.',
+        },
+      );
+    }
     item(s, 'Guía de combate', () => U.guide(), {
       key: 'G',
       tip: 'Elementos, reacciones, enemigos y pasivas de cada clase.',

@@ -1,4 +1,6 @@
 // Paneles de la mazmorra: talentos (T), tienda (X), mapa (M), estado de la partida, avisos, fundido y victoria. El juego se pausa con un panel abierto.
+import { ECOS } from '../core/config.js';
+import { itemIcon } from './item-icons.js';
 import { GEAR, GEAR_EFFECT, GEAR_SLOT, GEAR_ORDER, gearPrice, nextGear } from '../run/gear.js';
 import { ROOMS, UPG } from '../run/run.js';
 import { pintarArbol } from '../combat/talent-tree.js';
@@ -69,6 +71,38 @@ export function createPanels({
   const goalEl = h('div', 'hgp-goal', root);
   const ban = h('div', 'hgp-ban', root);
   const veil = h('div', 'hgp-veil', root);
+  // aviso de dones sin repartir: se queda a la vista hasta gastarlos
+  const donEl = h(
+    'button',
+    'hgp-don',
+    root,
+    '<i></i><span><b></b><small></small></span><kbd></kbd>',
+  );
+  donEl.type = 'button';
+  donEl.tabIndex = -1;
+  donEl.hidden = true;
+  donEl.onclick = () => open('t');
+  let dones = 0;
+
+  const avisaDones = (n) => {
+    donEl.hidden = !n;
+
+    if (n) {
+      donEl.querySelector('i').innerHTML = `<em>${n}</em>`;
+      donEl.querySelector('b').textContent = n === 1 ? 'Un don sin usar' : `${n} dones sin usar`;
+      donEl.querySelector('small').textContent = 'Repártelo y hazte más fuerte';
+      donEl.querySelector('kbd').innerHTML = keyLabel('T');
+    }
+
+    if (n > dones) {
+      donEl.classList.remove('nuevo');
+      void donEl.offsetWidth;
+      donEl.classList.add('nuevo');
+    }
+
+    dones = n;
+  };
+
   hudEl.hidden = goalEl.hidden = true;
   const box = h('div', 'hgp-box', root);
   box.hidden = true;
@@ -114,12 +148,7 @@ export function createPanels({
     const R = getRun();
     return [
       ['t', 'Dones', 'T'],
-      ...(R.active
-        ? [
-            ['m', 'Mapa', 'M'],
-            ['h', 'Libro de Horas', 'H'],
-          ]
-        : []),
+      ...(R.active ? [['m', 'Mapa', 'M'], ...(ECOS ? [['h', 'Libro de Horas', 'H']] : [])] : []),
       ...(R.canShop() ? [['x', 'Usurero', 'X']] : []),
     ];
   };
@@ -205,7 +234,7 @@ export function createPanels({
         'article',
         'rel',
         g,
-        `<h3>${GEAR[c][pieza]}</h3><p>${GEAR_EFFECT[pieza].text}</p><small>${GEAR_SLOT[pieza]} · Cambia tu aspecto</small>`,
+        `${itemIcon(pieza, 'ropa')}<h3>${GEAR[c][pieza]}</h3><p>${GEAR_EFFECT[pieza].text}</p><small>${GEAR_SLOT[pieza]} · Cambia tu aspecto</small>`,
       );
       B(
         a,
@@ -252,7 +281,7 @@ export function createPanels({
         'article',
         'up',
         g,
-        `<h3>${U.name}</h3><p>${U.desc}</p><small>${n} de ${U.max}</small>`,
+        `${itemIcon(u, 'mejora')}<h3>${U.name}</h3><p>${U.desc}</p><small>Mejora · ${n} de ${U.max}</small>`,
       );
       B(
         a,
@@ -270,7 +299,12 @@ export function createPanels({
       const [n, d] = REL[id];
       const own = R.rel[id];
       const p = R.precioRel;
-      const a = h('article', 'up rel', g, `<h3>${n}</h3><p>${d}</p><small>Reliquia</small>`);
+      const a = h(
+        'article',
+        'up rel',
+        g,
+        `${itemIcon(id, 'reliquia')}<h3>${n}</h3><p>${d}</p><small>Reliquia</small>`,
+      );
       B(
         a,
         own ? 'Es tuya' : `${p} de oro`,
@@ -290,7 +324,7 @@ export function createPanels({
         'article',
         'up rel',
         g,
-        `<h3>Las piedras de Ebbe</h3><p>${np ? 'Llevas ' + Object.values(R.piedras).join(', ') + '.' : 'No llevas ninguna. Estaban por el camino, una en cada sala.'} ${np >= 9 ? 'Están todas.' : ''}</p><small>${np} de nueve. Cada una te da 6 de vida; las nueve, algo más</small>`,
+        `${itemIcon('piedras', 'reliquia')}<h3>Las piedras de Ebbe</h3><p>${np ? 'Llevas ' + Object.values(R.piedras).join(', ') + '.' : 'No llevas ninguna. Estaban por el camino, una en cada sala.'} ${np >= 9 ? 'Están todas.' : ''}</p><small>${np} de nueve. Cada una te da 6 de vida; las nueve, algo más</small>`,
       );
       B(
         a,
@@ -595,7 +629,7 @@ export function createPanels({
 
     const w = h('div', 'hgp-fb', b);
 
-    if (!R.trialOn) {
+    if (ECOS && !R.trialOn) {
       B(
         w,
         'Leer el Libro de Horas',
@@ -813,7 +847,7 @@ export function createPanels({
         return true;
       }
 
-      if (e.code === 'KeyH') {
+      if (ECOS && e.code === 'KeyH') {
         open('h');
         return true;
       }
@@ -882,6 +916,7 @@ export function createPanels({
     },
     hud(d) {
       hudEl.hidden = goalEl.hidden = !d;
+      avisaDones(d?.pts || 0);
       document.documentElement.classList.toggle('hg-run', !!d);
 
       if (!d) {
@@ -898,7 +933,7 @@ export function createPanels({
 
       last = s;
       document.querySelector('.hg-med')?.style.setProperty('--xp', d.xp.toFixed(3));
-      hudEl.innerHTML = `<div class="re"><p class="oro"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5"/><path d="M10 4.5l3.4 5.5-3.4 5.5L6.6 10z"/></svg><b>${d.gold}</b></p>${d.pts ? `<p class="pt"><b>${d.pts}</b> ${d.pts === 1 ? 'don por repartir' : 'dones por repartir'} <kbd>${keyLabel('T')}</kbd></p>` : ''}</div><div class="xp"><i style="transform:scaleX(${d.xp.toFixed(3)})"></i></div><div class="pot" aria-label="Pociones"><kbd>${keyLabel('1')}</kbd>${'<i class="on"></i>'.repeat(d.pot)}${'<i></i>'.repeat(Math.max(0, d.potMax - d.pot))}</div>`;
+      hudEl.innerHTML = `<div class="re"><p class="oro"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5"/><path d="M10 4.5l3.4 5.5-3.4 5.5L6.6 10z"/></svg><b>${d.gold}</b></p></div><div class="xp"><i style="transform:scaleX(${d.xp.toFixed(3)})"></i></div><div class="pot" aria-label="Pociones"><kbd>${keyLabel('1')}</kbd>${'<i class="on"></i>'.repeat(d.pot)}${'<i></i>'.repeat(Math.max(0, d.potMax - d.pot))}</div>`;
       goalEl.innerHTML = `<small>${d.room || ''}</small><b></b>`;
       goalEl.lastChild.textContent = d.goal;
     },

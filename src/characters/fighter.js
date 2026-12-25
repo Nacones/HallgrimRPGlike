@@ -1470,7 +1470,7 @@ export function createFighter(scene, def, model, opt = {}) {
 
     for (let i = 0; i < 2; i++) {
       const s = SD[i];
-      let p = i ? HL : HR;
+      let p = i ? HL : wp.pose || HR;
 
       if (down) {
         p = (i ? wp.L : wp.R) ? p : 'relajada';
@@ -1576,6 +1576,7 @@ export function createFighter(scene, def, model, opt = {}) {
   };
 
   let held = null;
+  let painted = false;
 
   const f = {
     def,
@@ -1614,6 +1615,8 @@ export function createFighter(scene, def, model, opt = {}) {
           return;
         }
 
+        painted = true;
+        rig.model.visible = true;
         skinM.userData.setMaps(a);
 
         for (const m of [gearM, weaponM, offhandM]) {
@@ -1627,14 +1630,24 @@ export function createFighter(scene, def, model, opt = {}) {
       dressed.delete(f);
       dressed.add(f);
 
-      // En memoria quedan los que se ven y los dos últimos que se vieron.
-      for (const o of [...dressed].filter((q) => !q.root.visible).slice(0, -2)) {
-        o.dropTextures();
+      // Los que no se ven bajan a la talla pequeña, pero siguen pintados para volver al instante.
+      for (const o of [...dressed].filter((q) => !q.root.visible && q !== f).slice(0, -2)) {
+        o.shrinkTextures();
       }
 
       return mine.done;
     },
+    shrinkTextures() {
+      const small = Math.min(1024, championTextureSize());
+
+      if (held && held.size > small) {
+        dressed.delete(f);
+        f.loadTextures(small);
+        dressed.delete(f);
+      }
+    },
     dropTextures() {
+      painted = false;
       dressed.delete(f);
 
       for (const m of [skinM, gearM, weaponM, offhandM]) {
@@ -1857,6 +1870,9 @@ export function createFighter(scene, def, model, opt = {}) {
     },
     /** `size` es el lado de las texturas que se cargan al aparecer (0 = ninguna) */
     setVisible(b, size = championTextureSize()) {
+      // nunca se enseña sin pintar: aparece en cuanto llegan sus texturas
+      rig.model.visible = painted || !size;
+
       if (b && !root.visible) {
         cloth.reset();
         rd.resetSample();

@@ -19,8 +19,9 @@ export const sfx = (n, p = player.pos, o = {}) => {
 };
 
 export const shake = (a) => {
-  game.trauma = Math.min(1, game.trauma + a * options.shake);
-  rumble(a * options.vibra * 1.4);
+  // los golpes seguidos no se acumulan: manda el más fuerte
+  game.trauma = Math.min(0.6, Math.max(game.trauma, a * options.shake * 0.75));
+  rumble(a * options.vibra * 0.9);
 };
 
 export const hitStop = (s) => {

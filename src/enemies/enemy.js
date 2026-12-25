@@ -21,6 +21,7 @@ import {
 import { Ragdoll } from '../characters/ragdoll.js';
 import { FOE_WRISTS as FWR } from '../data/wrist-data.js';
 import { autoClips, GAITS } from './shared/foe-kit.js';
+import { NPC } from '../core/config.js';
 import { REFLEXES, wantsToEvade } from './evade.js';
 import * as BASE from './foes/base.js';
 import { props } from './shared/falling-props.js';
@@ -1103,7 +1104,7 @@ class Enemy {
     this.walkV = V();
     this.lunge = V();
     this.dir = V(0, 0, 1);
-    this.hp = this.maxHp = c.hp;
+    this.hp = this.maxHp = c.hp * NPC.hp;
     this.radius = c.radius;
     this.height = c.height;
     this.dead = this.removed = this.attacking = this.engaged = this.disposed = false;

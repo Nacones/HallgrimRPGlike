@@ -627,8 +627,8 @@ function handQuat(x, ch, fa, ux, out) {
 // ---- DEDOS. Postura: [indice MCP,PIP,DIP, medio x3, anular x3, menique x3, separacion, pulgar: oposicion, aduccion, MCP, IP, extension natural de muneca]. Angulos absolutos (0 = dedo recto).
 export const HANDS = {
   relajada: [
-    0.3, 0.42, 0.24, 0.38, 0.5, 0.28, 0.46, 0.56, 0.32, 0.52, 0.6, 0.34, 0.1, 0.1, 0.05, 0.2, 0.25,
-    -0.08,
+    0.34, 0.6, 0.34, 0.42, 0.7, 0.4, 0.5, 0.78, 0.42, 0.56, 0.82, 0.44, 0.02, 0.22, 0.12, 0.28,
+    0.32, -0.04,
   ],
   abierta: [
     0.02, 0.12, 0.06, 0.05, 0.12, 0.06, 0.08, 0.14, 0.08, 0.1, 0.18, 0.1, 0.55, -0.3, -0.25, 0.05,
@@ -641,6 +641,16 @@ export const HANDS = {
   puno: [
     1.1, 1.45, 0.75, 1.18, 1.55, 0.8, 1.22, 1.55, 0.8, 1.25, 1.5, 0.75, -0.15, 0.75, 0.35, 0.55,
     0.75, 0.18,
+  ],
+  // tres dedos enganchan la cuerda por la primera falange y el pulgar se recoge en la palma
+  cuerda: [
+    0.42, 1.12, 0.5, 0.46, 1.18, 0.52, 0.52, 1.14, 0.5, 1.0, 1.25, 0.6, -0.12, 0.5, 0.25, 0.45, 0.6,
+    0.04,
+  ],
+  // mano que acaba de soltar la flecha: se abre sin ponerse tiesa
+  suelta: [
+    0.16, 0.34, 0.18, 0.2, 0.38, 0.2, 0.26, 0.44, 0.24, 0.34, 0.5, 0.28, 0.2, 0.0, 0.0, 0.18, 0.2,
+    0.02,
   ],
   pinza: [
     0.62, 0.95, 0.42, 0.62, 1.0, 0.45, 0.66, 1.0, 0.45, 1.05, 1.2, 0.6, -0.05, 0.15, 0.1, 0.25,

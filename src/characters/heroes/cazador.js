@@ -1765,7 +1765,8 @@ function weapon(kit) {
       if (nock) {
         const back = T0[0] - pin.x;
         const off = Math.hypot(pin.y, pin.z);
-        on = back > -0.06 && off < 0.3 ? 1 : 0;
+        // sin la mano en la cuerda no hay flecha: así nunca flota junto a la palma
+        on = back > 0 && off < 0.17 ? 1 : 0;
       }
 
       if (was && !on && W.draw > 0.12) {
@@ -1776,6 +1777,7 @@ function weapon(kit) {
       was = !!on;
       vibT += dt;
       W.draw = on ? Math.max(0, T0[0] - pin.x) : 0;
+      W.pose = on ? 'cuerda' : vibT < 0.35 ? 'suelta' : null;
 
       if (on) {
         mid.copy(pin);
@@ -1894,7 +1896,7 @@ export default {
   scale: 0.98,
   mass: 64,
   hand: HAND,
-  hands: { R: 'pinza', L: 'puno' },
+  hands: { R: 'relajada', L: 'puno' },
   idle: IDLE,
   clips,
   arms: {

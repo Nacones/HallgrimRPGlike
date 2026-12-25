@@ -1,5 +1,15 @@
 # Cambios
 
+## 0.13.1
+
+- Mano de la arquera corregida: engancha la cuerda con tres dedos, se abre al soltar y cae relajada al correr. La flecha solo aparece cuando la mano está en la cuerda.
+- Los campeones ya no aparecen en gris: todos se pintan durante la carga.
+- Mucha menos vibración de pantalla y de control.
+- Todos los enemigos y jefes tienen un 40 % más de vida y hacen un 30 % más de daño; lo que solo se puede esquivar castiga un 20 % más.
+- Aviso fijo cuando quedan dones sin usar.
+- Iconos por tipo de objeto en la tienda.
+- Ecos, cantos y Libro de Horas guardados por ahora (`ECOS` en `src/core/config.js`).
+
 ## 0.13.0
 
 - Campeones nuevos: cuerpos humanos con anatomía real, piel, ojos, pelo y pelo trenzado, hechos en Blender.

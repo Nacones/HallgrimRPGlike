@@ -1,4 +1,5 @@
 // Partida de mazmorra: mapa, encuentros, niveles, oro, talentos, tienda, puntos de control y mecánicas de los jefes con la sala.
+import { ECOS } from '../core/config.js';
 import { LEMA } from '../ui/broken-clock.js';
 import { RANGO, gastado, valida, pide } from '../combat/talent-tree.js';
 import { ROOMS } from '../world/dungeon-rooms.js';
@@ -477,7 +478,7 @@ export function createRun(X) {
     const id = R.id;
     const h = HISTORIA[id]?.[k];
 
-    if (!h || R.trialOn || !narr) {
+    if (!ECOS || !h || R.trialOn || !narr) {
       return 0;
     }
 
@@ -517,7 +518,7 @@ export function createRun(X) {
   const ecoListo = (t = 1.1) => {
     const id = R.id;
 
-    if (R.trialOn || !HISTORIA[id]?.e) {
+    if (!ECOS || R.trialOn || !HISTORIA[id]?.e) {
       return;
     }
 
@@ -594,9 +595,9 @@ export function createRun(X) {
     dur: 0,
     voz: (k) => {
       const h = HISTORIA[R.id]?.[k];
-      st.dur = h?.d || 0;
+      st.dur = ECOS ? h?.d || 0 : 0;
 
-      if (!R.trialOn) {
+      if (ECOS && !R.trialOn) {
         R.oido[R.id + k] = true;
         leido(R.id);
         narr?.say(R.id, k);
@@ -1493,13 +1494,13 @@ export function createRun(X) {
 
     if (d.next) {
       for (const q of Object.values(d.next)) {
-        if (HISTORIA[q]) {
+        if (ECOS && HISTORIA[q]) {
           narr?.load(q);
         }
       }
     }
 
-    if (HISTORIA[id] && !R.trialOn) {
+    if (ECOS && HISTORIA[id] && !R.trialOn) {
       narr?.load(id);
     }
 
@@ -2049,11 +2050,19 @@ export function createRun(X) {
         return;
       }
 
-      narr.load('final');
+      if (ECOS) {
+        narr.load('final');
+      }
+
       narr.stop();
       epi = 1;
       X.after(3.4, () => {
         if (!R.active || !epi) {
+          return;
+        }
+
+        if (!ECOS) {
+          finCanto();
           return;
         }
 

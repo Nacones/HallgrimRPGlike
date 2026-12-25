@@ -231,7 +231,7 @@ export function step(rdt) {
   }
 
   cameraTarget.lerp(tmp, 1 - Math.exp(-rdt * 6));
-  game.trauma = Math.max(0, game.trauma - rdt * 1.6);
+  game.trauma = Math.max(0, game.trauma - rdt * 2.4);
   game.shakePhase += rdt * 30;
   const q = game.trauma * game.trauma;
 
@@ -243,9 +243,9 @@ export function step(rdt) {
   updateCamera(rdt);
 
   if (q > 0) {
-    camera.translateX(Math.sin(game.shakePhase * 1.7) * q * 0.45);
-    camera.translateY(Math.sin(game.shakePhase * 2.3) * q * 0.4);
-    camera.rotateZ(Math.sin(game.shakePhase * 1.1) * q * 0.02);
+    camera.translateX(Math.sin(game.shakePhase * 1.7) * q * 0.3);
+    camera.translateY(Math.sin(game.shakePhase * 2.3) * q * 0.26);
+    camera.rotateZ(Math.sin(game.shakePhase * 1.1) * q * 0.008);
   }
 
   camera.updateMatrixWorld();

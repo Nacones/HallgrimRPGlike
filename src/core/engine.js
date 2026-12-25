@@ -72,12 +72,18 @@ game.hero = fighters.guerrero;
 game.basic = BASIC.guerrero;
 game.hero.setVisible(true);
 await game.hero.loadTextures();
+// El resto se pinta mientras se cargan la leyenda y los sonidos, y nadie aparece en gris.
+const painting = HERO_IDS.map((id) =>
+  fighters[id].loadTextures(fighters[id] === game.hero ? undefined : 1024),
+);
 
 await showProgress(0.86, 'Algo respira detrás del muro…');
 
 await loadLegend(scene);
 
 await showProgress(0.88, 'Soplando la ceniza de los cuernos…');
+
+await Promise.all(painting);
 
 export const post = createPost(renderer, scene, camera);
 

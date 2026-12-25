@@ -1,6 +1,6 @@
 // Golpes recibidos, bloqueo, esquiva perfecta y parada.
 import { angleDelta } from '../core/math.js';
-import { options } from '../core/config.js';
+import { NPC, options } from '../core/config.js';
 import { enemies, forward, game, player, projectiles } from '../core/state.js';
 import { dirT, tmp } from '../core/scratch.js';
 import { fx, room } from '../core/engine.js';
@@ -32,6 +32,9 @@ export function receiveHit(dmg, heavy, dir, src, shot, unb) {
   }
 
   dmg *=
+    // lo que no se puede bloquear, solo esquivar, castiga un 20 % más
+    (unb ? NPC.dodgeOnly : 1) *
+    NPC.dmg *
     (src?._dk || 1) *
     player.armor *
     (game.heroId === 'guerrero' ? 1 + (0.25 * player.fury) / MAX_FURY : 1) *

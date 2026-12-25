@@ -76,3 +76,9 @@ export const options = {
   padAyuda: true,
   padIconos: 'auto',
 };
+
+/** dureza general de todos los enemigos y jefes */
+export const NPC = { hp: 1.4, dmg: 1.3, dodgeOnly: 1.2 };
+
+/** los ecos, sus cantos y el Libro de Horas están guardados: con `true` vuelven a la partida */
+export const ECOS = false;
