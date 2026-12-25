@@ -2394,3 +2394,161 @@ button.hgp-don {
   opacity: 1;
   color: #ff9a80;
 }
+
+/* medidores de los grandes combates */
+.enc {
+  position: absolute;
+  z-index: 5;
+  top: 104px;
+  left: 50%;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.enc-r {
+  --c: #ffc46a;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.enc-r small {
+  color: #f1e6cc;
+  font: 600 17px/1.2 var(--texto);
+  text-shadow: 0 1px 3px #000;
+}
+.enc-b {
+  width: 320px;
+  height: 10px;
+  overflow: hidden;
+  background: #0c0a0ecc;
+  border: 1px solid color-mix(in srgb, var(--c) 60%, #000);
+}
+.enc-b i {
+  display: block;
+  height: 100%;
+  background: var(--c);
+  transform-origin: left;
+}
+.enc-p {
+  display: flex;
+  gap: 6px;
+}
+.enc-p i {
+  width: 15px;
+  height: 15px;
+  background: #0c0a0ecc;
+  border: 1px solid color-mix(in srgb, var(--c) 60%, #000);
+  transform: rotate(45deg);
+}
+.enc-p i.on {
+  background: var(--c);
+}
+.enc-r.peligro small {
+  color: #ffb09a;
+}
+.enc-r.peligro .enc-p i.on,
+.enc-r.peligro .enc-b i {
+  animation: enc-late 0.45s ease-in-out infinite alternate;
+}
+@keyframes enc-late {
+  to {
+    filter: brightness(1.7);
+  }
+}
+.enc-s {
+  position: absolute;
+  z-index: 6;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  transform: translate(-50%, 60px);
+  pointer-events: none;
+}
+.enc-s div {
+  display: flex;
+  gap: 10px;
+}
+.enc-s span {
+  opacity: 0.55;
+  font-size: 26px;
+}
+.enc-s .ya {
+  opacity: 1;
+  transform: scale(1.25);
+}
+.enc-s .ok {
+  opacity: 0.25;
+}
+.enc-s.mal {
+  animation: enc-mal 0.12s linear 3;
+}
+@keyframes enc-mal {
+  50% {
+    transform: translate(calc(-50% + 8px), 60px);
+  }
+}
+.enc-s u {
+  width: 260px;
+  height: 7px;
+  background: #0c0a0ecc;
+}
+.enc-s u i {
+  display: block;
+  height: 100%;
+  background: #ffd98c;
+  transform-origin: left;
+}
+.fav {
+  position: absolute;
+  z-index: 5;
+  right: 26px;
+  bottom: 330px;
+  display: grid;
+  gap: 7px;
+  justify-items: end;
+  color: #d9cfb8;
+  pointer-events: none;
+  text-shadow: 0 1px 3px #000;
+}
+.fav[hidden] {
+  display: none;
+}
+.fav small {
+  font: 600 16px/1.2 var(--texto);
+}
+.fav u {
+  width: 210px;
+  height: 8px;
+  background: #0c0a0ecc;
+  border: 1px solid #8a6a34;
+}
+.fav u i {
+  display: block;
+  height: 100%;
+  background: #ffc46a;
+  transform-origin: left;
+}
+.fav div {
+  display: grid;
+  gap: 5px;
+  justify-items: end;
+}
+.fav span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  opacity: 0.45;
+}
+.fav b {
+  font: 600 17px/1 var(--texto);
+}
+.fav.lleno span {
+  opacity: 1;
+}
+.fav.lleno u i {
+  animation: enc-late 0.5s ease-in-out infinite alternate;
+}

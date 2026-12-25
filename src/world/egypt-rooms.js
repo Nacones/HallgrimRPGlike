@@ -1,13 +1,11 @@
-// La segunda mazmorra: lo que hay al otro lado del fragmento. Siete salas de arenisca, dos de ellas solo de trampas.
+// La segunda mazmorra: lo que hay al otro lado del fragmento. Catorce salas, cuatro guardianes y, al fondo, Vharos a su tamaño.
 import * as THREE from 'three';
 import { piece } from './egypt-pieces.js';
 
-/** campanas del salón del juicio: el jefe ciego acude a ellas */
+/** campanas de la última sala: Vharos golpea hacia donde suenan */
 export const BELLS = [
-  [-11, -8.6],
-  [11, -8.6],
-  [-10.6, 9.6],
-  [10.6, 9.6],
+  [11.4, -3.4],
+  [-3.4, 11.4],
 ];
 
 const TAU = Math.PI * 2;
@@ -482,24 +480,30 @@ export const EGYPT_ROOMS = {
     hx: 15,
     hz: 14,
     seed: 33,
-    exits: ['n', 'w'],
-    next: { n: 'soplos', w: 'casavida' },
+    exits: ['n'],
+    next: { n: 'nido' },
     at: [3, 2],
-    nivel: 15,
+    nivel: 14,
     h: 7,
     waves: [
       [
-        ['momia', 3],
-        ['ureo', 1],
+        ['neit', 2],
+        ['bastet', 1],
       ],
       [
-        ['momia', 2],
-        ['medjay', 2],
+        ['ra', 1],
+        ['neit', 1],
+        ['bastet', 2],
       ],
       [
-        ['medjay', 2],
-        ['ureo', 2],
-        ['momia', 2],
+        ['ra', 2],
+        ['bastet', 2],
+      ],
+      [
+        ['osiris', 1],
+        ['ra', 1],
+        ['neit', 2],
+        ['bastet', 1],
       ],
     ],
     windows: [
@@ -541,9 +545,9 @@ export const EGYPT_ROOMS = {
     hz: 21,
     seed: 34,
     exits: ['n'],
-    next: { n: 'barca' },
-    at: [3, 3],
-    nivel: 16,
+    next: { n: 'estanque' },
+    at: [3, 4],
+    nivel: 15,
     prueba: 'soplos',
     corners: false,
     butt: 6,
@@ -581,21 +585,26 @@ export const EGYPT_ROOMS = {
     hz: 12,
     seed: 35,
     exits: ['n'],
-    next: { n: 'barca' },
-    at: [2, 3],
-    nivel: 16,
+    next: { n: 'estanque' },
+    at: [2, 4],
+    nivel: 15,
     waves: [
       [
-        ['ureo', 3],
-        ['momia', 2],
+        ['thot', 2],
+        ['bastet', 2],
       ],
       [
-        ['setita', 1],
-        ['momia', 2],
+        ['thot', 1],
+        ['osiris', 2],
       ],
       [
-        ['medjay', 3],
-        ['setita', 1],
+        ['thot', 2],
+        ['ra', 1],
+        ['bastet', 2],
+      ],
+      [
+        ['anubis', 1],
+        ['thot', 2],
       ],
     ],
     floor: (k) => patio(k, 3.8),
@@ -634,17 +643,17 @@ export const EGYPT_ROOMS = {
     act: 2,
     theme: 'arena',
     name: 'La Barca de los Millones de Años',
-    lema: 'La última orilla antes de la balanza',
+    lema: 'Aquí esperaba el sol a que alguien remara',
     hx: 10.5,
     hz: 10,
     seed: 36,
     exits: ['n'],
-    next: { n: 'juicio' },
+    next: { n: 'necropolis' },
     shop: true,
-    at: [3, 5],
-    nivel: 17,
+    at: [3, 6],
+    nivel: 16,
     corners: false,
-    hint: 'Prepárate: detrás de la reja te escuchan.',
+    hint: 'Trata con el usurero y cruza la reja.',
     windows: [{ s: 'w', u: -3, y: 1.8, w: 1.8, h: 2.8, c: SOL, d: 5.4, i: 3.6 }],
     floor: (k) => patio(k, 3.4),
     build(k) {
@@ -724,116 +733,471 @@ export const EGYPT_ROOMS = {
     },
   },
 
+  nido: {
+    act: 2,
+    theme: 'arena',
+    name: 'El Nido del Sol',
+    lema: 'Cada mañana alguien lo empuja hasta arriba. Hoy lo empuja contra ti',
+    tag: 'Devuélvele el sol',
+    hx: 16,
+    hz: 16,
+    seed: 41,
+    exits: ['n', 'w'],
+    next: { n: 'soplos', w: 'casavida' },
+    at: [3, 3],
+    nivel: 15,
+    boss: true,
+    dios: 'jepri',
+    h: 7,
+    windows: [
+      { s: 'n', u: -10.5, y: 2.6, w: 1.8, h: 3.4, c: SOL, d: 7, sl: 0.3, i: 3.4 },
+      { s: 'n', u: 10.5, y: 2.6, w: 1.8, h: 3.4, c: SOL, d: 7, sl: 0.3, i: 3.4 },
+      { s: 'w', u: 9, y: 2.6, w: 1.8, h: 3.4, c: SOL, d: 7, sl: 0.3, i: 3.2 },
+    ],
+    floor: (k) => patio(k, 6.4),
+    build(k) {
+      const E = arena(k);
+      E.guardian(-6.4, -15.2, 0, 1.9);
+      E.guardian(6.4, -15.2, 0, 1.9);
+      E.escarabajo('n', 0, 5.4, 2.4);
+      E.escarabajo('w', -8, 4.6, 1.8);
+      E.friso('n', -14, -12);
+      E.friso('w', -4, 5);
+      E.fuego(-14.8, -14.6, 8);
+      E.fuego(14.8, -14.6, 8);
+      E.fuego(-14.8, 14.6, 8);
+
+      for (const [x, z, r] of [
+        [14.6, 12.8, 4],
+        [-14, 7.6, 3],
+        [15, 1.4, 2.8],
+        [9.6, 15.2, 3],
+      ]) {
+        E.duna(x, z, r, r * 0.24);
+      }
+
+      k.lamp(0, 7, 0, SOL, 4.8, 19);
+      k.stain(0, 0, 0, 7);
+      k.stain(2, 7, 6, 4);
+    },
+  },
+
+  estanque: {
+    act: 2,
+    theme: 'estanque',
+    name: 'El Estanque de Sobek',
+    lema: 'El río le debe dientes. Él cobra en pies',
+    tag: 'El agua sube con su ira',
+    hx: 16,
+    hz: 16,
+    seed: 42,
+    exits: ['n'],
+    next: { n: 'barca' },
+    at: [3, 5],
+    nivel: 16,
+    boss: true,
+    dios: 'sobek',
+    h: 7,
+    windows: [
+      { s: 'n', u: -9.6, y: 2.4, w: 1.8, h: 3.4, c: 0x60e0c8, d: 7, sl: 0.3, i: 2.8 },
+      { s: 'n', u: 9.6, y: 2.4, w: 1.8, h: 3.4, c: 0x60e0c8, d: 7, sl: 0.3, i: 2.8 },
+    ],
+    floor: (k) => patio(k, 5.6),
+    build(k) {
+      const E = arena(k);
+
+      for (const x of [-13.6, 13.6]) {
+        for (const z of [-13.4, 13.4]) {
+          E.columna(x, z, 0.95, 6.2, x > 0 && z > 0);
+        }
+      }
+
+      E.coloso(-6.8, -15, 0, 2.4);
+      E.coloso(6.8, -15, 0, 2.4);
+      E.cobra(-15, -4.6, Math.PI / 2, 1.5);
+      E.cobra(-15, 4.6, Math.PI / 2, 1.5);
+      E.friso('n', -3.4, 3.4, 5.2);
+      E.friso('w', -3, 3);
+      E.fuego(-15, 9.4, 7);
+      k.lamp(0, 7, 0, 0x70e8d0, 4, 18);
+      k.lamp(-10, 4, -10, 0x50c8b4, 2.6, 12);
+      k.stain(8, 4, 3, 6);
+      k.stain(9, -6, -4, 5);
+      k.stain(8, 6, -8, 4);
+    },
+  },
+
+  necropolis: {
+    act: 2,
+    theme: 'tumba',
+    name: 'La Necrópolis',
+    lema: 'Los muertos hacen fila. Alguien los vuelve a poner al principio',
+    tag: 'Rompe los pilares verdes: levantan a los caídos',
+    hx: 15,
+    hz: 14,
+    seed: 43,
+    exits: ['n'],
+    next: { n: 'garganta' },
+    at: [3, 7],
+    nivel: 16,
+    tope: 5,
+    waves: [
+      [
+        ['osiris', 2],
+        ['bastet', 1],
+      ],
+      [
+        ['osiris', 1],
+        ['hijo', 1],
+        ['neit', 2],
+      ],
+      [
+        ['anubis', 1],
+        ['osiris', 1],
+        ['thot', 1],
+      ],
+      [
+        ['hijo', 1],
+        ['ra', 1],
+        ['bastet', 2],
+      ],
+      [
+        ['anubis', 1],
+        ['osiris', 2],
+        ['neit', 1],
+      ],
+    ],
+    floor: (k) => patio(k, 4.4),
+    build(k) {
+      const E = arena(k);
+
+      for (const [x, z, a, o] of [
+        [-13, -9, 0, true],
+        [-13, -3.4, 0, false],
+        [-13, 3.4, 0, true],
+        [-13, 9, 0, false],
+        [13, -9, 0, false],
+        [13, -3.4, 0, true],
+        [13, 3.4, 0, false],
+        [13, 9, 0, true],
+      ]) {
+        k.coffin(x, z, a, o);
+      }
+
+      E.chacal(-5.4, -12.8, 0, 1);
+      E.chacal(5.4, -12.8, 0, 1);
+      E.obelisco(-8.4, 6.6, 4.4);
+      E.obelisco(8.4, 6.6, 4.4);
+      E.canopos(-9.6, -12.8);
+      E.canopos(9.6, -12.8);
+      E.friso('n', -14, -12);
+      E.friso('w', -7, 7);
+      E.escarabajo('n', 0, 5.2, 1.7);
+      E.duna(12.4, 12.4, 3, 0.6);
+      k.candles(-4.6, 9, 12, { r: 0.6 });
+      k.candles(5, -7.4, 10);
+      k.lamp(0, 6, 0, SOL, 3.6, 15);
+      k.bones(6, 11, 10, 1);
+      k.stain(9, 2, 3, 4);
+      k.stain(10, -6, -2, 3.4);
+    },
+  },
+
+  garganta: {
+    act: 2,
+    theme: 'veneno',
+    name: 'La Garganta de Serket',
+    lema: 'Curaba picaduras. Un día dejaron de traerle heridos y salió a hacerlos',
+    tag: 'Ocho gotas de veneno y no vuelves a respirar',
+    hx: 16,
+    hz: 16,
+    seed: 44,
+    exits: ['n'],
+    next: { n: 'puertas' },
+    at: [3, 8],
+    nivel: 17,
+    boss: true,
+    dios: 'serket',
+    h: 7,
+    floor: (k) => patio(k, 6),
+    build(k) {
+      const E = arena(k);
+      E.cobra(-7, -15, 0, 1.7);
+      E.cobra(7, -15, 0, 1.7);
+      E.guardian(-15.2, -7, Math.PI / 2, 1.7);
+      E.guardian(-15.2, 7, Math.PI / 2, 1.7);
+      E.columna(14, -13.6, 0.9, 6, true);
+      E.columna(-13.8, 14, 0.9, 6);
+      E.friso('n', -4, 4, 4.8);
+      E.friso('w', -4, 4);
+      E.cabeza(14.2, 13.2, 3.6, 6);
+      E.duna(14.6, 6, 3, 0.6);
+
+      for (const [x, z] of [
+        [-14.6, -14.4],
+        [14.4, -8],
+        [-9, 14.8],
+      ]) {
+        k.brazier(x, z, true, 0xb060ff, 7);
+      }
+
+      k.lamp(0, 6.6, 0, 0xb880ff, 4.2, 18);
+      k.lamp(9, 4, 9, 0x9050e0, 2.6, 12);
+      k.bones(12, 2, 12, 1);
+      k.bones(-12, -11, 12, 1);
+      k.stain(9, 3, 4, 6);
+      k.stain(10, -7, -3, 5);
+    },
+  },
+
+  puertas: {
+    act: 2,
+    theme: 'tumba',
+    name: 'Las Doce Puertas',
+    lema: 'El sol las cruza en una noche. Tú, si puedes, en un respiro',
+    tag: 'Muros de fuego, ojos de luz y suelo que se hunde',
+    hx: 6.8,
+    hz: 22,
+    seed: 45,
+    exits: ['n'],
+    next: { n: 'patio' },
+    at: [3, 9],
+    nivel: 17,
+    prueba: 'puertas',
+    corners: false,
+    butt: 6,
+    floor(k) {
+      avenida(k, 1.6);
+    },
+    build(k) {
+      const E = arena(k);
+
+      for (const z of [19, 7.6, -5.2, -20]) {
+        E.fuego(-6.2, z, 5.6);
+      }
+
+      E.friso('w', 9, 17);
+      E.friso('w', -16, -7);
+      E.escarabajo('n', 0, 5, 1.8);
+      E.guardian(-4.4, -21, 0, 1.4);
+      E.guardian(4.4, -21, 0, 1.4);
+      E.duna(5.6, 20, 2.2, 0.5);
+      k.bones(5, 8, 9, 0.8);
+      k.lamp(0, 4.8, 19, SOL, 2.6, 11);
+      k.lamp(0, 5, -19, SOL, 3.4, 12);
+    },
+  },
+
+  patio: {
+    act: 2,
+    theme: 'arena',
+    name: 'El Patio de los Juramentos',
+    lema: 'Juraron guardar la puerta hasta que volviera el sol. Nadie les dijo cuál',
+    hx: 16,
+    hz: 15,
+    seed: 46,
+    exits: ['n'],
+    next: { n: 'oasis' },
+    at: [3, 10],
+    nivel: 17,
+    tope: 6,
+    h: 7,
+    waves: [
+      [
+        ['anubis', 1],
+        ['ra', 2],
+        ['bastet', 1],
+      ],
+      [
+        ['hijo', 2],
+        ['thot', 2],
+      ],
+      [
+        ['osiris', 2],
+        ['neit', 2],
+        ['ra', 1],
+      ],
+      [
+        ['anubis', 1],
+        ['hijo', 1],
+        ['bastet', 2],
+      ],
+      [
+        ['anubis', 1],
+        ['hijo', 1],
+        ['osiris', 1],
+        ['ra', 1],
+        ['thot', 1],
+      ],
+    ],
+    windows: [
+      { s: 'n', u: -10, y: 2.6, w: 1.6, h: 3, c: SOL, d: 6.4, sl: 0.3, i: 3.4 },
+      { s: 'n', u: 10, y: 2.6, w: 1.6, h: 3, c: SOL, d: 6.4, sl: 0.3, i: 3.4 },
+    ],
+    floor: (k) => patio(k, 5),
+    build(k) {
+      const E = arena(k);
+      E.coloso(-5.6, -13.8, 0, 2.5);
+      E.coloso(5.6, -13.8, 0, 2.5);
+      E.columna(-10.4, -6.4, 0.95, 6);
+      E.columna(10.4, -6.4, 0.95, 6);
+      E.columna(-10.4, 6.8, 0.95, 6);
+      E.columna(10.4, 6.8, 0.95, 6, true);
+      E.guardian(-15, 0, Math.PI / 2, 1.8);
+      E.friso('w', -11, -4);
+      E.friso('w', 4, 11);
+      E.escarabajo('n', 0, 5.6, 2);
+      E.fuego(-14.4, -13.4, 8);
+      E.fuego(14.4, -13.4, 8);
+      E.duna(14, 12.6, 3.6, 0.8);
+      E.canopos(12.6, -13.2);
+      k.lamp(0, 6.6, 0, SOL, 4.4, 17);
+      k.stain(0, 4, 5, 5);
+      k.stain(9, -4, 2, 3.4);
+    },
+  },
+
+  oasis: {
+    act: 2,
+    theme: 'arena',
+    name: 'El Último Oasis',
+    lema: 'Después de aquí no hay agua, ni hora, ni usurero',
+    hx: 10,
+    hz: 10,
+    seed: 47,
+    exits: ['n'],
+    next: { n: 'septima' },
+    shop: true,
+    at: [3, 11],
+    nivel: 18,
+    corners: false,
+    hint: 'Gasta lo que tengas: detrás no hay más tiendas.',
+    windows: [{ s: 'w', u: 3, y: 1.8, w: 1.8, h: 2.8, c: SOL, d: 5.4, i: 3.4 }],
+    floor: (k) => patio(k, 3.4),
+    build(k) {
+      const E = arena(k);
+      E.cobra(-4, -9, 0, 1.2);
+      E.cobra(4, -9, 0, 1.2);
+      E.obelisco(-7.4, 5.6, 4);
+      E.columna(7.6, 6.6, 0.75, 5, true);
+      E.cabeza(-6.8, -3.6, 0.8, 4.6);
+      E.canopos(6.6, 1, 0.9);
+      E.duna(-8.4, 8, 3.4, 0.8);
+      E.duna(8.4, 9, 2.6, 0.5);
+      E.friso('n', -9, -5.6);
+      E.escarabajo('n', 0, 5, 1.6);
+      E.fuego(-8.8, -8.9);
+      k.candles(3, 4, 10);
+      k.lamp(0, 4.6, 0, SOL, 3.4, 13);
+      k.stain(1, 2, 3, 4);
+    },
+  },
+
+  septima: {
+    act: 2,
+    theme: 'noche',
+    name: 'La Hora Séptima',
+    lema: 'La que el sol cruza a oscuras. Algo vive de que no la termine',
+    tag: 'No dejes que se apague la lámpara',
+    hx: 17,
+    hz: 17,
+    seed: 48,
+    exits: ['n'],
+    next: { n: 'juicio' },
+    at: [3, 12],
+    nivel: 18,
+    boss: true,
+    dios: 'apofis',
+    h: 7,
+    floor(k) {
+      patio(k, 7.4);
+      k.ring(0, 0, 12.4, 0.8);
+    },
+    build(k) {
+      const E = arena(k);
+      E.friso('n', -15, -5, 3.4);
+      E.friso('n', 5, 15, 3.4);
+      E.friso('w', -14, 14, 3.4);
+      E.escarabajo('n', 0, 5.6, 2);
+
+      for (const [x, z] of [
+        [-16, -16],
+        [16, -16],
+        [-16, 16],
+      ]) {
+        k.brazier(x, z, true, 0xff6040, 6);
+      }
+
+      k.lamp(0, 6, 0, 0xffa060, 2.6, 15);
+      k.lamp(-11, 4, -11, 0xc04030, 2, 11);
+      k.lamp(11, 4, -11, 0xc04030, 2, 11);
+      k.stain(0, 0, 0, 8);
+      k.stain(9, 8, -6, 5);
+    },
+  },
+
   juicio: {
     act: 2,
     theme: 'juicio',
     name: 'El Salón de las Dos Verdades',
     lema: 'Un plato espera tu corazón. En el otro no hay una pluma: hay un oído',
-    tag: 'No te ve. Te oye',
-    hx: 17,
-    hz: 17,
+    hx: 13,
+    hz: 13,
+    cut: 9,
+    open: true,
     seed: 37,
     exits: [],
     next: {},
-    at: [3, 7],
-    nivel: 18,
+    at: [3, 13],
+    nivel: 19,
     boss: true,
-    vharos: true,
-    corners: false,
-    h: 7.6,
-    butt: 6.2,
-    windows: [
-      { s: 'n', u: -10, y: 2.6, w: 1.8, h: 3.8, c: 0xffa850, d: 7, sl: 0.3, i: 3 },
-      { s: 'n', u: 10, y: 2.6, w: 1.8, h: 3.8, c: 0xffa850, d: 7, sl: 0.3, i: 3 },
-      { s: 'w', u: 10, y: 2.6, w: 1.8, h: 3.8, c: 0xffa850, d: 7, sl: 0.3, i: 3 },
-    ],
+    dios: 'vharos',
+    gigante: true,
     floor(k) {
-      k.bond(-16.6, -16.6, 16.6, 16.6, { row: [2, 2.5], len: [2.4, 3.6], diag: 0.04 });
-      k.frame(1.3, 0.76);
-      k.medallion(0, 0, 6.6, [
+      k.bond(-13.6, -13.6, 13.6, 13.6, {
+        row: [1.8, 2.4],
+        len: [2.3, 3.6],
+        diag: 0.08,
+        tint: 1,
+      });
+      k.frame(1.2, 0.76);
+      k.medallion(1.2, 1.2, 6.6, [
         [6.7, 38, 0.76],
         [5.6, 28, 1.14],
         [3.8, 20, 0.9],
         [2.1, 12, 1.2],
       ]);
-      k.ring(0, 0, 6.65, 0.95);
-      k.sun(0, 0, 3.6, 0.95);
-      k.band(0, -16.5, 0, -7, 1, 0.8);
-      k.band(0, 7, 0, 16.5, 1, 0.8);
+      k.ring(1.2, 1.2, 6.65, 0.95);
+      k.sun(1.2, 1.2, 3.7, 0.95);
+      k.band(7.9, 1.2, 13.2, 1.2, 1, 0.8);
+      k.band(1.2, 7.9, 1.2, 13.2, 1, 0.8);
     },
     build(k) {
       const E = arena(k);
-      const { bag, xf, block } = k;
-      E.coloso(-7.4, -15.6, 0, 2.9);
-      E.coloso(7.4, -15.6, 0, 2.9);
-      E.guardian(-16, -8.6, Math.PI / 2, 1.8);
-      E.guardian(-16, 2.6, Math.PI / 2, 1.8);
-      // la balanza del fondo
-      bag.add('iron', new THREE.CylinderGeometry(0.16, 0.24, 6, 12), xf(0, 3, -16.4), {
-        tint: ORO,
-        grime: false,
-      });
-      bag.add('iron', block(7.4, 0.2, 0.2, { b: 0.05, amp: 0 }), xf(0, 5.8, -16.4, 0, 0, 0.07), {
-        tint: ORO,
-        grime: false,
-      });
-
-      for (const e of [-1, 1]) {
-        const y = 5.8 + e * 0.25;
-        bag.add(
-          'iron',
-          new THREE.CylinderGeometry(0.85, 0.5, 0.22, 24),
-          xf(e * 3.5, y - 2.6, -16.2),
-          { tint: ORO, grime: false },
-        );
-
-        for (const a of [0, TAU / 3, (2 * TAU) / 3]) {
-          bag.add(
-            'iron',
-            new THREE.CylinderGeometry(0.02, 0.02, 2.6, 5),
-            xf(
-              e * 3.5 + Math.sin(a) * 0.4,
-              y - 1.3,
-              -16.2 + Math.cos(a) * 0.4,
-              0,
-              -Math.cos(a) * 0.3,
-              Math.sin(a) * 0.3,
-            ),
-            {
-              tint: ORO,
-              grime: false,
-            },
-          );
-        }
-      }
-
-      bag.add(
-        'wall',
-        new THREE.SphereGeometry(0.42, 12, 10).scale(1, 1.1, 0.9),
-        xf(-3.5, 3.3, -16.2),
-        {
-          tint: [1.5, 0.25, 0.2],
-          smooth: true,
-          grime: false,
-        },
-      );
 
       for (const [x, z] of BELLS) {
         E.campana(x, z);
       }
 
-      E.fuego(-13.6, -15.4, 8);
-      E.fuego(13.6, -15.4, 8);
-      E.fuego(-15.6, 14.4, 8);
-      E.friso('w', -7, 1);
-      E.friso('w', 4.4, 8.6);
-      E.duna(15, 14.6, 3.4, 0.6);
-      E.canopos(14.6, -12.4);
-      k.lamp(0, 7, 0, SOL, 4.4, 18);
-      k.lamp(9, 5, 9, 0xffa050, 2.6, 13);
-      k.stain(0, 6, 5, 6);
-      k.stain(2, -6, 3, 6);
-      k.stain(9, 2, 8, 3);
+      E.fuego(12, 6.4, 8);
+      E.fuego(6.4, 12, 8);
+      E.fuego(12.1, -9.8, 8);
+      E.fuego(-9.8, 12.1, 8);
+      E.columna(12, -12.2, 0.9, 5.6, true);
+      E.columna(-12.2, 12, 0.9, 5.6, true);
+
+      for (const [t, w] of [
+        [-7.4, 0],
+        [0, 1],
+        [7.4, 0],
+      ]) {
+        k.lamp(-6.4 + t * 0.707, 5.2, -6.4 - t * 0.707, w ? 0xffb868 : 0xb080ff, w ? 14 : 10, 17);
+      }
+
+      k.lamp(1.2, 6.5, 1.2, SOL, 3.8, 13);
+      k.lamp(11, 3.5, 11, 0xffa050, 4.5, 13);
+      k.stain(0, 3, 3, 6);
+      k.stain(2, 8, 4, 4);
     },
   },
 };

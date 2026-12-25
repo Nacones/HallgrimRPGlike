@@ -9,6 +9,7 @@ import { endTrails, shootArrow, startAction } from './actions.js';
 import { heal, runAfter } from './areas.js';
 import { damageEnemy } from './damage.js';
 import { MAX_FURY, MAX_POISON, addRune, reduceCooldowns } from './passives.js';
+import { favors } from './favors.js';
 import { fireProjectile } from './projectiles.js';
 import { addPulse, damageShell, hasRelic } from './pulse.js';
 import { CARCAJ, CUERPO, PULSO } from './resources.js';
@@ -37,6 +38,7 @@ export function receiveHit(dmg, heavy, dir, src, shot, unb) {
     NPC.dmg *
     (src?._dk || 1) *
     player.armor *
+    favors.guard() *
     (game.heroId === 'guerrero' ? 1 + (0.25 * player.fury) / MAX_FURY : 1) *
     (hasRelic('filo') ? 1.2 : 1);
   const front = Math.abs(angleDelta(Math.atan2(-dir.x, -dir.z), player.ry));
@@ -199,6 +201,7 @@ export function perfectDodge() {
   player.sta = Math.min(player.staMax, player.sta + CUERPO[game.heroId].dash * 0.8);
   player.staT = 0;
   addPulse(PULSO.perfecta);
+  favors.add(8);
   player.carcaj = Math.min(CARCAJ, player.carcaj + 2);
   reduceCooldowns(0.7);
 

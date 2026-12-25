@@ -116,6 +116,11 @@ for (const sl of ELS) {
       return denyCommand(sl);
     }
 
+    if (player.mute > 0) {
+      ui.toast('Te quitaron la palabra');
+      return denyCommand(sl);
+    }
+
     if (c[sl] > 0 || (s.needShield && !player.shield)) {
       return denyCommand(sl);
     }

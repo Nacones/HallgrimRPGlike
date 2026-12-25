@@ -63,7 +63,8 @@ export const CROUCH = {
 };
 const KEYS = Object.keys(CROUCH);
 
-export function createBody(model, scale = 1) {
+/** `floor(p)`: altura del suelo bajo un punto, para la cadena */
+export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
   const { root, bones: B, rest } = model;
   const wrap = new THREE.Group();
   wrap.add(root);
@@ -138,6 +139,7 @@ export function createBody(model, scale = 1) {
   const links = ['mang0', 'mang1', 'mang2', 'mang3', 'bola'].filter((n) => B[n]);
   const pts = links.map(() => ({ p: V(), o: V() }));
   let loose = false;
+  let fling = null;
 
   function chain(dt) {
     if (!links.length) {
@@ -162,12 +164,25 @@ export function createBody(model, scale = 1) {
       const q = pts[i];
       a.subVectors(q.p, q.o);
       q.o.copy(q.p);
-      const floor = i === pts.length - 1 ? 0.16 * scale : 0.05;
+      const floor = ground(q.p) + (i === pts.length - 1 ? 0.16 * scale : 0.05);
       q.p.addScaledVector(a, q.p.y <= floor + 0.01 ? 0.86 : 0.985);
       q.p.y -= 14 * h * h;
     }
 
-    for (let n = 0; n < 5; n++) {
+    // lanzada: la bola va a un punto y los eslabones la siguen
+    if (fling) {
+      const q = pts[pts.length - 1];
+      fling.t += dt;
+      q.p.lerpVectors(fling.a, fling.b, fling.d > 0 ? Math.min(1, fling.t / fling.d) : 1);
+      q.o.copy(q.p);
+
+      for (let i = 1; i < pts.length - 1; i++) {
+        pts[i].p.lerpVectors(pts[0].p, q.p, i / (pts.length - 1));
+        pts[i].o.copy(pts[i].p);
+      }
+    }
+
+    for (let n = 0; n < 5 && !fling; n++) {
       for (let i = 1; i < pts.length; i++) {
         const l = rest[links[i]].length() * scale;
         a.subVectors(pts[i].p, pts[i - 1].p);
@@ -182,18 +197,22 @@ export function createBody(model, scale = 1) {
           pts[i - 1].p.addScaledVector(a, k * (1 - w));
         }
 
-        pts[i].p.y = Math.max(pts[i].p.y, i === pts.length - 1 ? 0.16 * scale : 0.05);
+        pts[i].p.y = Math.max(
+          pts[i].p.y,
+          ground(pts[i].p) + (i === pts.length - 1 ? 0.16 * scale : 0.05),
+        );
       }
     }
 
     for (let i = 0; i < links.length - 1; i++) {
       const bone = B[links[i]];
       bone.parent.getWorldQuaternion(Q1);
-      a.subVectors(pts[i + 1].p, pts[i].p)
-        .applyQuaternion(Q1.invert())
-        .normalize();
+      a.subVectors(pts[i + 1].p, pts[i].p);
+      const far = a.length() / (rest[links[i + 1]].length() * scale);
+      a.applyQuaternion(Q1.invert()).normalize();
       b.copy(rest[links[i + 1]]).normalize();
       bone.quaternion.setFromUnitVectors(b, a);
+      B[links[i + 1]].position.copy(rest[links[i + 1]]).multiplyScalar(fling ? far : 1);
       bone.updateWorldMatrix(false, false);
     }
   }
@@ -302,10 +321,44 @@ export function createBody(model, scale = 1) {
     }
   }
 
+  /** esquirlas que giran a su alrededor */
+  function drift() {
+    for (let i = 0; i < shards.length; i++) {
+      const n = shards[i];
+      const r = rest[n];
+      const w = life * (0.25 + (i % 5) * 0.05) * (i % 2 ? 1 : -1);
+      const bone = B[n];
+      bone.position.set(
+        r.x * Math.cos(w) + r.z * Math.sin(w),
+        r.y * 0.72 + 0.1 * Math.sin(life * 1.1 + i * 1.7),
+        r.z * Math.cos(w) - r.x * Math.sin(w) + 0.35,
+      );
+      bone.rotation.set(life * 0.4 + i, life * 0.3 + i * 2, 0);
+    }
+  }
+
   return {
     group: wrap,
     cur,
     model,
+    /** coloca el cuerpo en una postura exacta, sin paso ni guion */
+    pose(p, dt, camera) {
+      life += dt;
+      Object.assign(cur, CROUCH, p);
+      apply();
+      drift();
+      chain(dt);
+      model.frame(dt, camera);
+    },
+    /** lanza la bola de la cadena a un punto en `d` segundos; null la suelta */
+    ball(p, d = 0) {
+      if (!p || !pts.length) {
+        fling = null;
+        return;
+      }
+
+      fling = { a: pts[pts.length - 1].p.clone(), b: p.clone(), t: 0, d };
+    },
     /** `frames`: [[t, pose, curva], …]; `hold` deja la última pose hasta que se suelte */
     play(frames, { hold = false, blend = 0.22 } = {}) {
       act = { frames, t: 0, i: 0, hold, blend };
@@ -374,19 +427,7 @@ export function createBody(model, scale = 1) {
       apply();
       cur.nw = nw;
 
-      for (let i = 0; i < shards.length; i++) {
-        const n = shards[i];
-        const r = rest[n];
-        const w = life * (0.25 + (i % 5) * 0.05) * (i % 2 ? 1 : -1);
-        const bone = B[n];
-        bone.position.set(
-          r.x * Math.cos(w) + r.z * Math.sin(w),
-          r.y * 0.72 + 0.1 * Math.sin(life * 1.1 + i * 1.7),
-          r.z * Math.cos(w) - r.x * Math.sin(w) + 0.35,
-        );
-        bone.rotation.set(life * 0.4 + i, life * 0.3 + i * 2, 0);
-      }
-
+      drift();
       chain(dt);
       model.frame(dt, camera);
     },

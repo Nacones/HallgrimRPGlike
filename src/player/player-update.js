@@ -152,6 +152,8 @@ export function updatePlayer(dt, rdt) {
     fx.barrier?.(game.hero.root, player._bf);
   }
 
+  player.mute = Math.max(0, player.mute - dt);
+
   if (player.stealth > 0 && (player.stealth -= dt) <= 0) {
     player.stealth = 0;
     game.hero.setAlpha?.(1);

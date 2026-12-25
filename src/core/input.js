@@ -320,6 +320,16 @@ export function pollGamepad(rdt) {
   const L = B[6];
 
   // en una prueba de reflejos vale cualquiera de los cuatro botones
+  if (game.duel?.reflejos) {
+    ['KeyS', 'KeyD', 'KeyA', 'KeyW'].forEach((code, i) => {
+      if (pr(i)) {
+        game.duel.key({ code });
+      }
+    });
+    gamepad.b = B;
+    return;
+  }
+
   if (game.titan?.reflejos) {
     if (pr(0) || pr(1) || pr(2) || pr(3)) {
       game.titan.key({ code: 'Pad' });
@@ -345,6 +355,20 @@ export function pollGamepad(rdt) {
 
   if (pr(0)) {
     synth('Space');
+  }
+
+  if (L && game.duel) {
+    for (const [i, code] of [
+      [14, 'Digit2'],
+      [12, 'Digit3'],
+      [15, 'Digit4'],
+    ]) {
+      if (pr(i)) {
+        game.duel.key({ code });
+        gamepad.b = B;
+        return;
+      }
+    }
   }
 
   if (pr(12)) {
@@ -513,7 +537,7 @@ addEventListener('keydown', (e) => {
     return;
   }
 
-  if (game.titan?.key(e)) {
+  if (game.duel?.key(e) || game.titan?.key(e)) {
     return;
   }
 

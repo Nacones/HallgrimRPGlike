@@ -535,11 +535,11 @@ export function createPanels({
         continue;
       }
 
-      const a = acto === 1 ? r.at : [r.at[0], r.at[1] * 1.9];
+      const a = acto === 1 ? r.at : [r.at[0], r.at[1] * 1.08];
 
       for (const s in r.next) {
         const n = ROOMS[r.next[s]].at;
-        const q = acto === 1 ? n : [n[0], n[1] * 1.9];
+        const q = acto === 1 ? n : [n[0], n[1] * 1.08];
         const on = R.visited.includes(id) && R.visited.includes(r.next[s]);
         L += `<path d="M${X(a)} ${Y(a)}L${X(q)} ${Y(q)}" stroke="${on ? '#d9cfb8' : '#3a3e46'}" stroke-width="${on ? 3 : 2}" stroke-dasharray="${on ? '' : '4 5'}"/>`;
       }
@@ -547,7 +547,7 @@ export function createPanels({
       const v = R.visited.includes(id);
       const cur = R.id === id;
       const rr = r.boss ? 21 : r.shop ? 13 : 15;
-      N += `<g transform="translate(${X(a)} ${Y(a)})" opacity="${v || r.boss ? 1 : 0.62}"><rect x="${-rr}" y="${-rr}" width="${rr * 2}" height="${rr * 2}" transform="rotate(45) scale(.8)" fill="${cur ? '#b79bff' : v ? '#4a3d34' : '#131216'}" stroke="${r.boss ? '#c23a28' : r.shop ? '#e6c49a' : '#857c6c'}" stroke-width="2"/><text x="0" y="${a[0] < 3 || (a[0] === 3 && r.at[1] % 2) ? -30 : 42}" text-anchor="middle" fill="${cur ? '#d3c2ff' : '#cfc6b0'}" font-size="15">${r.name}</text></g>`;
+      N += `<g transform="translate(${X(a)} ${Y(a)})" opacity="${v || r.boss ? 1 : 0.62}"><rect x="${-rr}" y="${-rr}" width="${rr * 2}" height="${rr * 2}" transform="rotate(45) scale(.8)" fill="${cur ? '#b79bff' : v ? '#4a3d34' : '#131216'}" stroke="${r.boss ? '#c23a28' : r.shop ? '#e6c49a' : '#857c6c'}" stroke-width="2"/><text x="0" y="${acto === 2 ? (a[0] < 3 ? -30 : [-30, 42, -56, 68][r.at[1] % 4]) : a[0] < 3 || (a[0] === 3 && r.at[1] % 2) ? -30 : 42}" text-anchor="middle" fill="${cur ? '#d3c2ff' : '#cfc6b0'}" font-size="15">${r.name}</text></g>`;
     }
 
     h(

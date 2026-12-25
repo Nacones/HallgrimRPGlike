@@ -44,6 +44,8 @@ export const game = {
   panels: null,
   stage: null,
   titan: null,
+  /** guardián de la segunda mazmorra que está peleando */
+  duel: null,
   narrator: null,
   lastFrameAt: 0,
 };
@@ -76,6 +78,8 @@ export const player = {
   carT: 0,
   reac: 0,
   golpes: 0,
+  /** segundos sin poder usar habilidades */
+  mute: 0,
   ry: 0,
   act: null,
   iframes: 0,

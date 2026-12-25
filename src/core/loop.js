@@ -407,6 +407,7 @@ function updateBossBar() {
           exposed: b.exposed > 0,
           ward: !!b.ward,
           titan: !!b.titan,
+          gates: b.D?.gates,
         }
       : null,
   );

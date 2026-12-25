@@ -32,10 +32,13 @@ function geometry(buffer, start, m) {
     }
   }
 
-  const w = new Uint8Array(m.n * 4);
+  // con `pe` cada vértice reparte su peso entre cuatro huesos; sin él, cada pedazo es rígido
+  const w = m.pe ? new Uint8Array(buffer, start + m.pe, m.n * 4) : new Uint8Array(m.n * 4);
 
-  for (let i = 0; i < m.n; i++) {
-    w[i * 4] = 255;
+  if (!m.pe) {
+    for (let i = 0; i < m.n; i++) {
+      w[i * 4] = 255;
+    }
   }
 
   // una normal nula daría un color imposible que el resplandor extiende a toda la imagen
@@ -129,10 +132,14 @@ export function buildAnomaly(data, { color = 0xa060ff } = {}) {
     (r ? bones[r] : root).add(bones[b]);
   }
 
-  // los vértices ya vienen relativos a su hueso
+  // los pedazos rígidos ya vienen relativos a su hueso; los cuerpos de una pieza, en metros del modelo
   const skeleton = new THREE.Skeleton(
     list,
-    list.map(() => new THREE.Matrix4()),
+    list.map(({ name }) => {
+      const m = new THREE.Matrix4();
+      const { p } = data.bones[name];
+      return data.suave ? m.makeTranslation(-p[0], -p[1], -p[2]) : m;
+    }),
   );
   const U = {
     uT: { value: 0 },

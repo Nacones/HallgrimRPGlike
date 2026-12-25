@@ -1,7 +1,7 @@
 """Moradores de la mazmorra de arena: se visten con las mismas prendas de los campeones, se aligeran y se guardan
 como malla con color por vértice, que es lo que dibuja el juego para los enemigos comunes.
 
-    HUMANO=… python3 tools/blender/enemigos.py [momia medjay ureo setita faraon]
+    HUMANO=… python3 tools/blender/enemigos.py [ra osiris thot bastet anubis neit hijo faraon]
 Deja src/data/egipto-data.js.
 """
 
@@ -357,6 +357,293 @@ def faraon():
     return C, P, khopesh(2.55, (0.72, 0.47, 0.17)), 13500, {}
 
 
+# ───────────────────────────────────────── seguidores de los dioses: cada uno con su máscara y su oficio
+
+
+def funde(ps, paso=0.0075, suave=4):
+    """une volúmenes en una sola piel"""
+    import anomalias as an
+
+    V, F, n = [], [], 0
+    for p in ps:
+        f = []
+        for c in p.F:
+            c = tuple(dict.fromkeys(int(i) for i in c))
+            f += [(c[0], c[k], c[k + 1]) for k in range(1, len(c) - 1)]
+        V.append(np.asarray(p.V, float))
+        F.append(np.array(f, int) + n)
+        n += len(p.V)
+    col = base.limpiar("fundir")
+    a, b, _ = an.modif(np.concatenate(V), np.concatenate(F), "REMESH", col, mode="VOXEL", voxel_size=paso, use_smooth_shade=True)
+    a, b, _ = an.modif(a, b, "SMOOTH", col, factor=0.55, iterations=suave)
+    return Pieza(a, [tuple(f) for f in b])
+
+
+def el(c, r):
+    return esfera((0, 0, 0), r, 22, 14).mover(*c)
+
+
+def tb(pts, rs, n=12):
+    P = curva(pts, max(8, len(pts) * 5))
+    return tubo(P, np.interp(np.linspace(0, 1, len(P)), np.linspace(0, 1, len(rs)), rs), n)
+
+
+def testa(C, p, tinte=None):
+    if tinte is not None:
+        p.tinte = tinte(p.V)
+    return pieza(p, "cabeza", C)
+
+
+def ojos(C, c, col, r=0.013, dz=0.0):
+    return [pieza(el(c + [g * 1.0, 0, 0] if False else (c[0] * g, c[1], c[2] + dz), (r, r * 0.85, r)).de("brillo", col, "head", em=1.0), "cabeza", C) for g in (-1, 1)]
+
+
+def nemes(C, c1, c2=None):
+    """paño rayado que cae sobre los hombros"""
+    cen = C.ojos[:, :3].mean(0)
+
+    def f(u, v):
+        a = 0.95 + u * (TAU - 1.9)
+        ab = np.clip(v * 1.5, 0, 1)
+        r = 0.112 + 0.055 * ab * np.abs(np.sin(a)) ** 1.5
+        cie = np.sin(np.clip(v * 4.5 + 0.12, 0, 1) * np.pi / 2)
+        return np.sin(a) * r * cie, cen[1] + 0.135 - 0.36 * v, cen[2] - 0.085 + np.cos(a) * (0.125 + 0.01 * ab) * cie
+
+    k = lamina(f, 50, 22, 0.010).de("nemes", c1, [("head", 0.8), ("neck", 0.2)])
+    return pieza(k, "cabeza", C)
+
+
+def base_devoto(C, falda, largo, collar, pechera=None, brazos=ORO, ancho=0.0, corto=None):
+    ca = C.J["hips"][1]
+    P = []
+    if pechera:
+        mat, col, bajo = pechera
+        P += poner("torso", C.cascara(C.c_torso(ca - 0.03, bajo, 0.0, 0.06, 0.08), 0.012, 2, tenso=90).de(mat, col))
+    P.append(tonel(C, ca + 0.045, ca - largo, 0.158 + ancho, 0.215 + ancho, falda, ondas=13))
+    if corto:
+        P.append(tonel(C, ca + 0.05, ca - 0.21, 0.166 + ancho, 0.200 + ancho, corto, "esmalte", 11))
+        P[-1].escama = True
+    P.append(pieza(barril((0, 0, C.J["hips"][2] + 0.004), ca + 0.02, ca + 0.065, 0.192 + ancho, 0.168 + ancho, None, 40, 3, 0.014).de("oro", ORO, "cuerpo"), "cintura", C))
+    P += usej(C, collar, 0.012)
+    P += poner("manos", C.cascara(C.c_brazo(1.30, 1.92), 0.009, 3, tapa=0.02).de("oro", brazos))
+    P += poner("manos", C.cascara(C.c_brazo(0.44, 0.60), 0.008, 3, tapa=9).de("oro", brazos))
+    P += poner("pies", atuendo.sandalia(C, "oro", ORO, (0.30, 0.18, 0.09)))
+    return P
+
+
+def disco_solar(z, r=0.13, col=(0.95, 0.42, 0.08)):
+    a = np.linspace(0, TAU, 33)
+    P = [tubo([(np.sin(t) * r, 0, z + np.cos(t) * r) for t in a], 0.016, 8).de("oro", ORO, "arma"), el((0, 0, z), (r * 0.82, 0.022, r * 0.82)).de("brillo", col, "arma", em=1.0)]
+    for i in range(12):
+        t = i / 12 * TAU
+        P.append(tubo([(np.sin(t) * r * 1.06, 0, z + np.cos(t) * r * 1.06), (np.sin(t) * r * 1.42, 0, z + np.cos(t) * r * 1.42)], [0.013, 0.002], 6).de("oro", ORO, "arma"))
+    return P
+
+
+def ra():
+    """Seguidor de Ra: máscara de halcón, lino blanco y báculo con el disco"""
+    C = Cuerpo("sacerdote")
+    c = C.ojos[:, :3].mean(0)
+    P = base_devoto(C, (0.66, 0.58, 0.44), 0.62, (ORO, (0.50, 0.08, 0.02), ORO, LAPIS), corto=(0.62, 0.36, 0.10))
+    m = funde([el(c + [0, 0.012, -0.075], (0.088, 0.112, 0.112)), el(c + [0, -0.02, -0.01], (0.066, 0.075, 0.07)), tb([c + [0, 0.005, 0.03], c + [0, 0.0, 0.085], c + [0, -0.035, 0.115], c + [0, -0.070, 0.105]], [0.040, 0.032, 0.018, 0.004]), el(c + [0, -0.12, -0.07], (0.07, 0.07, 0.075))])
+    y, z = m.V[:, 1] - c[1], m.V[:, 2] - c[2]
+    P.append(testa(C, m.de("pluma", (0.36, 0.21, 0.09), "head")))
+    P[-1].tinte = np.where(z > 0.045, 0.22, 1.0) * np.where((y < -0.02) & (y > -0.085) & (np.abs(m.V[:, 0]) > 0.035) & (z < 0.04) & (z > -0.05), 0.15, 1.0) * (0.8 + 0.5 * (ruido(m.V, 60, 2, 3) > 0.5)) * np.where(y < -0.075, 1.8, 1)
+    P.append(nemes(C, (0.62, 0.40, 0.12)))
+    P += [testa(C, el((g * 0.050, c[1] + 0.012, c[2] + 0.030), (0.014, 0.014, 0.014)).de("brillo", (0.98, 0.55, 0.10), "head", em=1.0)) for g in (-1, 1)]
+    P.append(testa(C, el((0, c[1] + 0.215, c[2] - 0.07), (0.095, 0.095, 0.022)).de("brillo", (0.95, 0.40, 0.08), "head", em=0.8)))
+    a = np.linspace(0, TAU, 33)
+    P.append(testa(C, tubo([(np.sin(t) * 0.100, c[1] + 0.215 + np.cos(t) * 0.100, c[2] - 0.07) for t in a], 0.011, 8).de("oro", ORO, "head")))
+    P.append(piel_de(C, (0.22, 0.115, 0.060), P))
+    A = [eje_z([(-0.85, 0.001), (-0.84, 0.014), (0.72, 0.0125), (0.76, 0.022), (0.80, 0.012)], 9).de("madera", (0.20, 0.10, 0.04), "arma")] + disco_solar(0.95)
+    return C, P, en("wpR", A), 9000, {}
+
+
+def osiris():
+    """Guardián de Osiris: piel verde, corona atef, cayado y escudo alto"""
+    C = Cuerpo("sacerdote")
+    c = C.ojos[:, :3].mean(0)
+    v = (0.045, 0.20, 0.085)
+    P = base_devoto(C, (0.60, 0.55, 0.44), 0.50, (ORO, TURQUESA, ORO, (0.05, 0.22, 0.10), ORO), ("oro", (0.42, 0.29, 0.11), 0.05), ancho=0.012, corto=(0.03, 0.16, 0.08))
+    P[0].escama = True
+    # corona blanca con dos plumas y barba trenzada
+    k = funde([tb([c + [0, 0.07, -0.07], c + [0, 0.20, -0.085], c + [0, 0.34, -0.095], c + [0, 0.42, -0.10]], [0.100, 0.092, 0.050, 0.020], 16), el(c + [0, 0.435, -0.10], (0.032, 0.036, 0.032))], 0.008)
+    P.append(testa(C, k.de("lino", (0.72, 0.68, 0.58), "head")))
+    for g in (-1, 1):
+        f = lamina(lambda u, w, g=g: (g * (0.085 + 0.05 * np.sin(w * 2.6)) + (u - 0.5) * 0.075 * np.sin(np.pi * (w * 0.9 + 0.1)) ** 0.5, c[1] + 0.09 + 0.36 * w, c[2] - 0.085 - 0.03 * w), 8, 16, 0.010).de("pluma", (0.05, 0.24, 0.12), "head")
+        P.append(testa(C, f))
+        P[-1].tinte = np.where(np.sin(f.V[:, 1] * 90) > 0, 1.0, 2.6)
+    P.append(testa(C, barril((0, 0, c[2] - 0.078), c[1] + 0.045, c[1] + 0.080, 0.100, 0.108, None, 36, 3, 0.012).de("oro", ORO, "head")))
+    P.append(testa(C, tb([c + [0, -0.115, 0.012], c + [0, -0.17, 0.03], c + [0, -0.235, 0.055]], [0.016, 0.015, 0.017], 9).de("laca", (0.02, 0.03, 0.05), "head")))
+    P += [testa(C, el(e[:3] + [0, 0, 0.003], (0.0145, 0.0095, 0.0125)).de("brillo", (0.35, 0.95, 0.45), "head", em=1.0)) for e in C.ojos]
+    P.append(piel_de(C, v, P))
+    A = [eje_z([(-0.75, 0.001), (-0.74, 0.016), (0.62, 0.0145), (0.66, 0.018)], 10).de("esmalte", LAPIS, "arma")]
+    A.append(tubo(curva([(0, 0, 0.64), (0, 0, 0.80), (0.05, 0, 0.93), (0.16, 0, 0.95), (0.21, 0, 0.84), (0.17, 0, 0.75)], 22), np.linspace(0.021, 0.011, 22), 9).de("oro", ORO, "arma"))
+    A += [eje_z([(z - 0.035, 0.015), (z - 0.03, 0.021), (z + 0.03, 0.021), (z + 0.035, 0.015)], 10).de("oro", ORO, "arma") for z in (0.5, 0.25, 0.0, -0.3)]
+    E = escudo_medjay()
+    E[0].col = (0.035, 0.16, 0.085)
+    E[0].mat = "esmalte"
+    E[0].mancha = ((0.55, 0.36, 0.12), 9.0)
+    return C, P, en("wpR", A) + E, 9800, {}
+
+
+def thot():
+    """Estudiante de Thot: cabeza de ibis, túnica de escriba y pluma-lanza con la luna"""
+    C = Cuerpo("sacerdote")
+    c = C.ojos[:, :3].mean(0)
+    P = base_devoto(C, (0.50, 0.50, 0.52), 0.70, (LAPIS, ORO, LAPIS, (0.6, 0.6, 0.62)), ("lino", (0.52, 0.52, 0.55), 0.10), corto=LAPIS)
+    m = funde([el(c + [0, 0.016, -0.075], (0.080, 0.100, 0.108)), el(c + [0, -0.005, 0.0], (0.052, 0.056, 0.060)), tb([c + [0, 0.004, 0.03], c + [0, -0.004, 0.12], c + [0, -0.050, 0.215], c + [0, -0.130, 0.275], c + [0, -0.205, 0.285]], [0.030, 0.021, 0.0165, 0.012, 0.004], 14), tb([c + [0, -0.05, -0.07], c + [0, -0.17, -0.06]], [0.066, 0.075])], 0.0068, 3)
+    y, z = m.V[:, 1] - c[1], m.V[:, 2] - c[2]
+    P.append(testa(C, m.de("pluma", (0.055, 0.060, 0.080), "head")))
+    P[-1].tinte = np.where(z > 0.045, 0.45, np.where(y < -0.055, 8.5, 1.0)) * (0.8 + 0.5 * (ruido(m.V, 60, 2, 3) > 0.5))
+    P += [testa(C, el((g * 0.046, c[1] + 0.018, c[2] + 0.022), (0.012, 0.012, 0.012)).de("brillo", (0.45, 0.75, 1.0), "head", em=1.0)) for g in (-1, 1)]
+    a = np.linspace(-2.2, 2.2, 26)
+    P.append(testa(C, tubo([(np.sin(t) * 0.115, c[1] + 0.245 - np.cos(t) * 0.115, c[2] - 0.075) for t in a], 0.004 + 0.020 * np.cos(a / 2.2 * np.pi / 2), 9).de("plata", (0.75, 0.78, 0.85), "head")))
+    P.append(testa(C, el((0, c[1] + 0.262, c[2] - 0.075), (0.070, 0.070, 0.022)).de("brillo", (0.55, 0.75, 1.0), "head", em=0.7)))
+    P.append(testa(C, barril((0, 0, c[2] - 0.076), c[1] + 0.055, c[1] + 0.085, 0.082, 0.098, None, 36, 3, 0.012).de("plata", (0.7, 0.72, 0.8), "head")))
+    P.append(piel_de(C, (0.16, 0.085, 0.050), P))
+    A = [eje_z([(-0.80, 0.001), (-0.79, 0.012), (0.78, 0.0115), (0.80, 0.016)], 9).de("madera_pintada", (0.04, 0.05, 0.14), "arma")]
+    pl = lamina(lambda u, w: ((u - 0.5) * 0.11 * np.sin(np.pi * np.clip(w * 0.92 + 0.08, 0, 1)) ** 0.6, 0.012 * np.cos(u * 6), 0.78 + 0.46 * w), 9, 20, 0.012).de("pluma", (0.60, 0.62, 0.68), "arma")
+    pl.tinte = np.where(np.abs(pl.V[:, 0]) < 0.007, 0.25, 1.0) * np.where(np.sin(pl.V[:, 2] * 120) > 0.6, 0.55, 1)
+    A.append(pl)
+    A.append(el((0, 0, 0.78), (0.030, 0.030, 0.030)).de("brillo", (0.45, 0.70, 1.0), "arma", em=1.0))
+    # rollo de papiro en la otra mano
+    R = [tubo([(-0.17, 0, 0.0), (0.17, 0, 0.0)], 0.030, 12).de("papel", (0.62, 0.50, 0.30), "arma")] + [tubo([(g * 0.17, 0, 0), (g * 0.205, 0, 0)], [0.036, 0.030], 10).de("oro", ORO, "arma") for g in (-1, 1)]
+    return C, P, en("wpR", A) + en("wpL", R), 9400, {}
+
+
+def bastet():
+    """Hija de Bastet: máscara de gata negra, malla ceñida y dos hojas en garra"""
+    C = Cuerpo("picaro")
+    c = C.ojos[:, :3].mean(0)
+    ca = C.J["hips"][1]
+    P = poner("torso", C.cascara(C.c_torso(ca - 0.05, 0.09, 0.0, 0.07, 0.09), 0.010, 2, tenso=80).de("cuero", (0.045, 0.030, 0.050)))
+    P.append(tonel(C, ca + 0.045, ca - 0.24, 0.150, 0.196, (0.030, 0.026, 0.040), "cuero", 9))
+    P.append(pieza(barril((0, 0, C.J["hips"][2] + 0.004), ca + 0.01, ca + 0.06, 0.176, 0.154, None, 40, 3, 0.012).de("oro", ORO, "cuerpo"), "cintura", C))
+    P += usej(C, (ORO, TURQUESA, ORO), 0.008)
+    P += poner("manos", C.cascara(C.c_brazo(1.10, 1.95), 0.008, 3, tapa=0.02).de("cuero", (0.05, 0.035, 0.05)))
+    P += poner("manos", C.cascara(C.c_brazo(0.42, 0.56), 0.007, 3, tapa=9).de("oro", ORO))
+    P += poner("pies", atuendo.sandalia(C, "oro", ORO, (0.10, 0.06, 0.06)))
+    L = [el(c + [0, 0.012, -0.070], (0.088, 0.104, 0.108)), el(c + [0, -0.045, 0.018], (0.044, 0.034, 0.046)), el(c + [0, -0.115, -0.07], (0.062, 0.06, 0.066))]
+    for g in (-1, 1):
+        L.append(tb([c + [g * 0.052, 0.070, -0.075], c + [g * 0.068, 0.135, -0.080], c + [g * 0.074, 0.192, -0.085]], [0.040, 0.026, 0.005], 12))
+        L.append(el(c + [g * 0.022, -0.055, 0.042], (0.022, 0.018, 0.020)))
+    m = funde(L, 0.0065, 3)
+    P.append(testa(C, m.de("laca", (0.020, 0.018, 0.026), "head")))
+    P += [testa(C, el((g * 0.040, c[1] + 0.006, c[2] + 0.026), (0.020, 0.012, 0.012)).de("brillo", (0.45, 0.95, 0.25), "head", em=1.0)) for g in (-1, 1)]
+    P.append(testa(C, el((0, c[1] - 0.036, c[2] + 0.064), (0.009, 0.007, 0.007)).de("oro", ORO, "head")))
+    a = np.linspace(0, TAU, 17)
+    P.append(testa(C, tubo([(0.075 + 0.006 + np.sin(t) * 0.004, c[1] + 0.115 + np.cos(t) * 0.022, c[2] - 0.075 + np.sin(t) * 0.020) for t in a], 0.005, 6).de("oro", ORO, "head")))
+    P.append(testa(C, el((0, c[1] + 0.088, c[2] + 0.018), (0.022, 0.011, 0.012)).de("oro", ORO, "head")))
+    # cola
+    q = curva([(0, ca - 0.02, C.J["hips"][2] - 0.13), (0.03, ca - 0.20, C.J["hips"][2] - 0.30), (0.10, ca - 0.42, C.J["hips"][2] - 0.36), (0.16, ca - 0.50, C.J["hips"][2] - 0.52)], 18)
+    P.append(pieza(tubo(q, np.linspace(0.024, 0.012, 18), 9).de("laca", (0.020, 0.018, 0.026), "hips"), "manto", C))
+    P[-1].W = piernas(C, P[-1].V, ca) * 0
+    P[-1].W[:, HUESOS.index("hips")] = 1
+    P.append(piel_de(C, (0.13, 0.070, 0.042), P))
+
+    def garras():
+        A = [eje_z([(-0.06, 0.001), (-0.058, 0.016), (0.05, 0.0145), (0.056, 0.001)], 10, 0.8).de("cuero", (0.10, 0.04, 0.05), "arma")]
+        for i in (-1, 0, 1):
+            A.append(tubo(curva([(i * 0.030, 0.0, 0.045), (i * 0.040, 0.012, 0.18), (i * 0.046, -0.012, 0.32), (i * 0.044, -0.075, 0.42)], 16), np.linspace(0.013, 0.002, 16), 7, 0.45).de("acero", (0.70, 0.72, 0.76), "arma", angulo=30))
+        A.append(tubo([(-0.05, 0, 0.05), (0.05, 0, 0.05)], 0.014, 8).de("oro", ORO, "arma"))
+        return A
+
+    return C, P, en("wpR", garras()) + en("wpL", garras()), 9000, {}
+
+
+def anubis():
+    """Pesador de Anubis: chacal negro y dorado que carga la balanza"""
+    C, P = atuendo.vestir("sacerdote_2")
+    P = [p for p in P if not hasattr(p, "cad") and p.hueco not in ("armaR", "armaL", "escudo")]
+    ca = C.J["hips"][1]
+    P.append(tonel(C, ca + 0.045, ca - 0.46, 0.160, 0.225, (0.045, 0.036, 0.045), ondas=12))
+    P.append(tonel(C, ca + 0.05, ca - 0.22, 0.168, 0.205, (0.50, 0.33, 0.12), "oro", 12))
+    P[-1].escama = True
+    P += usej(C, (ORO, (0.03, 0.03, 0.04), ORO, LAPIS), 0.010)
+    P.append(piel_de(C, (0.040, 0.030, 0.034), P))
+    A = [eje_z([(-0.80, 0.001), (-0.79, 0.018), (0.90, 0.0155), (0.94, 0.026), (0.98, 0.012)], 10).de("hierro", (0.20, 0.18, 0.18), "arma")]
+    A.append(tubo([(-0.34, 0, 0.88), (0, 0, 0.92), (0.34, 0, 0.88)], [0.012, 0.020, 0.012], 8).de("oro", ORO, "arma"))
+    for g in (-1, 1):
+        for k in range(3):
+            t = k / 3 * TAU
+            A.append(tubo([(g * 0.33, 0, 0.88), (g * 0.33 + np.sin(t) * 0.085, np.cos(t) * 0.085, 0.66)], 0.0045, 5).de("oro", ORO, "arma"))
+        A.append(el((g * 0.33, 0, 0.645), (0.105, 0.105, 0.026)).de("oro", ORO, "arma"))
+    A.append(el((-0.33, 0, 0.695), (0.045, 0.045, 0.052)).de("brillo", (0.90, 0.10, 0.06), "arma", em=1.0))
+    A.append(el((0, 0, 1.0), (0.036, 0.036, 0.05)).de("oro", ORO, "arma"))
+    return C, P, en("wpR", A), 9600, {}
+
+
+def neit():
+    """Arquera de Neit: corona roja, tejidos cruzados y arco"""
+    C = Cuerpo("cazador")
+    c = C.ojos[:, :3].mean(0)
+    rojo = (0.36, 0.035, 0.028)
+    P = base_devoto(C, (0.58, 0.48, 0.34), 0.44, (ORO, (0.36, 0.035, 0.028), ORO), ("lino", rojo, 0.085), corto=(0.30, 0.05, 0.03))
+    k = funde([tb([c + [0, 0.045, -0.072], c + [0, 0.115, -0.080]], [0.100, 0.112], 18), tb([c + [0, 0.10, -0.135], c + [0, 0.24, -0.165], c + [0, 0.34, -0.18]], [0.060, 0.036, 0.022], 12)], 0.0075, 3)
+    P.append(testa(C, k.de("laca", rojo, "head")))
+    P.append(testa(C, tubo(curva([c + [0, 0.12, -0.02], c + [0, 0.20, 0.03], c + [0, 0.27, 0.08], c + [0, 0.30, 0.14], c + [0, 0.25, 0.16], c + [0, 0.225, 0.12]], 22), np.linspace(0.011, 0.007, 22), 8).de("oro", ORO, "head")))
+    P.append(testa(C, barril((0, 0, c[2] - 0.076), c[1] + 0.036, c[1] + 0.062, 0.100, 0.108, None, 36, 3, 0.012).de("oro", ORO, "head")))
+    pe = [el(c + [0, 0.045, -0.105], (0.098, 0.10, 0.100))]
+    for i in range(13):
+        t = np.interp(i, [0, 12], [1.25, TAU - 1.25])
+        d = np.array([np.sin(t), 0, np.cos(t)])
+        q = c + [0, 0.05, -0.09] + d * 0.085
+        pe.append(tb([q, q + d * 0.028 + [0, -0.10, 0], q + d * 0.030 + [0, -0.235, 0]], [0.026, 0.026, 0.018], 8))
+    P.append(testa(C, funde(pe, 0.008, 2).de("pelo", (0.018, 0.014, 0.016), "head")))
+    P.append(piel_de(C, (0.27, 0.145, 0.078), P))
+    return C, P, [], 8800, {"arco": True}
+
+
+def hijo():
+    """Hijo de Sobek: hombre cocodrilo con maza dentada"""
+    C = Cuerpo("guerrero")
+    c = C.ojos[:, :3].mean(0)
+    v = (0.060, 0.115, 0.055)
+    P = base_devoto(C, (0.48, 0.38, 0.22), 0.40, (ORO, TURQUESA, ORO), ancho=0.014, corto=(0.04, 0.20, 0.17))
+    L = [el(c + [0, 0.012, -0.075], (0.105, 0.105, 0.120)), tb([c + [0, 0.006, -0.01], c + [0, -0.004, 0.13], c + [0, -0.022, 0.27]], [0.082, 0.060, 0.040], 14), el(c + [0, -0.012, 0.275], (0.046, 0.030, 0.038)), tb([c + [0, -0.075, -0.03], c + [0, -0.062, 0.11], c + [0, -0.058, 0.255]], [0.058, 0.042, 0.026], 12), el(c + [0, -0.10, -0.08], (0.115, 0.085, 0.11))]
+    for g in (-1, 1):
+        L += [el(c + [g * 0.055, 0.062, 0.018], (0.034, 0.030, 0.044)), el(c + [g * 0.020, 0.018, 0.290], (0.015, 0.013, 0.018))]
+    m = funde(L, 0.0075, 2)
+    y, z = m.V[:, 1] - c[1], m.V[:, 2] - c[2]
+    P.append(testa(C, m.de("cuero", v, "head")))
+    P[-1].escama = True
+    P[-1].tinte = np.where(y < -0.058, 2.8, 1.0)
+    for g in (-1, 1):
+        P.append(testa(C, el((g * 0.066, c[1] + 0.074, c[2] + 0.034), (0.017, 0.015, 0.020)).de("brillo", (0.95, 0.75, 0.15), "head", em=1.0)))
+        for i in range(8):
+            t = i / 7
+            w = np.interp(t, [0, 1], [0.064, 0.036])
+            q = np.array([g * w, c[1] - 0.030 - 0.012 * t, c[2] + 0.06 + 0.21 * t])
+            P.append(testa(C, tubo([q, q + [g * 0.004, -0.030, 0.003]], [0.0085, 0.001], 5).de("hueso", (0.62, 0.54, 0.40), "head")))
+    for i in range(7):
+        q = np.array([0, c[1] + 0.10 - 0.055 * i, c[2] - 0.17 - 0.012 * np.sin(i * 0.6)])
+        b = "head" if i < 2 else "chest"
+        for g in (-1, 1):
+            p = tubo([q + [g * 0.03, 0, 0.02], q + [g * 0.045, 0.025, -0.045]], [0.026, 0.003], 6).de("asta", (0.045, 0.07, 0.035), b)
+            P.append(pieza(p, "manto", C))
+    q = curva([(0, C.J["hips"][1] - 0.02, C.J["hips"][2] - 0.12), (0, C.J["hips"][1] - 0.22, C.J["hips"][2] - 0.36), (0, C.J["hips"][1] - 0.48, C.J["hips"][2] - 0.60), (0.04, C.J["hips"][1] - 0.62, C.J["hips"][2] - 0.86)], 22)
+    P.append(pieza(tubo(q, np.linspace(0.085, 0.012, 22), 12, 1.15).de("cuero", v, "hips"), "manto", C))
+    P[-1].escama = True
+    P[-1].W = np.zeros((len(P[-1].V), len(HUESOS)))
+    P[-1].W[:, HUESOS.index("hips")] = 1
+    s = piel_de(C, v, P)
+    s.escama = True
+    s.tinte = 1 + 2.0 * sm(0.4, 0.9, C.normales(C.X)[:, 2]) * (C.brazo < 0.1) * (C.X[:, 1] < c[1] - 0.12)
+    P.append(s)
+    A = [eje_z([(-0.40, 0.001), (-0.39, 0.024), (-0.34, 0.017), (0.30, 0.019), (0.34, 0.030)], 10).de("madera", (0.16, 0.09, 0.05), "arma")]
+    A.append(funde([tb([(0, 0, 0.30), (0, 0, 0.62), (0, 0, 0.92)], [0.034, 0.066, 0.078], 14), el((0, 0, 0.93), (0.080, 0.080, 0.06))], 0.010, 2).de("madera", (0.10, 0.055, 0.035), "arma"))
+    for i in range(5):
+        for k in range(6):
+            t = k / 6 * TAU + i * 0.5
+            z = 0.50 + 0.105 * i
+            r = np.interp(z, [0.30, 0.62, 0.92], [0.034, 0.066, 0.078])
+            d = np.array([np.sin(t), np.cos(t), 0.0])
+            A.append(tubo([d * r * 0.8 + [0, 0, z], d * (r + 0.055) + [0, 0, z + 0.012]], [0.017, 0.002], 6).de("hueso", (0.60, 0.52, 0.38), "arma"))
+    A += [eje_z([(z - 0.02, 0.028), (z - 0.015, 0.038), (z + 0.015, 0.038), (z + 0.02, 0.028)], 12).de("oro", ORO, "arma") for z in (0.34, 0.40)]
+    return C, P, en("wpR", A), 10200, {}
+
+
 # ───────────────────────────────────────── aligerar, pintar y guardar
 
 RUG = {k: v["rug"] for k, v in materiales.M.items()}
@@ -585,12 +872,13 @@ def arco(C, rest, bones, parts):
 if __name__ == "__main__":
     base.RAIZ = RAIZ
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    quien = sys.argv[1:] or ["momia", "medjay", "ureo", "setita", "faraon"]
+    quien = sys.argv[1:] or ["ra", "osiris", "thot", "bastet", "anubis", "neit", "hijo", "faraon"]
     D = {}
     if os.path.exists(SALIDA):
         D = base.modulo("src/data/egipto-data.js").get("EGIPTO", {})
     for n in quien:
         D[n] = guardar(n, *globals()[n]())
+    D = {n: D[n] for n in D if n in ("ra", "osiris", "thot", "bastet", "anubis", "neit", "hijo", "faraon")}
     with open(SALIDA, "w") as f:
         f.write("export const EGIPTO=" + json.dumps(D, separators=(",", ":")) + ";\n")
     print("OK", os.path.getsize(SALIDA) // 1024, "KB")

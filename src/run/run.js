@@ -1,7 +1,7 @@
 // Partida de mazmorra: mapa, encuentros, niveles, oro, talentos, tienda, puntos de control y mecánicas de los jefes con la sala.
 import { resetBond } from '../combat/summons.js';
 import { ECOS } from '../core/config.js';
-import { loadEgypt } from '../enemies/egypt.js';
+import { godReady, loadEgypt, loadGod } from '../enemies/egypt.js';
 import { createScenes } from './scenes.js';
 import { LEMA } from '../ui/broken-clock.js';
 import { RANGO, gastado, valida, pide } from '../combat/talent-tree.js';
@@ -51,6 +51,9 @@ const NUEVO = () => ({
   vinc: [],
   piedras: {},
   huella: null,
+  /** guardianes vencidos y fase alcanzada con el gigante */
+  dioses: [],
+  gPhase: 0,
   penas: {},
   frascos: {},
   devueltas: false,
@@ -85,11 +88,27 @@ const BINFO = {
     t: 'El Sin Nombre',
     h: 'Su costra cambia de elemento: rómpela con dos distintos. Cuando se le abra el pecho, huye del centro.',
   },
-  vharos: {
-    el: 'tierra',
-    t: 'Vharos, el Perro de las Mil Ciegas',
-    h: 'No ve: oye. Quédate quieto y te pierde. Toca una campana y se estrellará contra ella.',
+  jepri: {
+    el: 'fuego',
+    t: 'Jepri, el que Empuja el Sol',
+    h: 'Golpea el sol que te lanza y se lo devolverás. Patas arriba no tiene coraza.',
   },
+  sobek: {
+    el: 'hielo',
+    t: 'Sobek, Señor del Agua que Sube',
+    h: 'No pises el agua. Cuando falla la mordida, sus dientes quedan en la piedra.',
+  },
+  serket: {
+    el: 'sombra',
+    t: 'Serket, la que Cierra las Gargantas',
+    h: 'Ocho marcas de veneno te matan. Rompe los quistes del borde y limpia la herida en su charco.',
+  },
+  apofis: {
+    el: 'sombra',
+    t: 'Apofis, la Hora sin Sol',
+    h: 'Pelea dentro de la luz. Golpea la lámpara para avivarla y castiga la cabeza cuando se clava.',
+  },
+  vharos: { el: 'tierra', t: 'Vharos, el Perro de las Mil Ciegas', h: '' },
 };
 const XP = [0, 14, 24, 60, 110, 420];
 const GOLD = [0, 7, 12, 30, 55, 160];
@@ -1366,12 +1385,14 @@ export function createRun(X) {
       return foe && !foe.dead ? 'Golpea sus manos cuando queden clavadas' : 'La Herida se cierra';
     }
 
-    if (d.vharos) {
+    if (d.dios && !R.cleared) {
       return !foe || foe.dead
         ? 'Algo respira en la sala'
         : foe.exposed > 0
           ? 'Está abierto: golpea ahora'
-          : 'Sin ruido no te encuentra. Las campanas lo llaman';
+          : d.gigante
+            ? 'Sin ruido no te encuentra. Las campanas lo engañan'
+            : BINFO[d.dios].h;
     }
 
     if (d.boss && R.bossI >= 4) {
@@ -1493,29 +1514,29 @@ export function createRun(X) {
   /** la segunda mazmorra se descarga aparte: si aún no llegó, se espera con la pantalla en negro */
   let egipto = false;
   let espera = false;
-  const traeEgipto = () =>
-    loadEgypt().then(
-      () => {
+  const traeEgipto = (dios) =>
+    loadEgypt()
+      .then(() => {
         egipto = true;
-      },
-      () => {},
-    );
+        return dios && loadGod(dios);
+      })
+      .catch(() => {});
 
   function enter(id, from) {
     const d = ROOMS[id];
 
-    if (d.act === 2 && !egipto) {
+    if (d.act === 2 && (!egipto || !godReady(d.dios))) {
       R.id = id;
       espera = true;
       panels.fade(1);
-      traeEgipto().then(() => {
+      traeEgipto(d.dios).then(() => {
         espera = false;
 
         if (!R.active || R.id !== id) {
           return;
         }
 
-        if (egipto) {
+        if (egipto && godReady(d.dios)) {
           enter(id, from);
           panels.fade(0);
         } else {
@@ -1535,7 +1556,6 @@ export function createRun(X) {
 
     epi = 0;
     cola = [];
-    renacen = 0;
 
     if (LEC.on) {
       LEC.acaba(false);
@@ -1563,11 +1583,12 @@ export function createRun(X) {
     }
 
     if (id === 'herida' || d.act === 2) {
-      traeEgipto();
+      // el guardián de la sala siguiente se descarga mientras juegas esta
+      traeEgipto(Object.values(d.next).map((q) => ROOMS[q].dios)[0]);
     }
 
     stage.show(d);
-    R.cleared = !d.waves && !d.boss && !d.prueba;
+    R.cleared = (!d.waves && !d.boss && !d.prueba) || R.dioses.includes(d.dios);
     wave = -1;
     pend = 0.9;
     hazT = 5;
@@ -1585,7 +1606,7 @@ export function createRun(X) {
     P.pos.set(from === 'w' ? d.hx - 1.6 : 0, 0, from === 'w' ? 0 : d.hz - 1.6);
     P.ry = from === 'w' ? -Math.PI / 2 : Math.PI;
 
-    if (d.titan) {
+    if (d.open) {
       P.pos.set(5.6, 0, 5.6);
       P.ry = Math.PI * 1.25;
     }
@@ -1683,7 +1704,7 @@ export function createRun(X) {
             ? '«' + MARGEN[getCls()][R.id] + '»'
             : (ROOMS[R.id].lema ?? LEMA[R.id]),
           d.tag ||
-            (d.boss
+            (d.boss && !d.dios
               ? 'No hay salida hasta que caigan los cuatro'
               : d.shop
                 ? 'Aquí nadie te busca'
@@ -1714,38 +1735,6 @@ export function createRun(X) {
     }
   }
 
-  /** las momias se vuelven a coser una vez, salvo que el fuego se las lleve */
-  let renacen = 0;
-
-  function recompone(e) {
-    const p = e.pos.clone().setY(0.04);
-    const id = R.id;
-    renacen++;
-    fx.ring(p, { color: 0xffc070, r0: 1.4, r1: 0.3, dur: 2.2 });
-
-    if (!R.oido.momia) {
-      R.oido.momia = true;
-      ui.toast('Las vendas se recogen solas. Solo el fuego las deja quietas');
-    }
-
-    X.after(2.3, () => {
-      renacen = Math.max(0, renacen - 1);
-
-      if (!R.active || R.id !== id || R.cleared) {
-        return;
-      }
-
-      fx.burst('dust', p, null, 1.4);
-      const m = spawnAt('momia', p.x, p.z, e.element);
-
-      if (m) {
-        m.vuelta = true;
-        m.hp = m.maxHp *= 0.5;
-        m.aware = true;
-      }
-    });
-  }
-
   /** enemigo legendario de los corredores: cierra el paso hasta caer */
   function reySinNombre(p) {
     ui.cine.title('El Rey sin Nombre', 'Le borraron el cartucho. Sigue cobrando el paso');
@@ -1763,6 +1752,45 @@ export function createRun(X) {
 
       if (e) {
         e.aware = true;
+      }
+    });
+  }
+
+  /** cayó un guardián: premio, despedida y la reja que se abre */
+  function caeDios(e) {
+    for (const q of enemies) {
+      if (!q.dead && q !== e && !q.limb) {
+        X.hurt(q, 9999, { el: null, noReact: true, dot: true });
+      }
+    }
+
+    audio.setBoss?.(false);
+    ctx.dim(1);
+    ctx.slowmo(1);
+    shake(0.9);
+    R.pts++;
+    R.pot = Math.min(R.potMax, R.pot + 1);
+    G.heal(P.maxHp * 0.5);
+    R.cleared = true;
+    R.dioses = [...new Set([...R.dioses, e.type])];
+    save();
+
+    if (e.type === 'sobek' || e.type === 'apofis') {
+      X.after(4.6, () => R.active && ganaConjunto(e.type === 'sobek' ? 1 : 2));
+    }
+
+    X.after(0.25, () => {
+      const a = ADIOS[e.type];
+
+      if (R.active && P.alive) {
+        scenes.fall(e, a[0], a[1], () => {
+          for (const s of ROOMS[R.id].exits) {
+            stage.openGate(s);
+          }
+
+          sfx('quake', P.pos);
+          ui.toast('La reja está abierta');
+        });
       }
     });
   }
@@ -1806,7 +1834,7 @@ export function createRun(X) {
     gota = 1.6;
   }
 
-  const tope = () => 3 + Math.ceil(ROOMS[R.id].at[1] / 3);
+  const tope = () => ROOMS[R.id].tope ?? 3 + Math.ceil(ROOMS[R.id].at[1] / 3);
 
   const vivos = () => {
     let n = 0;
@@ -1942,14 +1970,24 @@ export function createRun(X) {
   }
 
   function startBoss() {
-    const id = ROOMS[R.id].vharos ? 'vharos' : BOSS_ORDER[R.bossI];
+    const { dios, gigante } = ROOMS[R.id];
+    const id = dios || BOSS_ORDER[R.bossI];
     const b = BINFO[id];
     clearAll();
     RECUERDO.cls = R.sn;
     show(false, false, false);
     mech?.end();
-    foe = spawnAt(id, 0, -7, b.el);
+    foe = spawnAt(id, 0, -7, b.el, gigante ? { phase: R.trialOn ? 0 : R.gPhase } : undefined);
     foe.aware = true;
+
+    // el gigante trae su propia entrada
+    if (gigante) {
+      panels.sinBanner();
+      audio.zona?.(id);
+      audio.setBoss?.(true);
+      paint();
+      return;
+    }
 
     if (foe.cool !== undefined) {
       foe.cool = 1.5;
@@ -2253,9 +2291,32 @@ export function createRun(X) {
         return;
       }
 
+      if (ROOMS[R.id].gigante) {
+        R.gPhase = n;
+        save();
+        return;
+      }
+
       R.tPhase = n;
       save();
       X.after(3.4, () => R.active && foe && !foe.dead && cuenta('f' + n));
+    },
+    /** Vharos se deshizo: termina la segunda mazmorra */
+    giantDown() {
+      R.kills++;
+      R.gPhase = 0;
+      foe = null;
+      R.cleared = true;
+      gain(900, 700);
+      audio.setBoss?.(false);
+      ctx.dim(1);
+      ui.cine.title('Vharos', ADIOS.vharos[1]);
+      X.after(5, () => {
+        if (R.active) {
+          epi = 1;
+          finCanto();
+        }
+      });
     },
     titanDown() {
       barre();
@@ -2347,8 +2408,8 @@ export function createRun(X) {
         (b
           ? e.type === 'legendario'
             ? 1.05
-            : e.type === 'vharos'
-              ? 1.4
+            : e.god
+              ? 1.1 + (i - 14) * 0.07
               : 1.15 + R.bossI * 0.1
           : 0.92 + i * 0.05) * pena;
       // al fondo de la mazmorra reaccionan antes y atacan más a la vez
@@ -2388,10 +2449,6 @@ export function createRun(X) {
         ui.cine.note('El Rey sin Nombre ha caído', 'Dos dones y su tributo son tuyos');
       }
 
-      if (e.type === 'momia' && !e.vuelta && !(e.status?.burn > 0)) {
-        recompone(e);
-      }
-
       X.pulso((e.add ? 4 : 6) + (R.rel.hambre ? 10 : 0));
       const T = e.tier || 1;
       const k = (ROOMS[R.id].gold || 1) * (e.add ? 0.3 : 1);
@@ -2408,24 +2465,8 @@ export function createRun(X) {
         mech = null;
         ctx.mech = null;
 
-        if (e.type === 'vharos') {
-          for (const q of enemies) {
-            if (!q.dead && q !== e) {
-              X.hurt(q, 9999, { el: null, noReact: true, dot: true });
-            }
-          }
-
-          audio.setBoss?.(false);
-          ctx.dim(1);
-          shake(0.8);
-          X.after(0.25, () => {
-            if (R.active) {
-              scenes.fall(e, 'Vharos', ADIOS.vharos[1], () => {
-                epi = 1;
-                finCanto();
-              });
-            }
-          });
+        if (e.god) {
+          caeDios(e);
           return;
         }
 
@@ -2827,7 +2868,7 @@ export function createRun(X) {
         return;
       }
 
-      panels.noise(foe?.ear && !foe.dead && !ent ? foe : null);
+      panels.noise(foe?.ear && foe.mode === 'combate' && !foe.dead && !ent ? foe : null);
 
       if (prueba) {
         prueba.update(dt, performance.now() / 1000, st);
@@ -2901,7 +2942,7 @@ export function createRun(X) {
             gota = 1.1;
             sale(cola.shift());
           }
-        } else if (!renacen && !enemies.some((e) => !e.dead) && (pend -= dt) <= 0) {
+        } else if (!enemies.some((e) => !e.dead) && (pend -= dt) <= 0) {
           pend = 1.3;
           nextWave();
         }
@@ -2916,11 +2957,11 @@ export function createRun(X) {
         }
       }
 
-      if (d.vharos && !foe && !fade && (wait -= dt) <= 0) {
+      if (d.dios && !R.cleared && !foe && !fade && (wait -= dt) <= 0) {
         startBoss();
       }
 
-      if (d.boss && !d.vharos && R.bossI < 4) {
+      if (d.boss && !d.dios && R.bossI < 4) {
         if (!foe || foe.dead) {
           if (R.bossI < 4 && !fade && (wait -= dt) <= 0) {
             startBoss();

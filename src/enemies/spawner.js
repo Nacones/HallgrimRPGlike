@@ -70,7 +70,7 @@ const HORDE = [
   'nigromante',
 ];
 
-export function spawnAt(type, x, z, el) {
+export function spawnAt(type, x, z, el, extra) {
   if (!isKnownType(type)) {
     type = 'melee';
   }
@@ -83,6 +83,7 @@ export function spawnAt(type, x, z, el) {
     x,
     z,
     element: elementOrRandom(el),
+    ...extra,
   });
 
   if (!e.element) {
@@ -181,6 +182,7 @@ export function clearAll() {
   }
 
   enemies.length = 0;
+  game.duel?.dispose();
 
   for (const s of projectiles) {
     s.vis.end();

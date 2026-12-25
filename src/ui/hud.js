@@ -10,6 +10,7 @@
 // 6/7/8 y 0 son de main: al cambiar de clase, main llama a ui.setClass(id).
 
 import { createCine } from './cinematic.js';
+import { createEncounter } from './encounter.js';
 import { keyLabel } from './glyphs.js';
 import { createMenu } from './menu.js';
 import { medalla, pintarGrietas } from './broken-clock.js';
@@ -1395,8 +1396,6 @@ export function createUI(opts = {}, cb = {}) {
   const bossTrack = h('div', 'hg-boss-hp', bossFrame);
   const bossGhost = h('i', 'hg-ghost', bossTrack);
   const bossFill = h('i', 'hg-fill', bossTrack);
-  h('em', '', bossTrack);
-  h('em', '', bossTrack); // cortes de fase (65 % y 30 %)
   const bossPoise = h('i', '', h('div', 'hg-boss-poise', bossEl));
   const bs = {
     on: false,
@@ -1430,6 +1429,12 @@ export function createUI(opts = {}, cb = {}) {
       bossName.textContent = d.name;
       bs.f = bs.p = -1;
       bs.phase = null;
+      bossTrack.querySelectorAll('em').forEach((e) => e.remove());
+
+      // cortes de fase
+      for (const g of d.gates || [0.66, 0.33]) {
+        h('em', '', bossTrack).style.left = g * 100 + '%';
+      }
     }
 
     bossEl.classList.toggle('titan', !!d.titan);
@@ -1450,7 +1455,7 @@ export function createUI(opts = {}, cb = {}) {
       const up = bs.phase !== null && ph > bs.phase;
       bs.phase = ph;
       bossEl.classList.toggle('phased', ph > 0);
-      bossPhase.textContent = ph ? 'Fase ' + ['I', 'II', 'III'][Math.min(ph, 3) - 1] : '';
+      bossPhase.textContent = ph ? 'Fase ' + ['I', 'II', 'III', 'IV', 'V', 'VI'][Math.min(ph, 6) - 1] : '';
 
       if (up) {
         bossEl.animate(
@@ -2296,6 +2301,7 @@ export function createUI(opts = {}, cb = {}) {
   // clic metálico de la propia interfaz: main puede asignar ui.onClick = () => audio.play('ui_click')
   const api = {
     cine: createCine(root),
+    encounter: createEncounter(root),
     root,
     onClick: null,
     menu: menuUI,

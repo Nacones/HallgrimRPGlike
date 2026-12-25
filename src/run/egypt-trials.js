@@ -1,4 +1,4 @@
-// Los dos corredores de trampas de la segunda mazmorra. No se gana peleando: se gana llegando al otro lado.
+// Los tres corredores de trampas de la segunda mazmorra. No se gana peleando: se gana llegando al otro lado.
 import * as THREE from 'three';
 import { block, horn, setSeed, xf } from '../world/room-geometry.js';
 
@@ -533,6 +533,216 @@ export function createEgyptTrials({ X, grupo, add, bolsa, golpe, glowM, colAdd, 
             bola.visible = false;
             bt = 1.15;
             bz = 2;
+          }
+        }
+      },
+    });
+  }
+
+  // ───────────── LAS DOCE PUERTAS: muros de fuego con un paso que se mueve, ojos que barren con luz y losas que se hunden
+  {
+    const g = grupo('puertas');
+    setSeed(4501);
+    const HUECO = 1.35;
+    const llama = (w) => {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, 1.9, 1, 1).translate(0, 0.95, 0),
+        new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          side: 2,
+          blending: THREE.AdditiveBlending,
+          uniforms: { uT: { value: 0 }, uW: { value: w }, uK: { value: 1 } },
+          vertexShader:
+            'varying vec2 v;uniform float uW;void main(){v=vec2(position.x,uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+          fragmentShader: `varying vec2 v;uniform float uT,uK;
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(h(i),h(i+vec2(1,0)),q.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),q.x),q.y);}
+void main(){float a=n(vec2(v.x*1.8,v.y*2.6-uT*2.4))*.6+n(vec2(v.x*4.6,v.y*5.4-uT*4.1))*.4;
+float f=smoothstep(.12,.7,a+.55-v.y*1.05);gl_FragColor=vec4(mix(vec3(.9,.16,.02),vec3(1.6,1.,.4),f*f)*f*uK,1.);}`,
+        }),
+      );
+      m.frustumCulled = false;
+      return m;
+    };
+    const MURO = [15.2, 12.2, 9.2].map((z, i) => {
+      const a = add(g, llama(13.6));
+      const b = add(g, llama(13.6));
+      a.position.z = b.position.z = z;
+      const s = new THREE.Mesh(flat(14, 0.7), glowM(ROJO, 0.7));
+      s.position.set(0, 0.05, z);
+      add(g, s);
+      bolsa(add(g, new THREE.Group()), (q) => {
+        for (const x of [-6.9, 6.9]) {
+          q.add('wall', block(0.7, 2.4, 0.9, { b: 0.05, amp: 0.02 }), xf(x, 1.2, z), {
+            tint: [1.7, 1.25, 0.8],
+          });
+        }
+      });
+      return { a, b, s, z, v: 0.85 + i * 0.22, ph: i * 2.1, dado: 0 };
+    });
+
+    // dos ojos sobre pedestal; cada uno gira dos haces
+    const OJO = [
+      [-2.6, 3.4, 1],
+      [2.6, -2.2, -1],
+    ].map(([x, z, s]) => {
+      bolsa(add(g, new THREE.Group()), (q) => {
+        q.add('wall', new THREE.CylinderGeometry(0.42, 0.6, 1.5, 12), xf(x, 0.75, z), {
+          tint: [1.7, 1.25, 0.8],
+        });
+        q.add('iron', new THREE.TorusGeometry(0.42, 0.07, 8, 28), xf(x, 1.95, z, 0.6), {
+          tint: [2.3, 1.5, 0.5],
+          grime: false,
+        });
+      });
+      const o = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 12), glowM(FILO, 2.4));
+      o.position.set(x, 1.95, z);
+      add(g, o);
+      const r = new THREE.Group();
+      r.position.set(x, 0.55, z);
+      add(g, r);
+
+      for (const e of [0, Math.PI]) {
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(0.16, 0.16, 7.4).translate(0, 0, 3.7),
+          glowM(FILO, 2.2),
+        );
+        m.rotation.y = e;
+        r.add(m);
+        const f = new THREE.Mesh(flat(0.9, 7.4).translate(0, -0.49, 3.7), glowM(ROJO, 0.6));
+        f.rotation.y = e;
+        r.add(f);
+      }
+
+      return { x, z, s, r, dado: 0, c: { x, z, r: 0.6, h: 1.5 } };
+    });
+
+    // losas: cuatro columnas y seis filas; las que se encienden se hunden
+    const LOSA = [];
+
+    for (let f = 0; f < 6; f++) {
+      for (let c = 0; c < 4; c++) {
+        const x = (c - 1.5) * 3.2;
+        const z = -7.2 - f * 1.9;
+        const m = new THREE.Mesh(flat(3, 1.74), glowM(ROJO, 0.9));
+        m.position.set(x, 0.05, z);
+        add(g, m);
+        const p = new THREE.Mesh(
+          flat(2.9, 1.64),
+          new THREE.MeshBasicMaterial({ color: 0x050203, transparent: true, opacity: 0 }),
+        );
+        p.position.set(x, 0.045, z);
+        add(g, p);
+        LOSA.push({ m, p, x, z, f, c, mal: false, dado: 0 });
+      }
+    }
+
+    let vuelta = -1;
+
+    DT.puertas = corredor(g, {
+      meta: -19.4,
+      medio: -5,
+      falta: () => Math.max(0, Math.round(P.pos.z + 19.4)),
+      start() {
+        vuelta = -1;
+        OJO.forEach((o) => colAdd(o.c));
+      },
+      end() {
+        OJO.forEach((o) => colDel(o.c));
+      },
+      update(dt, t, quieto) {
+        for (const q of MURO) {
+          const x = Math.sin(t * q.v + q.ph) * 4.3;
+          const k = quieto ? 0 : 1;
+
+          for (const [m, w, cx] of [
+            [q.a, x - HUECO + 6.8, (x - HUECO - 6.8) / 2],
+            [q.b, 6.8 - x - HUECO, (x + HUECO + 6.8) / 2],
+          ]) {
+            m.scale.x = Math.max(0.01, w / 13.6);
+            m.position.x = cx;
+            m.material.uniforms.uT.value = t;
+            m.material.uniforms.uK.value +=
+              (k - m.material.uniforms.uK.value) * Math.min(1, dt * 3);
+          }
+
+          q.s.material.opacity = quieto ? 0 : 0.22;
+          q.dado -= dt;
+
+          if (
+            !quieto &&
+            q.dado <= 0 &&
+            Math.abs(P.pos.z - q.z) < 0.5 &&
+            Math.abs(P.pos.x - x) > HUECO - 0.1
+          ) {
+            q.dado = 0.8;
+            hiere(0.2, 0, 1);
+            fx.burst('embers', V(P.pos.x, 1, q.z), null, 1.4);
+            sfx('explosion', P.pos, { vol: 0.4, pitch: 1.4 });
+          }
+        }
+
+        for (const o of OJO) {
+          o.r.visible = !quieto;
+          o.r.rotation.y += dt * o.s * 1.25;
+          o.dado -= dt;
+
+          if (quieto || o.dado > 0) {
+            continue;
+          }
+
+          const dx = P.pos.x - o.x;
+          const dz = P.pos.z - o.z;
+          const d = Math.hypot(dx, dz);
+          const a = Math.atan2(dx, dz) - o.r.rotation.y;
+          const lado = Math.abs(Math.sin(a)) * d;
+
+          if (d < 7.4 && lado < 0.42) {
+            o.dado = 0.7;
+            hiere(0.17, dx / d, dz / d);
+            sfx('zap', P.pos, { vol: 0.6 });
+          }
+        }
+
+        const paso = 1.75;
+        const n = Math.floor(t / paso);
+        const k = (t % paso) / paso;
+
+        if (n !== vuelta) {
+          vuelta = n;
+          // siempre queda un camino: una columna segura que serpentea
+          let c = (Math.random() * 4) | 0;
+
+          for (let f = 0; f < 6; f++) {
+            for (const q of LOSA) {
+              if (q.f === f) {
+                q.mal = q.c !== c && Math.random() < 0.72;
+              }
+            }
+
+            c = Math.max(0, Math.min(3, c + ((Math.random() * 3) | 0) - 1));
+          }
+        }
+
+        for (const q of LOSA) {
+          const avisa = q.mal && !quieto;
+          const cae = avisa && k > 0.6;
+          q.m.material.opacity = avisa ? (cae ? 0.1 : 0.15 + k * 1.1) : 0.02;
+          q.p.material.opacity += ((cae ? 0.94 : 0) - q.p.material.opacity) * Math.min(1, dt * 20);
+          q.dado -= dt;
+
+          if (
+            cae &&
+            k < 0.95 &&
+            q.dado <= 0 &&
+            Math.abs(P.pos.x - q.x) < 1.45 &&
+            Math.abs(P.pos.z - q.z) < 0.85
+          ) {
+            q.dado = 1;
+            hiere(0.2, 0, 1);
+            fx.burst('dust', P.pos, null, 1.6);
+            sfx('rocks', P.pos, { vol: 0.7 });
           }
         }
       },

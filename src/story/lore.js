@@ -105,9 +105,17 @@ export const PASO_JEFE = {
   heraldo: "Sabe lo que falta en la cuenta del mundo. Lo calló.",
   legendario: "No consigues recordar dónde lo has visto.",
   vharos: "Le sacaron los ojos para que no contara. Aprendió a oír quién miente.",
+  jepri: "Empujó el sol hasta que nadie le dio las gracias. Ahora lo suelta cuesta abajo.",
+  sobek: "El río le pidió que contara a los ahogados. Se cansó de contar y empezó a elegir.",
+  serket: "Curó mil picaduras. A la que llevaba en el pecho nadie le puso la mano.",
+  apofis: "No odia la luz. Tiene hambre, y es lo único que brilla.",
 };
 /** últimas palabras: título, texto y, si hace falta, según quién lo venza */
 export const ADIOS = {
+  jepri: ["Jepri", "«¿Quién lo sube mañana?»"],
+  sobek: ["Sobek", "«Baja el agua. Mira cuántos nombres hay en el fondo.»"],
+  serket: ["Serket", "«Ponme la mano aquí. Así. Ya no arde.»"],
+  apofis: ["Apofis", "«Tenía frío. Nada más que eso.»"],
   vharos: ["Vharos", "«Qué callado estás. Así sonaba la casa antes.»"],
   coloso: ["Vörnir", "«Cierra al salir. Pero mira primero si viene alguien.»"],
   reina: [
