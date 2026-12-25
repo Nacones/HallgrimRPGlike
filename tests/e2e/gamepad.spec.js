@@ -126,7 +126,8 @@ test('un control USB genérico entra al menú y se puede configurar', async ({ p
   });
   await page.getByRole('button', { name: 'Configurar botones' }).click();
   await expect(page.locator('.mn-map-q')).toContainText('botón de abajo');
-  await frames(page, 30);
+  // cada paso caduca con el reloj: se espera tiempo, no fotogramas
+  await page.waitForTimeout(1200);
   await tap(page, 5); // se le asigna otro
   await expect(page.locator('.mn-map-q')).toContainText('botón de la derecha', { timeout: 60_000 });
   await page.keyboard.press('Escape');

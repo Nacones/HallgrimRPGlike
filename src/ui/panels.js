@@ -507,7 +507,7 @@ export function createPanels({
       const v = R.visited.includes(id);
       const cur = R.id === id;
       const rr = r.boss ? 21 : r.shop ? 13 : 15;
-      N += `<g transform="translate(${X(a)} ${Y(a)})" opacity="${v || r.boss ? 1 : 0.62}"><rect x="${-rr}" y="${-rr}" width="${rr * 2}" height="${rr * 2}" transform="rotate(45) scale(.8)" fill="${cur ? '#b79bff' : v ? '#4a3d34' : '#131216'}" stroke="${r.boss ? '#c23a28' : r.shop ? '#e6c49a' : '#857c6c'}" stroke-width="2"/><text x="0" y="${a[0] < 3 || (a[0] === 3 && a[1] % 2) ? -30 : 42}" text-anchor="middle" fill="${cur ? '#d3c2ff' : '#cfc6b0'}" font-size="15">${r.name}</text></g>`;
+      N += `<g transform="translate(${X(a)} ${Y(a)})" opacity="${v || r.boss ? 1 : 0.62}"><rect x="${-rr}" y="${-rr}" width="${rr * 2}" height="${rr * 2}" transform="rotate(45) scale(.8)" fill="${cur ? '#b79bff' : v ? '#4a3d34' : '#131216'}" stroke="${r.boss ? '#c23a28' : r.shop ? '#e6c49a' : '#857c6c'}" stroke-width="2"/><text x="0" y="${a[0] < 3 || (a[0] === 3 && r.at[1] % 2) ? -30 : 42}" text-anchor="middle" fill="${cur ? '#d3c2ff' : '#cfc6b0'}" font-size="15">${r.name}</text></g>`;
     }
 
     h(

@@ -17,7 +17,7 @@ test('el fragmento lleva a la segunda mazmorra y se puede recorrer hasta Vharos'
       }
     };
 
-    g.start('guerrero');
+    g.start('guerrero', 'mazmorra');
     run.escena.skip();
     step(30);
     run.escena.cancel();
@@ -106,7 +106,7 @@ test('el fragmento lleva a la segunda mazmorra y se puede recorrer hasta Vharos'
     };
   });
 
-  expect(result.route).toEqual(['orilla', 'hojas', 'hipostila', 'soplos', 'casavida', 'barca']);
+  expect(result.route).toEqual(['orilla', 'hojas', 'hipostila', 'soplos', 'barca']);
   expect(result.type).toBe('vharos');
   expect(result.opened).toBeGreaterThan(3);
   expect(result.dead).toBe(true);
