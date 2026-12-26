@@ -1,5 +1,6 @@
 // Escenas breves: la primera noche, la caída de cada jefe, el fragmento que te traga y la llegada a la arena. Todas se saltan con Espacio.
 import * as THREE from 'three';
+import { borrowLamp } from '../world/lamps.js';
 
 const PI = Math.PI;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -90,8 +91,7 @@ gl_FragColor=vec4(c*uK,max((1.-hole)*uK,smoothstep(1.,.5,r)*(.3+.6*s)*uK));
   );
   mouth.renderOrder = 4;
   g.add(mouth);
-  const light = new THREE.PointLight(0xb080ff, 0, 16, 1.6);
-  g.add(light);
+  const light = borrowLamp(0xb080ff, 0, 16, 1.6, g);
   const M = new THREE.Matrix4();
   const Q = new THREE.Quaternion();
   const E = new THREE.Euler();

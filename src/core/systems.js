@@ -12,6 +12,7 @@ import {
   projectiles,
   talents,
 } from './state.js';
+import { prepareBoss } from './warm-up.js';
 import { audio, camera, canvas, fighters, fx, post, renderer, room, scene } from './engine.js';
 import { abilityKit } from '../combat/ability-kit.js';
 import { endTrails } from '../combat/actions.js';
@@ -57,6 +58,7 @@ export function paintSlots() {
 export function createSystems() {
   game.stage = createStage({ scene, room, renderer, CFG, ctx: enemyContext });
   game.titan = createTitan({
+    renderer,
     scene,
     room,
     stage: game.stage,
@@ -134,6 +136,7 @@ export function createSystems() {
     getNarr: () => game.narrator,
   });
   game.run = createRun({
+    prepareBoss,
     titan: game.titan,
     camera,
     cancelAct() {

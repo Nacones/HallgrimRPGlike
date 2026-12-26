@@ -43,6 +43,7 @@ import { updatePlayer } from '../player/player-update.js';
 import { ui } from '../ui/interface.js';
 import { updateMenuCamera } from '../ui/menu-scene.js';
 import { updateLight } from '../world/baked-light.js';
+import { updateLamps } from '../world/lamps.js';
 
 const shellView = createCostras(scene, EL);
 
@@ -243,6 +244,7 @@ export function step(rdt) {
   }
 
   game.titan?.frame(dt, game.time);
+  updateLamps();
   updateCamera(rdt);
 
   if (q > 0) {

@@ -1,8 +1,8 @@
 // Apofis, la Hora sin Sol. Rodea la sala entera y solo su cabeza se deja golpear. Lejos de la lámpara, la noche te va borrando.
-import * as THREE from 'three';
 import { player } from '../../core/state.js';
 import { loadAnomaly } from '../anomaly-model.js';
 import { guide } from '../shared/guide.js';
+import { borrowLamp } from '../../world/lamps.js';
 import { createActor } from './actor.js';
 import { God, Prop, TAU, UP, V, clamp, ease, flat, lerp, rnd, sgn, wrap } from './god.js';
 import { disc, plasma, spear } from './props.js';
@@ -99,9 +99,9 @@ export class Apofis extends God {
     });
     this.halo = disc(0.985, 1.015, 0xffc060, 1.3);
     this.fill = disc(0, 0.985, 0xffa040, 0.1);
-    this.light = new THREE.PointLight(0xffb060, 60, 16, 1.6);
+    this.light = borrowLamp(0xffb060, 60, 16, 1.6);
     this.light.position.set(0, 3, 0);
-    scene.add(this.halo, this.fill, this.light);
+    scene.add(this.halo, this.fill);
     this.extra.push(this.halo, this.fill, this.light);
   }
   menu() {
@@ -467,8 +467,6 @@ export class Apofis extends God {
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * TAU + rnd(-0.5, 0.5);
       const m = plasma(0.3, 0xffb040);
-      const l = new THREE.PointLight(0xffa040, 9, 5, 1.8);
-      m.add(l);
       const p = new Prop(this, m, V(Math.sin(a) * rnd(7, 11), 0.9, Math.cos(a) * rnd(7, 11)), {
         off: true,
         tick: (q, dt) => {

@@ -7,6 +7,31 @@ import { idleContext } from '../enemies/enemy-context.js';
 import { ENEMY_TYPES, prewarmEnemies } from '../enemies/enemy.js';
 import { spawnAt } from '../enemies/spawner.js';
 
+let samples = null;
+
+/** Un jefe no aparece hasta que la tarjeta gráfica tiene listos sus materiales: ni tirón al entrar ni a mitad de una mecánica. */
+export async function prepareBoss(foe) {
+  const { root } = foe;
+
+  if (!foe.god || !root || !renderer.compileAsync) {
+    return;
+  }
+
+  if (!samples) {
+    samples = (await import('../enemies/gods/props.js')).samples();
+    scene.add(samples);
+  }
+
+  root.visible = false;
+  const limit = new Promise((done) => setTimeout(done, 1500));
+
+  try {
+    await Promise.race([renderer.compileAsync(scene, camera), limit]);
+  } finally {
+    root.visible = true;
+  }
+}
+
 /** Dibuja una vez todo lo que existe para que nada se compile en plena pelea. */
 export function warmUp() {
   for (const f of Object.values(fighters)) {

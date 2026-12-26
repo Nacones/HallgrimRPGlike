@@ -8,6 +8,7 @@ import { loadChampion } from '../characters/champion-assets.js';
 import { HEROES } from '../characters/heroes/index.js';
 import { createFX } from '../effects/effects.js';
 import { loadLegend } from '../enemies/nameless.js';
+import { createLamps } from '../world/lamps.js';
 import { createPost, createRoom } from '../world/room.js';
 import { BASIC } from '../combat/skills.js';
 
@@ -49,6 +50,8 @@ export const camera = new THREE.PerspectiveCamera(24, 1, 1, 240);
 export const room = createRoom(scene, renderer);
 
 await showProgress(0.25, 'Sacando dioses del barro…');
+
+createLamps(scene);
 
 export const fx = createFX(scene, camera, room);
 

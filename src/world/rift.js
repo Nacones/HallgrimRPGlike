@@ -1,5 +1,6 @@
 // LA HERIDA (fondo): eclipse con corona, nubes en espiral iluminadas, desgarro vertical, islas y cadenas que flotan. Un plano de cara a la cámara más geometría horneada.
 import * as THREE from 'three';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { block, xf, R, Bag, setSeed } from './room-geometry.js';
 
 const FS = `uniform float uT,uK,uOpen;uniform vec3 uA,uB;varying vec2 v;
@@ -33,11 +34,30 @@ export function createRift(room) {
       depthWrite: false,
       fog: false,
       vertexShader:
-        'varying vec2 v;void main(){v=(uv-.5)*2.*vec2(1.5625,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        'varying vec2 v;void main(){v=(uv-.5)*2.*vec2(1.5625,1.);gl_Position=vec4(position.xy,0.,1.);}',
+      depthTest: false,
       fragmentShader: FS,
     }),
   );
-  sky.renderOrder = -10;
+  // Se pinta aparte, a menor tamaño y unas quince veces por segundo: va tan despacio que no se nota, y la pantalla
+  // solo copia la imagen donde no hay nada delante.
+  const target = new THREE.WebGLRenderTarget(1024, 656, {
+    type: THREE.HalfFloatType,
+    depthBuffer: false,
+  });
+  const quad = new FullScreenQuad(sky.material);
+  sky.material = new THREE.ShaderMaterial({
+    name: 'cielo_herida_copia',
+    uniforms: { t: { value: target.texture } },
+    depthWrite: false,
+    fog: false,
+    vertexShader:
+      'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:
+      'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);}',
+  });
+  let next = 0;
+  sky.renderOrder = 50;
   sky.frustumCulled = false;
   sky.userData.keep = true;
   g.add(sky);
@@ -144,8 +164,16 @@ export function createRift(room) {
     place(cam) {
       sky.quaternion.copy(cam.quaternion);
     },
-    update(t) {
+    update(t, renderer) {
       u.uT.value = t % 1000;
+
+      if (renderer && (t >= next || t < next - 1)) {
+        next = t + 1 / 15;
+        const before = renderer.getRenderTarget();
+        renderer.setRenderTarget(target);
+        quad.render(renderer);
+        renderer.setRenderTarget(before);
+      }
     },
   };
 }

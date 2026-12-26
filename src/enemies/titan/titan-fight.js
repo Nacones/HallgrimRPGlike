@@ -127,7 +127,7 @@ class Limb {
 }
 
 export function createTitan(X) {
-  const { scene, room, camera, P, CAM, fx, ui, sfx, shake, enemies, hitStop } = X;
+  const { renderer, scene, room, camera, P, CAM, fx, ui, sfx, shake, enemies, hitStop } = X;
   const c = new Colossus(scene, room.tex.stone);
   const rift = createRift(room);
   scene.add(rift.g);
@@ -2693,7 +2693,7 @@ export function createTitan(X) {
       }
 
       rift.place(camera);
-      rift.update(t);
+      rift.update(t, renderer);
     },
     key: (e) => !!B?.key(e.code),
     click: (b) => !!B?.click(b),

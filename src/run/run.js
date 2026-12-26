@@ -2120,6 +2120,7 @@ export function createRun(X) {
     mech?.end();
     foe = spawnAt(id, 0, -7, b.el, gigante ? { phase: R.trialOn ? 0 : R.gPhase } : undefined);
     foe.aware = true;
+    X.prepareBoss(foe);
 
     // el gigante trae su propia entrada
     if (gigante) {

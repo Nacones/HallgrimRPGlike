@@ -10,6 +10,7 @@ import { loseHealth } from '../../combat/defense.js';
 import { favors } from '../../combat/favors.js';
 import { ui } from '../../ui/interface.js';
 import { buildAnomaly } from '../anomaly-model.js';
+import { borrowLamp } from '../../world/lamps.js';
 import { enemyContext } from '../enemy-context.js';
 import { marksBlow, strongBlow, tuneWave } from '../shared/ground.js';
 import { guide } from '../shared/guide.js';
@@ -199,9 +200,8 @@ export class God {
       this.root.add(this.body);
       this.B = this.model.bones;
       // luz propia: que su forma se lea en salas oscuras
-      this.lampara = new THREE.PointLight(D.light || D.color, 26, 11, 1.5);
+      this.lampara = borrowLamp(D.light || D.color, 26, 11, 1.5, this.root);
       this.lampara.position.set(0, D.height * 1.25, D.radius * 2.2);
-      this.root.add(this.lampara);
     }
 
     this.enc = ui.encounter;
@@ -1064,6 +1064,7 @@ export class God {
     }
 
     CAM.def();
+    this.lampara?.release();
     this.root.removeFromParent();
     this.model?.dispose();
   }

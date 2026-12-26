@@ -258,3 +258,25 @@ export function disc(r0, r1, color, k = 1) {
   q.renderOrder = 2;
   return q;
 }
+
+/** Una muestra de cada objeto de las mecánicas, escondida: así su material ya está preparado cuando haga falta. */
+export function samples() {
+  const g = new THREE.Group();
+  g.name = 'muestras_dioses';
+  g.visible = false;
+  g.add(
+    plasma(0.1, 0xffffff),
+    obelisk(),
+    cyst(),
+    cube(),
+    statue(),
+    djed(),
+    spear(),
+    island(),
+    water(1),
+    dome(0.1, 0xffffff),
+    disc(0, 0.1, 0xffffff),
+  );
+  g.position.y = -40;
+  return g;
+}

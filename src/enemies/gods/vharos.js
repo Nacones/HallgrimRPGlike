@@ -9,6 +9,7 @@ import { hitStop, toScreen } from '../../core/feedback.js';
 import { BELLS } from '../../world/egypt-rooms.js';
 import { createBody } from '../anomaly-body.js';
 import { guide } from '../shared/guide.js';
+import { borrowLamp } from '../../world/lamps.js';
 import { createActor } from './actor.js';
 import { loadAnomaly } from '../anomaly-model.js';
 import {
@@ -172,15 +173,12 @@ export class Vharos extends God {
     this.arena.userData.u.uA.value = 0.97;
     scene.add(this.arena);
     this.extra.push(this.arena);
-    this.lamp = new THREE.PointLight(VIO, 210, 32, 1.7);
-    scene.add(this.lamp);
+    this.lamp = borrowLamp(VIO, 210, 32, 1.7);
     this.extra.push(this.lamp);
     // luz propia para que su piedra se lea contra la noche
-    this.rim = new THREE.SpotLight(0xffb878, 2600, 60, 0.75, 0.7, 1.7);
+    this.rim = borrowLamp(0xffb878, 2600, 60, 1.7);
     this.rim.position.copy(W(15, 26, 4));
-    this.rim.target.position.copy(W(0, 6, -15));
-    scene.add(this.rim, this.rim.target);
-    this.extra.push(this.rim, this.rim.target);
+    this.extra.push(this.rim);
     this.sky();
     this.phase0 = o?.phase || 0;
   }
