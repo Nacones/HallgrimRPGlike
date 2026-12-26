@@ -1023,7 +1023,8 @@ export class Apofis extends God {
         const tx = u.x - o.x;
         const tz = u.z - o.z;
         const l = Math.hypot(tx, tz) || 1;
-        const w = Math.sin(s * 0.75 - this.ripple) * am;
+        // y donde el rastro vuelve sobre sí mismo se calma, para no cambiar de lado de golpe
+        const w = Math.sin(s * 0.75 - this.ripple) * am * clamp(l / 1.6 - 0.2, 0, 1);
         p.x += (tz / l) * w;
         p.z -= (tx / l) * w;
       }
@@ -1113,10 +1114,12 @@ export class Apofis extends God {
     const all = [head, ...P];
     const last = this.shape;
     const slip = (this.slip ||= all.map(() => V()));
+    // lo que se mueve en este cuadro la parte más inquieta del cuello
+    const step = last ? Math.max(...all.slice(0, 5).map((p, i) => last.now[i].distanceTo(p))) : 0;
+    const now = all.slice(0, 5).map((p) => p.clone());
 
     if (last && dt > 0) {
-      const jump =
-        last.coil !== !!this.coil || last.p[0].distanceTo(head) > Math.max(1.2, last.v * 3);
+      const jump = last.coil !== !!this.coil || step > Math.max(1.2, last.v * 3);
 
       if (jump) {
         all.forEach((p, i) => slip[i].subVectors(last.p[i], p));
@@ -1128,7 +1131,8 @@ export class Apofis extends God {
 
     this.shape = {
       coil: !!this.coil,
-      v: last ? last.p[0].distanceTo(head) : 0,
+      v: step,
+      now,
       p: all.map((p) => p.clone()),
     };
   }
