@@ -1876,6 +1876,16 @@ for (const k of ['fR', 'aR', 'fL', 'aL']) {
   }
 }
 
+const TURNS = [];
+
+for (const k of ['hipR', 'spR', 'chR', 'hdR']) {
+  for (let i = 0; i < 3; i++) {
+    TURNS.push(OFF[k] + i);
+  }
+}
+
+TURNS.push(OFF.aR + 1, OFF.aL + 1);
+
 export class Animator {
   // base(out,dt): funcion que escribe la locomocion en out. clips: {nombre:clip}
   constructor(rig, clips, base) {
@@ -2021,6 +2031,13 @@ export class Animator {
       if (this.fresh) {
         this.fresh = false;
         const top = 2.2 / this.fD;
+
+        // un gesto que dio vueltas enteras acaba mirando al mismo sitio: no hay que desandarlas
+        for (const j of TURNS) {
+          const w = Math.round((F[j] - A[j]) / (2 * PI)) * 2 * PI;
+          F[j] -= w;
+          this.P[j] -= w;
+        }
 
         for (let j = 0; j < N; j++) {
           D[j] = F[j] - A[j];
@@ -2644,6 +2661,8 @@ export function mocapLoco(
       }
     }
 
+    state.w = w;
+
     if (w < 0.002) {
       ph = -1;
       w0f = 0;
@@ -2887,6 +2906,8 @@ export function mocapLoco(
       mx(kn + 1, 0);
       mx(kn + 2, kz * ch - kx * shh);
     }
+    state.w = w;
+    state.ph = ph < 0 ? 0 : ph;
   };
 
   fn.onStep = onStep;

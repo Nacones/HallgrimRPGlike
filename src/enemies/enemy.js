@@ -7,20 +7,20 @@ import {
   BONES,
   PARENT,
   OFF,
-  CH,
   NEUTRAL,
-  POSE_N,
   toVec,
   buildRig,
   compileClip,
-  sampleClip,
   Animator,
+  mocapLoco,
   partGeometry,
   sculptMaterial,
 } from '../characters/rig.js';
 import { Ragdoll } from '../characters/ragdoll.js';
 import { FOE_WRISTS as FWR } from '../data/wrist-data.js';
 import { autoClips, GAITS } from './shared/foe-kit.js';
+import { flow } from '../characters/flow.js';
+import { Stepper } from '../characters/steps.js';
 import { NPC, toughness } from '../core/config.js';
 import { REFLEXES, wantsToEvade } from './evade.js';
 import * as BASE from './foes/base.js';
@@ -59,48 +59,6 @@ const CC = {};
 const IV = {};
 const POOL = {};
 // adelanto (s) con que arranca cada segmento respecto a la mano: la cadera manda, el tronco sigue y la cabeza cierra
-const LEAD = {
-  fR: 0.05,
-  fL: 0.05,
-  aR: 0.05,
-  aL: 0.05,
-  kR: 0.05,
-  kL: 0.05,
-  hip: 0.05,
-  hipR: 0.05,
-  spR: 0.03,
-  chR: 0.012,
-  hdR: -0.025,
-};
-
-function chain(c, k) {
-  const n = Math.ceil(c.dur * 60);
-  const T = new Float32Array(POSE_N);
-  const K = [];
-
-  for (let i = 0; i <= n; i++) {
-    const t = (i / n) * c.dur;
-    const v = sampleClip(c, t, new Float32Array(POSE_N));
-
-    for (const ch in LEAD) {
-      const x = clamp(
-        t + LEAD[ch] * k * Math.min(1, t / 0.12) * Math.min(1, (c.dur - t) / 0.12),
-        0,
-        c.dur,
-      );
-      sampleClip(c, x, T);
-
-      for (let j = 0; j < CH[ch]; j++) {
-        v[OFF[ch] + j] = T[OFF[ch] + j];
-      }
-    }
-
-    K.push({ t, v, e: (x) => x });
-  }
-
-  return { ...c, K };
-}
-
 const smooth = (x) => x * x * (3 - 2 * x);
 
 /** marcha con apoyo real: el pie apoyado retrocede exactamente a la velocidad del cuerpo (no patina) */
@@ -216,6 +174,21 @@ function makeGait(st, type, G) {
   };
 }
 
+/** al correr el brazo libre baja y bracea; quien lleva escudo o arco lo conserva en su sitio */
+function runArms(I, busy) {
+  const at = (k, x, y, z, u) => {
+    const o = OFF[k];
+    return [lerp(I[o], x, u), lerp(I[o + 1], I[o + 1] + y, u), lerp(I[o + 2], z, u)];
+  };
+  const run = { hR: at('hR', I[OFF.hR] * 1.05, 0.02, -0.02, 0.45) };
+
+  if (!busy) {
+    run.hL = at('hL', Math.max(0.26, I[OFF.hL] * 1.05), -0.12, 0.04, 0.7);
+  }
+
+  return { run };
+}
+
 /** da de alta un tipo de enemigo: animaciones, ataques y variantes */
 function register(kit) {
   const id = kit.id;
@@ -262,9 +235,27 @@ function register(kit) {
   const ch = { hurtF: -0.35, hurtB: -0.35, ...kit.chain };
   const C = (CC[id] = {});
 
+  IV[id] = toVec(I, NEUTRAL);
+
   for (const n in clips) {
-    const c = compileClip(clips[n]);
-    C[n] = ch[n] && !c.dense ? chain(c, ch[n]) : c;
+    const c = clips[n];
+    const down = /^(rise|death|fall|down|getup|stun|recover)/.test(n);
+    const thrust = /thrust|riposte|estocada|lanza/.test(n);
+    C[n] =
+      c.dense || c.mask === 'upper'
+        ? compileClip(c)
+        : flow(c, {
+            idle: IV[id],
+            tail: down ? 0 : /^hurt/.test(n) ? 0.3 : n === 'hop' ? 0.16 : 0.34,
+            k: clamp(ch[n] ?? 1, 0.35, 1.6),
+            ground: down,
+            steps: !kit.crawler,
+            hit: kit.attacks?.[n]?.hits?.[0]?.t,
+          });
+
+    if (thrust) {
+      C[n].thrust = true;
+    }
   }
 
   for (const n in FWR?.[id] || {}) {
@@ -278,7 +269,6 @@ function register(kit) {
     }
   }
 
-  IV[id] = toVec(I, NEUTRAL);
   K.list = [];
   ATTACKS[id] = {};
 
@@ -302,13 +292,13 @@ function register(kit) {
     const hs = a.hits.map((h) => h.t);
     a.first ??= hs[0] ?? 0.5;
     a.last = Math.max(a.first, ...hs);
-    a.len = a.dur ?? C[a.clip].dur / (a.speed || 1);
+    a.len = a.dur ?? (C[a.clip].free ?? C[a.clip].dur) / (a.speed || 1);
     K.list.push(a);
     ATTACKS[id][n] = hs.length ? hs : [a.first];
   }
 
   for (const a of K.list) {
-    if (/thrust|riposte|estocada|lanza/.test(a.name) && a.hits.length && !C[a.clip].dense) {
+    if (/thrust|riposte|estocada|lanza/.test(a.name) && a.hits.length && C[a.clip].flow) {
       C[a.clip].rv = a.hits.map((h) => h.t);
     }
   }
@@ -734,7 +724,22 @@ function makeVisual(type) {
   mesh.bind(sk, new THREE.Matrix4());
   sk.computeBoneTexture();
   const loco = { vx: 0, vz: 0, ph: Math.random(), w: 0, k: 1 };
-  const gait = makeGait(loco, type, KT.G);
+  // los que caminan usan marcha y carrera capturadas de personas; los que se deslizan (magos, reina) conservan la suya
+  const g = KT.G;
+  const gait =
+    g.yaw < 0.06
+      ? makeGait(loco, type, g)
+      : mocapLoco(loco, {
+          idle: IV[type],
+          arms: KT.arms ?? runArms(IV[type], !!x.shd || !!x.str),
+          armSwing: clamp(0.45 + g.arm * 3, 0.5, 1),
+          armSwingL: clamp(0.5 + g.arm * 3.4, 0.55, 1.1),
+          idleGain: 0.85,
+          lean: clamp(g.lean * 14, 0.6, 1.2),
+          crouch: g.crouch,
+          bounce: 1.2 + g.hit * 5,
+          twist: 1.15 + g.roll * 3,
+        });
   let tt = rnd(0, 9);
   Object.assign(rig.anat, KT.anat);
   rig.grip.sR =
@@ -766,6 +771,7 @@ function makeVisual(type) {
     KT.additive?.(null, o, tt, loco.w);
   });
   v.anim.clips = CC[type];
+  v.anim.stepper = new Stepper(rig);
   v.rd = new Ragdoll(rig, { followRoot: false, ...KT.rag });
   return v;
 }
@@ -1913,7 +1919,7 @@ class Enemy {
           if (KT.ai === 'ranged') {
             if (CC[this.type].hop && dist < 2.9 && this.hopCd <= 0 && S.root <= 0) {
               this.hopCd = rnd(2.6, 4);
-              this.set('hop', CC[this.type].hop.dur);
+              this.set('hop', CC[this.type].hop.free ?? CC[this.type].hop.dur);
               v.anim.play('hop', { fade: 0.05 });
               let ax = -nx;
               let az = -nz;
@@ -2104,7 +2110,10 @@ class Enemy {
 
           this.swinging = T > f - 0.1 && T < a.last + 0.16;
 
-          if (this.fin || (a.dur ? T >= a.dur : !v.anim.playing || T > 12)) {
+          // el golpe acaba en su tiempo de siempre; la recogida del cuerpo sigue sola hasta que tenga que andar
+          const rest = v.anim.cur?.free && v.anim.t >= v.anim.cur.free;
+
+          if (this.fin || (a.dur ? T >= a.dur : !v.anim.playing || rest || T > 12)) {
             const x = this.expD || a.expose || 0;
             this.endAttack();
             this.expD = 0;
@@ -2115,7 +2124,7 @@ class Enemy {
               this.set('recover', x);
               v.anim.play('recover', { fade: 0.18 });
             } else {
-              if (v.anim.playing) {
+              if (v.anim.playing && !rest) {
                 v.anim.stop(0.2);
               }
 
@@ -2225,6 +2234,17 @@ class Enemy {
       const ad = Math.min(this.animDt, 0.1);
       this.animDt = 0;
       did = true;
+      const cur = v.anim.cur;
+
+      if (
+        cur?.free &&
+        v.anim.t >= cur.free &&
+        Math.hypot(v.loco.vx, v.loco.vz) > 0.5 &&
+        this.state !== 'attack'
+      ) {
+        v.anim.stop(0.25);
+      }
+
       v.anim.update(ad);
 
       if (this.disposed) {
@@ -3082,7 +3102,7 @@ class Enemy {
     this.endAttack();
     const front = D.dot(this.dir) <= 0;
     const n = front ? 'hurtF' : 'hurtB';
-    const base = CC[this.type][n].dur;
+    const base = CC[this.type][n].free ?? CC[this.type][n].dur;
     const d = Math.max(sec, base * 0.65);
     this.v.anim.play(n, { fade: 0.03, out: 0.16, speed: base / d });
     this.set('hurt', d);
@@ -3621,6 +3641,8 @@ class Enemy {
 }
 
 export const registerFoe = register;
+/** ficha completa de un tipo ya registrado (la usan las herramientas de animación) */
+export const KIT = (id) => KITS[id];
 
 export function createEnemy(scene, type, opts) {
   return new Enemy(scene, type, opts);

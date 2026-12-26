@@ -148,7 +148,7 @@ function stagger(R, L) {
  */
 export function flow(
   clip,
-  { idle, tail = 0.3, steps = true, k = 1, lunge = null, ground = false } = {},
+  { idle, tail = 0.3, steps = true, k = 1, lunge = null, ground = false, hit = 0 } = {},
 ) {
   if (clip.free !== undefined || (clip.dense && !clip.sparse)) {
     return clip;
@@ -166,10 +166,20 @@ export function flow(
 
   if (tail && !upper && !loop) {
     T = T0 + tail;
-    C.push({ t: T, v: Float32Array.from(idle) });
+    const end = Float32Array.from(idle);
+    const last = C[C.length - 1].v;
+
+    // tras dar vueltas completas, la guardia queda a la vuelta más cercana: no se desenrosca
+    for (const ch of ['hipR', 'spR', 'chR']) {
+      for (let j = OFF[ch]; j < OFF[ch] + 3; j++) {
+        end[j] += Math.round((last[j] - end[j]) / (2 * Math.PI)) * 2 * Math.PI;
+      }
+    }
+
+    C.push({ t: T, v: end });
   }
 
-  const hit = (clip.events || []).find((e) => e.name === 'hit' && e.t > 0.02)?.t ?? 0.2;
+  hit ||= (clip.events || []).find((e) => e.name === 'hit' && e.t > 0.02)?.t ?? 0.2;
   const q = loop ? 0 : k * clamp(hit / 0.2, 0.45, 1.35);
   const edge = (t) => clamp(min(t / 0.07, (T - t) / 0.12), 0, 1);
   const lead = (ch) => (t) => (LEAD[ch] || 0) * q * edge(t);
