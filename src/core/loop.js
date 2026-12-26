@@ -432,6 +432,7 @@ export function runFrame(now) {
     step(r);
   }
 
+  post.openSky(!!game.titan?.rift.g.visible);
   post.render(r);
   game.cpuMs += (performance.now() - c0 - game.cpuMs) * 0.05;
 
@@ -440,7 +441,8 @@ export function runFrame(now) {
     acc += r;
     frames++;
 
-    if (acc > 0.6) {
+    // con el cuadro muy lento no espera: baja la resolución enseguida
+    if (acc > 0.6 || (acc > 0.25 && frames > 3 && frames / acc < 30)) {
       const f = frames / acc;
       const cpuBound = game.cpuMs > 13;
       acc = frames = 0;
@@ -450,7 +452,7 @@ export function runFrame(now) {
         const lo = game.quality === 'baja' ? 0.55 : 0.7;
 
         if (game.renderScale > lo) {
-          game.renderScale = Math.max(lo, game.renderScale - (f < 35 ? 0.2 : 0.1));
+          game.renderScale = Math.max(lo, game.renderScale - (f < 30 ? 0.3 : f < 40 ? 0.2 : 0.1));
           post.setScale(game.renderScale);
         } else if (options.quality === 'auto' && game.quality !== 'baja' && ++bad >= 2) {
           bad = 0;

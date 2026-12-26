@@ -230,6 +230,7 @@ export function createPost(renderer, scene, camera) {
   let W = s0.x;
   let H = s0.y;
   let DPR = renderer.getPixelRatio();
+  let wide = false;
   let q = Q.alta;
   let scale = 1;
   let aoOn = true;
@@ -312,13 +313,27 @@ export function createPost(renderer, scene, camera) {
     layout();
   }
 
-  function quality(name) {
-    q = Q[name] || Q.alta;
+  /** en `alta` el FXAA ya suaviza los bordes: con el cielo abierto sobra el multimuestreo */
+  function antialias() {
+    const n = wide && q === Q.alta ? 0 : q.msaa;
 
-    if (main.samples !== q.msaa) {
-      main.samples = q.msaa;
+    if (main.samples !== n) {
+      main.samples = n;
       main.dispose();
     }
+  }
+
+  /** escenas a cielo abierto, las más caras del juego */
+  function openSky(v) {
+    if (v !== wide) {
+      wide = v;
+      antialias();
+    }
+  }
+
+  function quality(name) {
+    q = Q[name] || Q.alta;
+    antialias();
 
     u.uSharp.value = q.sharp;
     u.uFxaa.value = q.fxaa;
@@ -444,6 +459,7 @@ export function createPost(renderer, scene, camera) {
     main,
     setSize,
     quality,
+    openSky,
     render,
     /** resolución dinámica 0.5..1 sin recrear destinos */
     setScale(s) {

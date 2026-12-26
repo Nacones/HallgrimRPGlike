@@ -134,6 +134,7 @@ export function exposeDebugApi() {
       }
     },
     draw() {
+      post.openSky(!!game.titan?.rift.g.visible);
       post.render(1 / 60);
     },
   };
