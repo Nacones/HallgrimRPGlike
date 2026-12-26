@@ -1,5 +1,15 @@
 # Cambios
 
+## 0.18.0
+
+- **Animaciones nuevas en todo el juego.** Los seis héroes, los enemigos comunes y los jefes se mueven con inercia: la cadera empieza el golpe, le siguen el pecho, el brazo y el arma, y al terminar el cuerpo se asienta en vez de quedarse quieto de golpe.
+- Los pies pisan un punto fijo del suelo. Al cambiar de dirección o detenerse, el héroe frena, apoya el peso y se da la vuelta.
+- Los enemigos caminan con marchas naturales y sus golpes llevan carga, impacto y seguimiento.
+- Jefes sin saltos entre posturas: patas de Serket, salida de tierra de Jepri, cuerpo de Apofis, cadena y codos de Vharos y manos del Coloso.
+- Vharos tira con todo el cuerpo cuando su bola queda hundida.
+- **Combate final más ligero.** Las luces de los efectos ya no obligan a rehacer los materiales a mitad de pelea, el cielo se dibuja aparte y menos veces, y la resolución baja antes cuando el equipo no da abasto.
+- Corregido: tras un ataque con giro completo, el cuerpo ya no se desenrosca hacia atrás.
+
 ## 0.17.0
 
 - Guía de mecánicas en todos los jefes de las dos zonas: una tarjeta dice qué hacer en una frase, el suelo marca dónde y una flecha a los pies lleva hasta allí. Verde es ir, azul es tocar, dorado es golpear y rojo es apartarse.

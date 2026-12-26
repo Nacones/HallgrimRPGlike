@@ -647,7 +647,11 @@ export class Vharos extends God {
       this.A.kick('tp', -0.6);
       this.A.kick('tw', -0.5);
       this.sfx('chain', C, { pitch: 0.8, vol: 0.6 });
-      yield 0.73;
+      // tira con todo el cuerpo, la cadena aguanta y él cede
+      this.set({ tw: -0.15 - i * 0.1, hp: 0.08, tp: 0.02, np: -0.15, hy: 0.14, jaw: 0.5 }, 7);
+      yield 0.36;
+      this.set({ tw: 0.32, hp: 0.4, tp: 0.4, np: -0.5, hy: -0.12, jaw: 0.15 }, 4.5);
+      yield 0.37;
     }
 
     guide.unpoint('mano');
