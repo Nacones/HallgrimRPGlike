@@ -850,7 +850,7 @@ body .hg-boss-hp em {
 .hgp button {
   border-color: rgba(222, 215, 200, 0.22);
 }
-.hgp button:hover:not(:disabled),
+.hgp button:hover:not(:disabled, [aria-disabled='true']),
 .hgp button:focus-visible {
   border-color: var(--vio);
   background: rgba(120, 84, 230, 0.22);
@@ -896,7 +896,7 @@ body .hg-boss-hp em {
   color: #16110d;
   padding: 13px 30px;
 }
-.hgp .quit:hover:not(:disabled),
+.hgp .quit:hover:not(:disabled, [aria-disabled='true']),
 .hgp .quit:focus-visible {
   background: #fff;
 }
@@ -1691,14 +1691,14 @@ body .hg-boss-hp em {
   text-align: right;
   color: var(--vio2);
 }
-.hgp .lb-i button:disabled {
+.hgp .lb-i button:is(:disabled, [aria-disabled='true']) {
   color: #8b8272;
   opacity: 1;
 }
-.lb-i button:disabled b {
+.lb-i button:is(:disabled, [aria-disabled='true']) b {
   color: #8b8272;
 }
-.hgp .lb-i button:hover:not(:disabled),
+.hgp .lb-i button:hover:not(:disabled, [aria-disabled='true']),
 .hgp .lb-i button:focus-visible {
   background: rgba(120, 84, 230, 0.18);
 }
@@ -1984,7 +1984,7 @@ body .hg-boss-hp em {
 .hgp-equipo button.off b {
   color: #9a9183;
 }
-.hgp-equipo button:disabled {
+.hgp-equipo button:is(:disabled, [aria-disabled='true']) {
   opacity: 0.5;
 }
 .hgp-equipo small {
@@ -2172,7 +2172,7 @@ button.hgp-don {
 .hgp-conj button.on {
   border-color: #e2b45e;
 }
-.hgp-conj button:disabled {
+.hgp-conj button:is(:disabled, [aria-disabled='true']) {
   opacity: 0.5;
 }
 .hgp-conj .ico {
@@ -2578,4 +2578,69 @@ button.hgp-don {
 }
 .hg-pas .hg-pips i.on {
   background: #7ff0d0;
+}
+
+/* lo marcado con control o flechas: se tiene que ver de un vistazo */
+.hgp button.pf {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  border-color: var(--vio);
+  box-shadow: 0 0 22px 4px rgb(160 120 255 / 0.75);
+}
+.hgp-shop article:has(.pf) {
+  background: rgb(160 120 255 / 0.2);
+  border-left-color: #fff;
+  opacity: 1;
+}
+.hgp .quit.pf {
+  background: #fff;
+  outline: 0;
+  box-shadow: none;
+}
+.hgp .tl-n.pf {
+  z-index: 4;
+  scale: 1.22;
+  outline: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px #b79bff);
+}
+.hgp .tl-n.pf small {
+  color: #fff;
+}
+.hgp button.arma {
+  background: #a5281a;
+  border-color: #ff9a80;
+  color: #fff;
+}
+.hgp button.niega {
+  animation: hgp-niega 0.24s linear;
+}
+@keyframes hgp-niega {
+  25% {
+    translate: -5px 0;
+  }
+  75% {
+    translate: 5px 0;
+  }
+}
+.hgp-pie {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 8px 14px;
+  background: rgb(13 9 12 / 0.92);
+  font-size: 15px;
+}
+.hgp-pie kbd:not(:first-child) {
+  margin-left: 14px;
+}
+.hgp-shop article {
+  scroll-margin: 84px 0 46px;
+}
+.hgp-conj button,
+.hgp-equipo button,
+.hgp .quit {
+  scroll-margin: 14px 0 54px;
 }

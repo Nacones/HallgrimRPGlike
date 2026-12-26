@@ -1,5 +1,6 @@
 // Árbol de talentos: seis ramas (una por habilidad) con nodos, rangos, requisitos y conexiones. Las reglas viven aquí; run/run.js guarda los puntos y skill-commands.js aplica los efectos.
 import { both, glyph, keyLabel } from '../ui/glyphs.js';
+import { twice } from '../ui/twice.js';
 import { skillDesc, skillName } from './skill-names.js';
 
 const CLIC = both('Clic', glyph('A'));
@@ -211,10 +212,12 @@ export function pintarArbol(box, o) {
     fi.hidden = false;
     fi.style.setProperty('--el', hex(EL[TAL[c][s].el].color));
     fi.innerHTML = info(s, k);
+    // junto a la columna, para no tapar los otros nudos de la rama
     const r = b.getBoundingClientRect();
+    const rama = b.closest('.tl-r').getBoundingClientRect();
     const f = fi.getBoundingClientRect();
-    const der = r.right + 14 + f.width < innerWidth - 8;
-    fi.style.left = (der ? r.right + 14 : r.left - 14 - f.width) + 'px';
+    const der = rama.right + 8 + f.width < innerWidth - 8;
+    fi.style.left = (der ? rama.right + 8 : rama.left - 8 - f.width) + 'px';
     fi.style.top =
       Math.max(8, Math.min(innerHeight - f.height - 8, r.top + r.height / 2 - f.height / 2)) + 'px';
   };
@@ -401,7 +404,7 @@ export function pintarArbol(box, o) {
     r.type = 'button';
     r.disabled = !sp || fight;
 
-    r.onclick = () => {
+    twice(r, '¿Olvidar todos los dones?', () => {
       R.reiniciar(c);
 
       for (const s of ELS) {
@@ -414,7 +417,7 @@ export function pintarArbol(box, o) {
       R.guardar?.();
       o.refresh();
       pinta();
-    };
+    });
 
     if (foco) {
       const b = body.querySelector(`[data-k="${foco}"]`);

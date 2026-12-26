@@ -16,7 +16,9 @@ import { pintarArbol } from '../combat/talent-tree.js';
 import { HISTORIA, CANTO, PARTES } from '../story/verses.js';
 import { REL } from '../combat/resources.js';
 import { QUIEN, JARRA } from '../story/dialogues.js';
-import { keyLabel } from './glyphs.js';
+import { glyph, keyLabel } from './glyphs.js';
+import { createPanelFocus } from './panel-focus.js';
+import { cancelQuestion, twice } from './twice.js';
 import { MARGEN, USURERO, EBBE, EPILOGO } from '../story/lore.js';
 
 const ICON = {
@@ -176,6 +178,8 @@ export function createPanels({
   }
 
   box.setAttribute('role', 'dialog');
+  const focus = createPanelFocus(box);
+  const conControl = () => document.documentElement.classList.contains('con-control');
   let mode = null;
   let last = '';
 
@@ -195,14 +199,37 @@ export function createPanels({
     f?.();
   };
 
+  /** lo que no se puede pulsar sigue siendo visitable: con control hay que poder leerlo */
+  const cierra = (b, off = true) => {
+    b.ariaDisabled = off ? 'true' : null;
+  };
+
+  /** vuelve a dibujar un panel sin perder el sitio donde se estaba leyendo */
+  const redibuja = (pinta) => {
+    const y = focus.scroller()?.scrollTop || 0;
+    pinta();
+    const s = focus.scroller();
+
+    if (s) {
+      s.scrollTop = y;
+    }
+  };
+
   const B = (p, html, fn, c = '', off = false) => {
     const b = h('button', c, p, html);
     b.type = 'button';
-    b.disabled = off;
+    cierra(b, off);
 
     b.onclick = () => {
-      fn();
       sfx('ui_click');
+
+      if (b.ariaDisabled !== 'true') {
+        return fn();
+      }
+
+      b.classList.remove('niega');
+      void b.offsetWidth;
+      b.classList.add('niega');
     };
 
     return b;
@@ -238,6 +265,12 @@ export function createPanels({
       B(hd, `<kbd>${keyLabel('Esc', 'B')}</kbd> Volver`, close, 'hgp-x');
     }
 
+    h(
+      'p',
+      'hgp-pie ct',
+      w,
+      `<kbd>${glyph('CROSS')}</kbd> Moverse <kbd>${glyph('A')}</kbd> Elegir${tabs ? ` <kbd>${glyph('B')}</kbd> Volver` : ''}`,
+    );
     return h('div', 'hgp-body', w);
   }
 
@@ -331,7 +364,7 @@ export function createPanels({
         () => {
           gasto = o.precio;
           o.compra();
-          shop();
+          redibuja(shop);
         },
         'buy',
         !!o.hecho || falta > 0,
@@ -452,7 +485,7 @@ export function createPanels({
         `<span>${R.devueltas ? 'Devueltas' : 'Ponerlas en fila'}</span>`,
         () => {
           R.devuelvePiedras();
-          shop();
+          redibuja(shop);
         },
         'buy',
         !np || R.devueltas,
@@ -492,7 +525,7 @@ export function createPanels({
       g,
       `<h3>Guardarlo para ${QUIEN[jar.h]}</h3><p>Cuando hagas estallar dos elementos, ${QUIEN[jar.h]} saldrá de la nada y golpeará contigo.</p><small>No ganas la reliquia.</small>`,
     );
-    const a = B(
+    B(
       A,
       'Beber',
       () => {
@@ -510,7 +543,6 @@ export function createPanels({
       },
       'buy',
     );
-    a.focus();
   }
 
   function map() {
@@ -566,11 +598,11 @@ export function createPanels({
           `${itemIcon(['cabeza', 'torso', 'manto'][n], 'conjunto')}<b>${s.name}</b><span>${mio ? cap(describe(s.full)) + ' con las seis piezas' : 'Véncelo a un jefe o cómpralo al usurero'}</span><small>${n === R.conj ? 'Puesto' : mio ? 'Vestir' : 'Sin conseguir'}</small>`,
           () => {
             R.wearSet(n);
-            map();
+            redibuja(map);
           },
           n === R.conj ? 'on' : '',
         );
-        q.disabled = !mio;
+        cierra(q, !mio);
       });
 
       const eq = h('div', 'hgp-equipo', b, '<h3>Piezas</h3>');
@@ -584,11 +616,11 @@ export function createPanels({
             : `<small>${GEAR_SLOT[s]}</small><b>Sin hallar</b><span>Vence otra sala</span>`,
           () => {
             R.toggleGear(s);
-            map();
+            redibuja(map);
           },
           on ? (R.oculta.includes(s) ? 'off' : 'on') : '',
         );
-        q.disabled = !on;
+        cierra(q, !on);
         q.title = on ? 'Mostrar u ocultar' : '';
       }
 
@@ -602,14 +634,13 @@ export function createPanels({
     }
 
     if (R.active) {
-      B(
-        b,
-        'Salir al menú principal',
+      twice(
+        B(b, 'Salir al menú principal', () => {}, 'quit'),
+        '¿Salir? El avance queda en la última sala.',
         () => {
           close();
           onQuit();
         },
-        'quit',
       );
     }
   }
@@ -792,7 +823,7 @@ export function createPanels({
       );
     }
 
-    const q = B(
+    B(
       w,
       'Volver al menú principal',
       () => {
@@ -801,7 +832,7 @@ export function createPanels({
       },
       'quit',
     );
-    (w.firstChild || q).focus();
+    focus.first();
   }
 
   /** el libro fuera de la partida: desde el menú principal o al terminar */
@@ -817,51 +848,18 @@ export function createPanels({
     box.className = 'hgp-box';
     box.hidden = false;
     ({ t: talents, x: shop, m: map, h: cronica, j: frasco })[m]();
+
+    if (conControl() || m === 'j') {
+      focus.first();
+    }
   };
 
   const nav = (a) => {
-    const L = [...box.querySelectorAll('button:not(:disabled)')];
-    const c = document.activeElement;
-    const i = L.indexOf(c);
-
-    if (a === 'ok') {
-      c?.click?.();
-      return;
+    if (a === 'ok' || a === 'alt') {
+      focus.press(a === 'alt');
+    } else {
+      focus.move(a);
     }
-
-    if (a === 'alt') {
-      c?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-      return;
-    }
-
-    if (i < 0) {
-      L[0]?.focus();
-      return;
-    }
-
-    const q = c.getBoundingClientRect();
-    let best = null;
-    let bd = 1e9;
-
-    for (const o of L) {
-      if (o === c) {
-        continue;
-      }
-
-      const p = o.getBoundingClientRect();
-      const dx = p.x + p.width / 2 - q.x - q.width / 2;
-      const dy = p.y + p.height / 2 - q.y - q.height / 2;
-      const m = a === 'left' ? -dx : a === 'right' ? dx : a === 'up' ? -dy : dy;
-      const l = a === 'left' || a === 'right' ? Math.abs(dy) : Math.abs(dx);
-
-      if (m > 4 && m + l * 2.2 < bd) {
-        bd = m + l * 2.2;
-        best = o;
-      }
-    }
-
-    best?.focus();
-    best?.scrollIntoView({ block: 'nearest' });
   };
 
   return {
@@ -872,7 +870,7 @@ export function createPanels({
     nav,
     /** desplaza lo que haya para leer (stick derecho) */
     scroll(d) {
-      (box.querySelector('.lb-p') || box.querySelector('.hgp-body'))?.scrollBy(0, d);
+      (box.querySelector('.lb-p') || focus.scroller())?.scrollBy(0, d);
     },
     bond,
     noise,
@@ -925,6 +923,7 @@ export function createPanels({
 
       if (mode === 'j') {
         if (/^(Arrow|Enter$|Space$)/.test(e.code)) {
+          e.preventDefault();
           nav(
             {
               ArrowLeft: 'left',
@@ -961,7 +960,8 @@ export function createPanels({
           return true;
         }
 
-        if (mode === 't' && /^(Arrow|Enter$|Space$)/.test(e.code)) {
+        if (/^(Arrow|Enter$)/.test(e.code) || (e.code === 'Space' && focus.current())) {
+          e.preventDefault();
           nav(
             {
               ArrowLeft: 'left',
@@ -970,6 +970,23 @@ export function createPanels({
               ArrowDown: 'down',
             }[e.code] || 'ok',
           );
+          return true;
+        }
+
+        if (e.code === 'Escape' && cancelQuestion(box)) {
+          return true;
+        }
+
+        // el selector de elemento se cierra antes que el panel
+        const choice = box.querySelector('.tl-e');
+
+        if (e.code === 'Escape' && choice) {
+          choice.parentNode.querySelector('.k-el').click();
+
+          if (conControl()) {
+            focus.first();
+          }
+
           return true;
         }
 

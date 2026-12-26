@@ -276,6 +276,7 @@ export function createMenu(root, U) {
     armed.b.classList.remove('arm');
     armed.b.querySelector('span').textContent = armed.label0;
     armed = null;
+    paintFoot();
   };
 
   /** acciones que borran algo piden una segunda pulsación */
@@ -290,6 +291,7 @@ export function createMenu(root, U) {
     it.label0 = it.b.querySelector('span').textContent;
     it.b.classList.add('arm');
     it.b.querySelector('span').textContent = txt;
+    paintFoot();
   };
 
   function ok() {
@@ -326,11 +328,15 @@ export function createMenu(root, U) {
   };
 
   const paintFoot = () => {
-    const L = FOOT[cur?.id] || [
-      ['↑ ↓', 'CROSS', 'Moverse'],
-      ['Enter', 'A', 'Elegir'],
-      ...(cur?.id === 'pausa' ? [['Esc', 'B', 'Seguir jugando']] : []),
-    ];
+    const L = (armed && [
+      ['Enter', 'A', 'Confirmar'],
+      ['Esc', 'B', 'Cancelar'],
+    ]) ||
+      FOOT[cur?.id] || [
+        ['↑ ↓', 'CROSS', 'Moverse'],
+        ['Enter', 'A', 'Elegir'],
+        ...(cur?.id === 'pausa' ? [['Esc', 'B', 'Seguir jugando']] : []),
+      ];
     foot.innerHTML = L.map(
       ([k, p, t]) =>
         `<span>${(pad ? p.split(' ').map(padcap) : k.split(' ').map(keycap)).join('')}${t}</span>`,
@@ -380,6 +386,12 @@ export function createMenu(root, U) {
   function back() {
     if (!cur) {
       return;
+    }
+
+    // volver con una pregunta abierta es decir que no
+    if (armed) {
+      U.click();
+      return disarm();
     }
 
     if (cur.back) {

@@ -1157,13 +1157,13 @@ html:has(.hay-menu) .hgp {
   border: 1px solid rgba(236, 226, 205, 0.2);
   padding: 9px 13px;
 }
-.hgp button:hover:not(:disabled),
+.hgp button:hover:not(:disabled, [aria-disabled='true']),
 .hgp button:focus-visible {
   outline: 0;
   border-color: var(--oro2);
   background: rgba(207, 160, 83, 0.16);
 }
-.hgp button:disabled {
+.hgp button:is(:disabled, [aria-disabled='true']) {
   opacity: 0.45;
   cursor: default;
 }

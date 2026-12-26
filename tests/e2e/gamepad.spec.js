@@ -133,3 +133,95 @@ test('un control USB genérico entra al menú y se puede configurar', async ({ p
   await page.keyboard.press('Escape');
   expect(await page.evaluate(() => window.__game.MENU.v)).toBe('opciones');
 });
+
+test('tienda, dones y confirmaciones se manejan con el control', async ({ page }) => {
+  await plugPad(page, 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'standard', [0, 0, 0, 0]);
+  await ready(page);
+  await tap(page, 0);
+  await page.mouse.click(5, 5); // tras un clic, el navegador ya no dibuja el foco por su cuenta
+  await page.evaluate(() => {
+    const g = window.__game;
+    g.start('guerrero', 'mazmorra');
+    g.ui.menu.hide();
+    g.ui.menu.playing = true;
+    g.RUN.escena.cancel?.();
+    g.RUN.irA('mercado');
+  });
+  await page.waitForFunction(() => window.__game.RUN.id === 'mercado');
+  await frames(page, 10);
+  await page.evaluate(() => {
+    const g = window.__game;
+    g.RUN.saltaEntrada?.();
+    g.RUN.gold = 400;
+    g.RUN.pts = 3;
+    g.clearAll();
+  });
+  const run = (key) => page.evaluate((k) => window.__game.RUN[k], key);
+  const marked = page.locator('.hgp-box .pf');
+  await tap(page, 6);
+
+  // comprar dos veces seguidas: la selección sigue ahí después de cada compra
+  await page.evaluate(() => window.__game.panels.shop());
+  await expect(marked).toHaveCount(1);
+  await tap(page, 0);
+  const left = await run('gold');
+  expect(left).toBeLessThan(400);
+  await expect(marked).toHaveCount(1);
+  await tap(page, 0);
+  expect(await run('gold')).toBeLessThan(left);
+  await tap(page, 1);
+
+  // sin oro también se puede recorrer, y no se compra nada
+  await page.evaluate(() => {
+    window.__game.RUN.gold = 0;
+    window.__game.panels.shop();
+  });
+  const before = await marked.textContent();
+  await tap(page, 15);
+  expect(await marked.textContent()).not.toBe(before);
+  await tap(page, 0);
+  expect(await run('gold')).toBe(0);
+  await tap(page, 1);
+
+  // dones: A entrega, X devuelve
+  await tap(page, 14);
+  await expect(marked).toHaveCount(1);
+  await tap(page, 0);
+  expect(await run('pts')).toBe(2);
+  await tap(page, 2);
+  expect(await run('pts')).toBe(3);
+  await tap(page, 0);
+
+  // olvidar los dones pregunta: B dice que no y A otra vez, que sí
+  const forget = page.locator('.tl-x');
+  await expect(async () => {
+    await tap(page, 13);
+    await expect(forget).toHaveClass(/pf/, { timeout: 200 });
+  }).toPass();
+  await tap(page, 0);
+  await expect(forget).toHaveClass(/arma/);
+  await tap(page, 1);
+  await expect(forget).not.toHaveClass(/arma/);
+  expect(await run('pts')).toBe(2);
+  await tap(page, 0);
+  await tap(page, 0);
+  expect(await run('pts')).toBe(3);
+  await tap(page, 1);
+  expect(await page.evaluate(() => window.__game.panels.open)).toBe(false);
+
+  // pausa: la pregunta de salir se cancela con B sin cerrar la pausa y se acepta con A
+  await tap(page, 9);
+  const quit = page.locator('.mn-pausa .sale');
+  await expect(async () => {
+    await tap(page, 13);
+    await expect(quit).toHaveClass(/\bon\b/, { timeout: 200 });
+  }).toPass();
+  await tap(page, 0);
+  await expect(quit).toHaveClass(/arm/);
+  await tap(page, 1);
+  await expect(quit).not.toHaveClass(/arm/);
+  expect(await page.evaluate(() => window.__game.ui.menu.id)).toBe('pausa');
+  await tap(page, 0);
+  await tap(page, 0);
+  await expect.poll(() => run('active')).toBe(false);
+});

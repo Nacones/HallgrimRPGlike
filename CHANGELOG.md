@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.16.3
+
+- Control en la tienda, los dones y el mapa: siempre hay algo marcado, se ve con claridad y sigue marcado después de comprar o repartir.
+- La tienda se puede recorrer aunque no alcance el oro.
+- Con las flechas del teclado también se recorren la tienda y el mapa.
+- Olvidar los dones y salir desde el mapa piden confirmación. En toda pregunta, A confirma y B cancela sin cerrar el menú.
+- En los dones, B cierra primero el selector de elemento, y la información ya no tapa la rama.
+
 ## 0.16.2
 
 - Golpes al suelo: en cada ataque un solo golpe castiga. Las demás ondas conservan el 18 % del daño y ya no derriban.
