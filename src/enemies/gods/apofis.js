@@ -120,9 +120,9 @@ export class Apofis extends God {
   put(p) {
     this.pos.copy(p).setY(0);
 
-    if (this.off < 0) {
-      this.trail[0] = this.trail[0].clone().lerp(this.trail[1], -this.off / 0.2);
-      this.off = 0;
+    if (this.nose < 0) {
+      this.trail[0] = this.trail[0].clone().lerp(this.trail[1], -this.nose / 0.2);
+      this.nose = 0;
     }
 
     // un punto cada veinte centímetros: así el cuerpo nunca se estira
@@ -143,7 +143,7 @@ export class Apofis extends God {
       this.trail.length = 330;
     }
 
-    this.off = flat(this.pos, this.trail[0]);
+    this.nose = flat(this.pos, this.trail[0]);
   }
   /** reptar por el borde durante un rato */
   *prowl(T, v = this.cruise) {
@@ -197,7 +197,7 @@ export class Apofis extends God {
       // entre punto y punto también se mueve
       const f = this.trail.length > 60 ? far - want : 0;
       this.pos.copy(this.trail[0]).lerp(this.trail[1], f);
-      this.off = -f * 0.2;
+      this.nose = -f * 0.2;
       yield;
     }
 
@@ -1008,12 +1008,12 @@ export class Apofis extends God {
         const q = c.r + (s / 36) * 0.9 * 0;
         p = V(Math.sin(w) * q, 0, Math.cos(w) * q);
       } else {
-        // `off`: lo que la cabeza va por delante del último punto del rastro
-        const e = (s - (this.off || 0)) / 0.2;
+        // `nose`: lo que la cabeza va por delante del último punto del rastro
+        const e = (s - (this.nose || 0)) / 0.2;
         const j = clamp(e, 0, this.trail.length - 1.01);
         const a = e < 0 ? this.pos : this.trail[j | 0];
         const b = e < 0 ? this.trail[0] : this.trail[(j | 0) + 1];
-        p = a.clone().lerp(b, e < 0 ? s / Math.max(1e-3, this.off) : j % 1);
+        p = a.clone().lerp(b, e < 0 ? s / Math.max(1e-3, this.nose) : j % 1);
         // ondula de lado, menos cerca de la cabeza
         const am = Math.min(1, s / 7) * 0.34;
         // la dirección se mide en un tramo largo: donde el rastro dobla, la onda gira con él poco a poco
