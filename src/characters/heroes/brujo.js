@@ -1,4 +1,5 @@
 // MORVANE, el brujo: hoz ritual (filo hacia +X local = lado del antebrazo) y garra izquierda libre. Columna arqueada, conjuros que nacen en la cadera y salen por el hombro.
+import { strideClips } from './shared/stride-clips.js';
 import { lerp, mix, dirAz, OFF } from '../fighter.js';
 import { blow, arcH, add } from './shared/staff-clips.js';
 import { floor } from './sacerdote.js';
@@ -1290,7 +1291,11 @@ export default {
   hand: HAND,
   hands: { R: 'puno', L: 'garra' },
   idle: IDLE,
-  clips,
+  clips: { ...clips, ...strideClips(IDLE, { heft: 0.85 }) },
+  loco: { armSwing: 0.75, armSwingL: 1, lean: 0.8, bounce: 1.3, twist: 1.35, idleGain: 0.95 },
+  calm: 1.25,
+  breath: 1,
+  halt: true,
   additive,
   arcs: {
     light1: [0.1, 0.21, 0.06, 0.235, 0],

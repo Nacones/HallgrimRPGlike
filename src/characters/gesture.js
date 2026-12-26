@@ -93,7 +93,7 @@ const Q = () => new THREE.Quaternion();
 const V = () => new THREE.Vector3();
 
 /** marco del pecho para una cadera y un tronco dados */
-function chestFrame(hip, hipR, spR, chR, f = { o: V(), q: Q() }) {
+export function chestFrame(hip, hipR, spR, chR, f = { o: V(), q: Q() }) {
   const q = f.q.setFromEuler(E.set(hipR[0], hipR[1], hipR[2]));
   const o = f.o.copy(HIP).add(new THREE.Vector3(hip[0], hip[1], hip[2]));
   o.add(SPINE.clone().applyQuaternion(q));
@@ -131,6 +131,7 @@ export function fromPose(p) {
     hL: cyl(pt(p.hL)),
     dR: angOf(vec(p.dR)),
     sN: angOf(vec(p.sN)),
+    dL: hypot(...(p.dL || [0])) > 0.01 ? angOf(vec(p.dL)) : null,
     eR: vec(p.eR).toArray(),
     eL: vec(p.eL).toArray(),
     fR: [p.fR[0], p.fR[2], p.aR[1]],
@@ -160,7 +161,7 @@ export function gesture(g) {
   }
 
   // las direcciones viajan por la esfera, no por sus ángulos: así no hay tirones al pasar sobre la cabeza
-  for (const k of ['dR', 'sN']) {
+  for (const k of B.dL ? ['dR', 'sN', 'dL'] : ['dR', 'sN']) {
     const f = track((g[k] || [[0, ...B[k]]]).map(([t, az, el]) => [t, ...dirOf(az, el).toArray()]));
     K[k] = (t) => new THREE.Vector3(...f(t)).normalize();
   }
@@ -220,7 +221,7 @@ export function gesture(g) {
         dR: dir('dR'),
         eR: hint('eR'),
         hL: hand('hL', 1),
-        dL: [0, 0, 0],
+        dL: B.dL ? dir('dL') : [0, 0, 0],
         eL: hint('eL'),
         sN: dir('sN'),
         fR: fly ? K.pR(t) : [B.fR[0], 0, B.fR[1]],

@@ -21,6 +21,7 @@ import {
 import { Ragdoll } from './ragdoll.js';
 import { Blink, Liveliness } from './liveliness.js';
 import { Stepper } from './steps.js';
+import { flow } from './flow.js';
 import { WRISTS } from '../data/wrist-data.js';
 import { championMaterial } from './champion-material.js';
 import {
@@ -218,6 +219,7 @@ export function stretch(c, [a, b, A, B, k = 0.6]) {
     arc: 1,
     ...(Array.isArray(c.spin) ? { spin: [f(c.spin[0]), f(c.spin[1]), c.spin[2]] } : {}),
     keys: c.keys.map((k) => ({ ...k, t: f(k.t) })),
+    ...(c.sparse ? { sparse: c.sparse.map((k) => ({ ...k, t: f(k.t) })) } : {}),
   };
 }
 
@@ -303,7 +305,7 @@ export function chain(clip, k = 1, lead = {}) {
     }
   }
 
-  return { ...clip, keys };
+  return { ...clip, keys, sparse: clip.sparse || clip.keys };
 }
 
 // ============================================================ GEOMETRIA DE ARMAS
@@ -1211,6 +1213,32 @@ export function createFighter(scene, def, model, opt = {}) {
       clips[n] = stretch(clips[n], q);
     }
   });
+  const TAIL = [
+    [/^(death|knock|getup)/, 0],
+    [/^(light|bash|patada)/, 0.34],
+    [/^heavy$/, 0.42],
+    [/^sk_/, 0.36],
+    [/^(dash|hurt)$/, 0.32],
+    [/./, 0.24],
+  ];
+
+  for (const n in clips) {
+    const c = clips[n];
+
+    if (def.rigid?.includes(n) || c.mask === 'upper') {
+      continue;
+    }
+
+    const hit = c.events?.filter((e) => e.name === 'hit').pop()?.t;
+    clips[n] = flow(c, {
+      idle: IDL,
+      tail: TAIL.find(([r]) => r.test(n))[1],
+      k: c.bow ? 0.5 : 1,
+      ground: /^(death|knock|getup)/.test(n),
+      lunge: /^(light|heavy$|bash|patada)/.test(n) && hit ? [0, hit + 0.15] : null,
+    });
+  }
+
   const WB = WRISTS[def.id] || {};
   const mst = { vx: 0, vz: 0 };
   const gait = mocapLoco(mst, {

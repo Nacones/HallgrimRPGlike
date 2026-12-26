@@ -1,4 +1,5 @@
 // SIGRUN, la picara: dos dagas curvas (derecha al derecho, izquierda en agarre inverso), postura baja y elastica.
+import { strideClips } from './shared/stride-clips.js';
 import { mix } from '../fighter.js';
 import { HAND } from '../../data/picaro-data.js';
 import { cut, pose, poseL, reverseGrip, spinner, falls, armSwing } from './shared/blade-clips.js';
@@ -1211,7 +1212,11 @@ export default {
   hand: HAND,
   hands: { R: 'puno', L: 'puno' },
   idle: IB,
-  clips,
+  clips: { ...clips, ...strideClips(IDLE, { heft: 0.7 }) },
+  loco: { armSwing: 1.05, armSwingL: 1.05, lean: 1, bounce: 1.35, twist: 1.55, idleGain: 0.95 },
+  calm: 1.2,
+  breath: 1,
+  halt: true,
   clothKinds: { scarf: { stiff: 0.022, damp: 0.945, wind: 2.2, g: 5.5 } },
   arcs: {
     light1: [0.045, 0.105, 0.015, 0.12],
