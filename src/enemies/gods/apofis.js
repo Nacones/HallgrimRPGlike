@@ -120,6 +120,11 @@ export class Apofis extends God {
   put(p) {
     this.pos.copy(p).setY(0);
 
+    if (this.off < 0) {
+      this.trail[0] = this.trail[0].clone().lerp(this.trail[1], -this.off / 0.2);
+      this.off = 0;
+    }
+
     // un punto cada veinte centímetros: así el cuerpo nunca se estira
     for (let n = 0; n < 60; n++) {
       const a = this.trail[0];
@@ -137,6 +142,8 @@ export class Apofis extends God {
     if (this.trail.length > 330) {
       this.trail.length = 330;
     }
+
+    this.off = flat(this.pos, this.trail[0]);
   }
   /** reptar por el borde durante un rato */
   *prowl(T, v = this.cruise) {
@@ -179,14 +186,18 @@ export class Apofis extends God {
 
     while (t < T && this.trail.length > 60) {
       t += this.dt;
-      const want = Math.floor(ease(Math.min(1, t / T)) * n);
+      const far = ease(Math.min(1, t / T)) * n;
+      const want = Math.floor(far);
 
       while (done < want && this.trail.length > 60) {
         this.trail.shift();
         done++;
       }
 
-      this.pos.copy(this.trail[0]);
+      // entre punto y punto también se mueve
+      const f = this.trail.length > 60 ? far - want : 0;
+      this.pos.copy(this.trail[0]).lerp(this.trail[1], f);
+      this.off = -f * 0.2;
       yield;
     }
 
@@ -314,7 +325,15 @@ export class Apofis extends God {
     this.jawTo = 0.95;
     this.backTo = -0.4;
     this.bowTo = 0.25;
-    yield 0.28 * this.fast;
+    const ry = this.ry;
+    const side = wrap(a - g * w - ry);
+
+    // gira hacia el lado por donde empieza a barrer
+    for (let t = 0; t < 0.28 * this.fast; t += this.dt) {
+      this.ry = ry + side * ease(Math.min(1, t / (0.26 * this.fast)));
+      yield;
+    }
+
     this.ry = a - g * w;
     yield* this.beamSweep(() => V(this.pos.x, 2.2, this.pos.z), a - g * w, a + g * w, 2.1, {
       w: 1.5,
@@ -975,6 +994,9 @@ export class Apofis extends God {
 
     const back = V(-Math.sin(this.ry), 0, -Math.cos(this.ry));
     const P = [];
+    // la onda se acumula: si dependiera del tiempo total, al cambiar de marcha saltaría todo el cuerpo
+    this.swim = (this.swim || 0) + ((this.fake || 0) - (this.swim || 0)) * (1 - Math.exp(-dt * 5));
+    this.ripple = (this.ripple || 0) + dt * (1.2 + this.swim * 0.25);
 
     for (let i = 0; i < NS + 1; i++) {
       const s = 0.35 * S + i * LS;
@@ -986,16 +1008,22 @@ export class Apofis extends God {
         const q = c.r + (s / 36) * 0.9 * 0;
         p = V(Math.sin(w) * q, 0, Math.cos(w) * q);
       } else {
-        const j = clamp(s / 0.2, 0, this.trail.length - 1.01);
-        const a = this.trail[j | 0];
-        const b = this.trail[(j | 0) + 1];
-        p = a.clone().lerp(b, j % 1);
+        // `off`: lo que la cabeza va por delante del último punto del rastro
+        const e = (s - (this.off || 0)) / 0.2;
+        const j = clamp(e, 0, this.trail.length - 1.01);
+        const a = e < 0 ? this.pos : this.trail[j | 0];
+        const b = e < 0 ? this.trail[0] : this.trail[(j | 0) + 1];
+        p = a.clone().lerp(b, e < 0 ? s / Math.max(1e-3, this.off) : j % 1);
         // ondula de lado, menos cerca de la cabeza
         const am = Math.min(1, s / 7) * 0.34;
-        const tx = a.x - b.x;
-        const tz = a.z - b.z;
+        // la dirección se mide en un tramo largo: donde el rastro dobla, la onda gira con él poco a poco
+        const n = this.trail.length - 1;
+        const u = this.trail[Math.max(0, (j | 0) - 5)];
+        const o = this.trail[Math.min(n, (j | 0) + 6)];
+        const tx = u.x - o.x;
+        const tz = u.z - o.z;
         const l = Math.hypot(tx, tz) || 1;
-        const w = Math.sin(s * 0.75 - this.t * (1.2 + (this.fake || 0) * 0.25)) * am;
+        const w = Math.sin(s * 0.75 - this.ripple) * am;
         p.x += (tz / l) * w;
         p.z -= (tx / l) * w;
       }
@@ -1015,6 +1043,10 @@ export class Apofis extends God {
         (this.sunk || 0);
       P.push(p);
     }
+
+    this.slither(head, P, dt);
+    B.head.position.copy(head).divideScalar(S);
+    B.head.position.y -= (this.sunk || 0) / S;
 
     for (let i = 0; i < NS; i++) {
       const b = seg[i];
@@ -1075,6 +1107,30 @@ export class Apofis extends God {
     }
 
     this.shine(dt);
+  }
+  /** si el cuerpo cambia de golpe de recorrido, llega al nuevo deslizándose en vez de aparecer allí */
+  slither(head, P, dt) {
+    const all = [head, ...P];
+    const last = this.shape;
+    const slip = (this.slip ||= all.map(() => V()));
+
+    if (last && dt > 0) {
+      const jump =
+        last.coil !== !!this.coil || last.p[0].distanceTo(head) > Math.max(1.2, last.v * 3);
+
+      if (jump) {
+        all.forEach((p, i) => slip[i].subVectors(last.p[i], p));
+      }
+
+      const k = Math.exp(-dt * 6);
+      all.forEach((p, i) => p.add(slip[i].multiplyScalar(k)));
+    }
+
+    this.shape = {
+      coil: !!this.coil,
+      v: last ? last.p[0].distanceTo(head) : 0,
+      p: all.map((p) => p.clone()),
+    };
   }
   /** la lámpara mengua sola; fuera de su luz se acumula olvido */
   shine(dt) {

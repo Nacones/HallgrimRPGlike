@@ -541,7 +541,16 @@ export class Jepri extends God {
 
     const p = this.pos.clone();
     this.tele('circle', p, { r: 3.6, dur: 0.62 });
-    yield 0.62;
+    yield 0.5;
+    t = 0;
+
+    // sale disparado de la tierra
+    while (t < 0.12) {
+      t += this.dt;
+      this.air = -4 * (1 - Math.min(1, t / 0.12)) ** 1.4;
+      yield;
+    }
+
     this.under = this.ward = false;
     this.act3.play([
       [0.06, P.sube, 'out'],

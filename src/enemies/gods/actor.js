@@ -2,7 +2,7 @@
 // Las posturas clave marcan el gesto; los muelles ponen el arrastre, el rebote y el peso.
 const keyEase = {
   // sale despacio y llega lanzado: golpes
-  in: (k) => k * k * k,
+  in: (k) => k * k * (0.35 + 0.65 * k),
   // sale lanzado y se posa: reacciones y saltos
   out: (k) => 1 - (1 - k) ** 3,
   io: (k) => k * k * (3 - 2 * k),
@@ -20,12 +20,36 @@ export function createActor(base, tune = {}) {
   let mood = { ...base };
   let clip = null;
   let from = null;
+  let slope = null;
   let t = 0;
   let hold = false;
   let still = { ...base };
   // en los golpes los muelles se tensan para llegar a tiempo
   let snap = 0;
   const full = (p) => ({ ...mood, ...p });
+  /** pendiente de cada canal al cruzar una clave: solo se frena donde el gesto cambia de sentido */
+  const slopes = (frames) => {
+    const P = [[0, from], ...frames];
+    return P.map(([tb, p], i) => {
+      const m = {};
+      const a = P[i - 1];
+      const b = P[i + 1];
+
+      for (const n of names) {
+        // un golpe arranca de parado y tras el último gesto ya no hay adónde seguir
+        if (!a || !b || b[2] === 'in') {
+          m[n] = 0;
+          continue;
+        }
+
+        const s0 = (p[n] - a[1][n]) / (tb - a[0]);
+        const s1 = (b[1][n] - p[n]) / (b[0] - tb);
+        m[n] = s0 * s1 <= 0 ? 0 : Math.sign(s0) * Math.min(Math.abs(s0), Math.abs(s1)) * 1.4;
+      }
+
+      return m;
+    });
+  };
   const seek = () => {
     if (!clip) {
       Object.assign(goal, still);
@@ -35,16 +59,36 @@ export function createActor(base, tune = {}) {
     let a = from;
     let ta = 0;
 
-    for (const [tb, pose, kind] of clip) {
+    for (let i = 0; i < clip.length; i++) {
+      const [tb, pose, kind] = clip[i];
+
       if (t < tb) {
-        if (kind === 'in') {
-          snap = 1;
-        }
+        const h = tb - ta;
+        const u = (t - ta) / h;
 
-        const k = (keyEase[kind] || keyEase.io)((t - ta) / (tb - ta));
+        if (kind === 'in' || kind === 'out') {
+          if (kind === 'in') {
+            snap = 1;
+          }
 
-        for (const n of names) {
-          goal[n] = a[n] + (pose[n] - a[n]) * k;
+          const k = keyEase[kind](u);
+
+          for (const n of names) {
+            goal[n] = a[n] + (pose[n] - a[n]) * k;
+          }
+        } else {
+          // curva por claves: pasa por la postura sin detenerse en ella
+          const m0 = slope[i];
+          const m1 = slope[i + 1];
+          const u2 = u * u;
+          const u3 = u2 * u;
+
+          for (const n of names) {
+            goal[n] =
+              a[n] * (2 * u3 - 3 * u2 + 1) +
+              pose[n] * (3 * u2 - 2 * u3) +
+              h * (m0[n] * (u3 - 2 * u2 + u) + m1[n] * (u3 - u2));
+          }
         }
 
         return;
@@ -65,6 +109,7 @@ export function createActor(base, tune = {}) {
     play(frames, o = {}) {
       from = { ...goal };
       clip = frames.map(([s, p, k]) => [s, full(p), k]);
+      slope = slopes(clip);
       hold = !!o.hold;
       t = 0;
     },
@@ -90,7 +135,8 @@ export function createActor(base, tune = {}) {
     /** `gain` acelera todos los muelles a la vez, para los golpes */
     update(dt, gain = 1) {
       t += dt;
-      snap = Math.max(0, snap - dt * 8);
+      // en cuanto el golpe llega, los muelles se aflojan: el impulso lleva el gesto un poco más allá
+      snap = Math.max(0, snap - dt * 20);
       seek();
       const steps = Math.max(1, Math.ceil(dt * 120 * Math.min(3, gain * (1 + snap))));
       const h = dt / steps;

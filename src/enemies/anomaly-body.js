@@ -119,7 +119,29 @@ export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
     const k = (l.l1 * l.l1 + D * D - l.l2 * l.l2) / (2 * D);
     const h = Math.sqrt(Math.max(0, l.l1 * l.l1 - k * k));
     // el codo se abre hacia el polo, quitándole lo que va a lo largo
-    const pole = V().copy(l.pole).addScaledVector(d, -l.pole.dot(d)).normalize();
+    const pole = V().copy(l.pole).addScaledVector(d, -l.pole.dot(d));
+    // si el brazo apunta casi hacia el polo, manda el codo de antes: así no salta al otro lado
+    const weak = Math.max(0, 0.45 - pole.length());
+
+    if (l.bend && weak > 0) {
+      pole.addScaledVector(l.bend.addScaledVector(d, -l.bend.dot(d)).normalize(), weak * 4);
+    }
+
+    pole.normalize();
+
+    // y nunca gira más deprisa de lo que giraría un hombro
+    if (l.bend && step > 0) {
+      l.bend.addScaledVector(d, -l.bend.dot(d)).normalize();
+      const angle = l.bend.angleTo(pole);
+      const most = step * 11;
+
+      if (angle > most) {
+        const side = Math.sign(V().crossVectors(l.bend, pole).dot(d)) || 1;
+        pole.copy(l.bend).applyAxisAngle(d, side * most);
+      }
+    }
+
+    l.bend = (l.bend || V()).copy(pole);
     const kn = V().copy(S).addScaledVector(d, k).addScaledVector(pole, h);
     M2.multiplyMatrices(frame(M1, V().subVectors(kn, S), pole), l.r1);
     l.q1.setFromRotationMatrix(M2);
@@ -140,6 +162,8 @@ export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
   const pts = links.map(() => ({ p: V(), o: V() }));
   let loose = false;
   let fling = null;
+  let grip = 0; // cuánto manda el brazo sobre la bola: entra y sale poco a poco
+  const taut = links.map(() => 1); // eslabones estirados por el tirón, que se recogen al soltar
 
   function chain(dt) {
     if (!links.length) {
@@ -173,12 +197,16 @@ export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
     if (fling) {
       const q = pts[pts.length - 1];
       fling.t += dt;
-      const u = fling.d > 0 ? Math.min(1, fling.t / fling.d) : 1;
-      // sale con el tirón del brazo y cae cada vez más rápido
-      q.p.lerpVectors(fling.a, fling.b, u ** 1.6);
+      grip = Math.min(1, grip + dt / 0.35);
 
       if (fling.d > 0) {
+        // sale con el tirón del brazo y cae cada vez más rápido
+        const u = Math.min(1, fling.t / fling.d);
+        q.p.lerpVectors(fling.a, fling.b, u ** 1.6);
         q.p.y += Math.sin(u * Math.PI) * 0.18 * fling.a.distanceTo(fling.b);
+      } else {
+        // guiada: primero hay que levantarla del suelo; ya lanzada, va donde la llevan
+        q.p.lerp(fling.b, 1 - Math.exp(-dt * (3 + 60 * grip * grip)));
       }
 
       q.o.copy(q.p);
@@ -193,15 +221,24 @@ export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
       const sag = Math.max(0, long - pts[0].p.distanceTo(q.p)) * 0.4;
 
       for (let i = 1; i < n; i++) {
-        pts[i].p.lerpVectors(pts[0].p, q.p, i / n);
-        pts[i].p.y -= Math.sin((i / n) * Math.PI) * sag;
+        b.lerpVectors(pts[0].p, q.p, i / n);
+        b.y -= Math.sin((i / n) * Math.PI) * sag;
+        pts[i].p.lerp(b, 1 - Math.exp(-dt * (6 + 90 * grip * grip)));
         pts[i].o.copy(pts[i].p);
+      }
+    }
+
+    if (!fling) {
+      grip = Math.max(0, grip - dt / 0.5);
+
+      for (let i = 1; i < pts.length; i++) {
+        taut[i] += (1 - taut[i]) * (1 - Math.exp(-dt * 6));
       }
     }
 
     for (let n = 0; n < 5 && !fling; n++) {
       for (let i = 1; i < pts.length; i++) {
-        const l = rest[links[i]].length() * scale;
+        const l = rest[links[i]].length() * scale * taut[i];
         a.subVectors(pts[i].p, pts[i - 1].p);
         const e = a.length() || 1e-4;
         const k = (e - l) / e;
@@ -229,7 +266,11 @@ export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
       a.applyQuaternion(Q1.invert()).normalize();
       b.copy(rest[links[i + 1]]).normalize();
       bone.quaternion.setFromUnitVectors(b, a);
-      B[links[i + 1]].position.copy(rest[links[i + 1]]).multiplyScalar(fling ? far : 1);
+      B[links[i + 1]].position.copy(rest[links[i + 1]]).multiplyScalar(fling ? far : taut[i + 1]);
+
+      if (fling) {
+        taut[i + 1] = far;
+      }
       bone.updateWorldMatrix(false, false);
     }
   }
@@ -379,6 +420,13 @@ export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
       if (!p || !pts.length) {
         fling = null;
         return;
+      }
+
+      // si la llevan a otro sitio, vuelve a ganar velocidad en vez de aparecer allí
+      const far = pts[pts.length - 1].p.distanceTo(p);
+
+      if (d <= 0 && far > 1.5 * scale) {
+        grip = Math.min(grip, 0.25);
       }
 
       fling = { a: pts[pts.length - 1].p.clone(), b: p.clone(), t: 0, d };

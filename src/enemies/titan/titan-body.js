@@ -182,6 +182,10 @@ const discMat = () =>
       'uniform float uT,uK;uniform vec3 uC,uC2;varying vec2 v;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(h(i),h(i+vec2(1,0)),q.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),q.x),q.y);}void main(){float r=length(v),a=atan(v.y,v.x);if(r>1.||r<.36)discard;float sw=a*3./6.2832*3.;float s=n(vec2(r*16.-uT*.7,1.+sin(a+uT*1.6-r*9.)*2.2))*.6+n(vec2(r*44.,sin(a*2.-uT*2.4+r*14.)*3.))*.5;float e=smoothstep(.36,.44,r)*pow(1.-r,1.35)*3.;gl_FragColor=vec4(mix(uC,uC2,smoothstep(.62,.40,r)*.8)*(pow(s,2.2)*2.4+.06)*e*uK*(1.+.5*sin(a+uT*1.1)),1.);}',
   });
 
+// curvas que arrancan paradas: a estas se les suma el impulso que traía el gesto anterior
+const FROM_REST = new Set(['io', 'in', 'in2', 'slam']);
+const CARRY = 0.38;
+
 /** pista de una mano (o del torso): de A a B en un tiempo, con curva y arco */
 class Track {
   constructor(o) {
@@ -192,6 +196,9 @@ class Track {
     this.d = 1;
     this.e = E.io;
     this.arc = 0;
+    this.was = {};
+    this.vel = {};
+    this.mom = null;
     this.set(o);
   }
   set(o) {
@@ -204,8 +211,54 @@ class Track {
     }
 
     this.t = this.d = 1;
+    this.halt();
+  }
+  /** se queda sin impulso: acaba de chocar o lo han colocado */
+  halt() {
+    this.mom = null;
+
+    for (const k in this.c) {
+      const v = this.c[k];
+
+      if (v?.isVector3) {
+        (this.was[k] ||= V()).copy(v);
+        (this.vel[k] ||= V()).set(0, 0, 0);
+      } else if (!v?.isQuaternion) {
+        this.was[k] = v;
+        this.vel[k] = 0;
+      }
+    }
+  }
+  /** mide a qué velocidad se mueve cada valor */
+  gauge(dt) {
+    if (!(dt > 0)) {
+      return;
+    }
+
+    for (const k in this.was) {
+      const v = this.c[k];
+
+      if (v?.isVector3) {
+        this.vel[k].subVectors(v, this.was[k]).divideScalar(dt).clampLength(0, 24);
+        this.was[k].copy(v);
+      } else {
+        this.vel[k] = clamp((v - this.was[k]) / dt, -12, 12);
+        this.was[k] = v;
+      }
+    }
   }
   go(d, o, ease = 'io', arc = 0) {
+    this.mom = null;
+
+    if (FROM_REST.has(ease)) {
+      this.mom = {};
+
+      for (const k in this.vel) {
+        const v = this.vel[k];
+        this.mom[k] = v?.isVector3 ? v.clone() : v;
+      }
+    }
+
     for (const k in this.c) {
       const v = this.c[k];
       const w = o[k] ?? this.b[k];
@@ -233,6 +286,7 @@ class Track {
       if (this.t !== this.d + 1) {
         this.cp(1);
         this.t = this.d + 1;
+        this.halt();
       }
 
       return;
@@ -240,6 +294,30 @@ class Track {
 
     this.t = Math.min(this.d, this.t + dt);
     this.cp(this.e(this.t / this.d), this.t / this.d);
+    this.carry();
+    this.gauge(dt);
+  }
+  /** el gesto anterior no se corta en seco: su impulso se apaga dentro del nuevo */
+  carry() {
+    const end = Math.min(CARRY, this.d);
+
+    if (!this.mom || this.t >= end) {
+      return;
+    }
+
+    const k = this.t * (1 - this.t / end) ** 2;
+
+    for (const n in this.mom) {
+      const m = this.mom[n];
+
+      if (m?.isVector3) {
+        const low = Math.min(this.a[n].y, this.b[n].y, this.c[n].y);
+        this.c[n].addScaledVector(m, k);
+        this.c[n].y = Math.max(low, this.c[n].y);
+      } else {
+        this.c[n] += m * k;
+      }
+    }
   }
   cp(k, u = k) {
     for (const n in this.c) {
