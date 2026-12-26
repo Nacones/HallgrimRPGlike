@@ -28,6 +28,7 @@ import { elementColor, hitStop, sfx, shake } from '../core/feedback.js';
 import { addAfterimage, tb } from './afterimages.js';
 import { collide, collisionVector, moveDir, moveVector } from './movement.js';
 import { ui } from '../ui/interface.js';
+import { stride } from '../characters/steps.js';
 
 function updateRush(a, dt) {
   const k = a.rush;
@@ -178,6 +179,7 @@ export function updatePlayer(dt, rdt) {
     R.rotation.y = C.ry;
     player.ry = C.ry;
     game.hero.loco.vx = 0;
+    game.hero.loco.wish = null;
     game.hero.loco.vz = C.run || 0;
     player.sta = Math.min(player.staMax, player.sta + CFG.staRegen * dt);
     game.hero.update(dt, rdt);
@@ -242,6 +244,14 @@ export function updatePlayer(dt, rdt) {
       // la flecha cargada siempre completa su medio latido, aunque sueltes antes
       if (!mouse.r && game.heldFor > (game.basic.bow ? game.basic.h.charge : 0.12)) {
         commands.heavy(c);
+      }
+    } else if (a.lunge && game.hero.anim.clips[a.name].lunge) {
+      // los gestos nuevos avanzan con arranque y frenada: el cuerpo no se desliza de golpe
+      const [t0, t1] = game.hero.anim.clips[a.name].lunge;
+      const v = stride(a.t * a.sp, t0, t1) * a.sp * a.lunge;
+
+      if (v > 0 && !nearestToAim(1.3, 0.7, forward(tmp))) {
+        player.vel.copy(forward(tmp)).multiplyScalar(v);
       }
     } else if (a.lunge && a.t > a.ht * 0.45 && a.t < a.ht + 0.05) {
       const n = nearestToAim(1.3, 0.7, forward(tmp));
@@ -397,8 +407,12 @@ export function updatePlayer(dt, rdt) {
   const c = Math.cos(R.rotation.y);
   const mx = player.act ? 0 : collisionVector.x;
   const mz = player.act ? 0 : collisionVector.z;
-  game.hero.loco.vx = mx * c - mz * s;
-  game.hero.loco.vz = mx * s + mz * c;
+  const L = game.hero.loco;
+  L.vx = mx * c - mz * s;
+  L.vz = mx * s + mz * c;
+  L.gx = mx;
+  L.gz = mz;
+  L.wish = player.act || player.blocking || player.leapT > 0 ? null : moveVector;
 
   if (player.alive) {
     if (player.staT > 0) {

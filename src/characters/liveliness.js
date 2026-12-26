@@ -83,8 +83,10 @@ const GESTURES = [
 const ATTACK = /^(light|bash|heavy$|sk_)/;
 
 export class Liveliness {
-  constructor({ calm = 1 } = {}) {
+  constructor({ calm = 1, breath = 0 } = {}) {
     this.calm = calm;
+    this.breath = breath;
+    this.phase = rnd(0, TAU);
     this.t = rnd(0, 50);
     this.still = 0;
     this.next = rnd(2, 4);
@@ -123,6 +125,24 @@ export class Liveliness {
       O[OFF.chR + 1] += 0.022 * b * w;
       O[OFF.hdR + 1] += (0.05 * sin(t * 0.27) + 0.03 * a) * w;
       O[OFF.hdR] += 0.018 * b * w;
+    }
+
+    // respiración visible: sube el pecho, luego los hombros y al final las manos
+    if (this.breath && this.weight > 0.01) {
+      this.phase += dt * 1.75;
+      const w = this.weight * this.breath;
+      const f = (d) => {
+        const x = sin(this.phase - d);
+        return x + 0.22 * sin(2 * (this.phase - d) + 0.5);
+      };
+      O[OFF.hip + 1] += 0.006 * f(0.5) * w;
+      O[OFF.spR] -= 0.012 * f(0) * w;
+      O[OFF.chR] -= 0.024 * f(0.15) * w;
+      O[OFF.hdR] += 0.022 * f(0.5) * w;
+      O[OFF.hL + 1] += 0.015 * f(0.55) * w;
+      O[OFF.hL + 2] += 0.008 * f(0.8) * w;
+      O[OFF.hR + 1] += 0.012 * f(0.7) * w;
+      O[OFF.dR + 1] += 0.03 * f(1.1) * w;
     }
 
     // gestos sueltos cuando lleva un rato sin nada que hacer

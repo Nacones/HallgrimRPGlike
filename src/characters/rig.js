@@ -1700,7 +1700,7 @@ export function anatDynamics(r, p, dt) {
   }
 
   // pies
-  if (A.lock) {
+  if (A.lock && !r.stepping) {
     let hx = 0;
     let hz = 0;
 
@@ -1868,6 +1868,14 @@ for (const k of UPPER) {
   }
 }
 
+const FEET = [];
+
+for (const k of ['fR', 'aR', 'fL', 'aL']) {
+  for (let i = 0; i < CH[k]; i++) {
+    FEET.push(OFF[k] + i);
+  }
+}
+
 export class Animator {
   // base(out,dt): funcion que escribe la locomocion en out. clips: {nombre:clip}
   constructor(rig, clips, base) {
@@ -1912,7 +1920,17 @@ export class Animator {
       throw Error('clip ' + name);
     }
 
-    this.carry(fade);
+    const feet = this.stepper;
+
+    if (feet) {
+      if (c.steps) {
+        feet.begin(c, this.O);
+      } else {
+        feet.end();
+      }
+    }
+
+    this.carry(c.fade ?? fade);
     this.cur = c;
     this.name = name;
     this.t = 0;
@@ -1920,13 +1938,14 @@ export class Animator {
     this.out = out;
     this.hold = hold;
     this.done = false;
-    return c.dur / speed;
+    return (c.free ?? c.dur) / speed;
   }
   stop(fade = 0.18) {
     if (!this.cur) {
       return;
     }
 
+    this.stepper?.end();
     this.carry(fade);
     this.cur = null;
     this.name = null;
@@ -1960,6 +1979,10 @@ export class Animator {
         }
 
         sampleClip(c, this.t, S);
+
+        if (c.steps && this.stepper) {
+          this.stepper.apply(c, this.t, S, dt);
+        }
 
         if (c.blade) {
           this.edge(c, S);
@@ -2018,6 +2041,15 @@ export class Animator {
       }
     } else {
       O.set(A);
+    }
+
+    this.rig.stepping = !!(this.stepper?.on && this.cur?.steps);
+
+    if (this.rig.stepping) {
+      // los pies ya son continuos por si mismos: mezclarlos los haria patinar
+      for (const j of FEET) {
+        O[j] = A[j];
+      }
     }
 
     if (dt > 1e-4) {
@@ -2473,6 +2505,7 @@ export function mocapLoco(
     crouch = 0.02,
     width = 1,
     bounce = 1,
+    twist = 1,
     yaw = 0.8,
     onStep = null,
     gait = 1,
@@ -2782,13 +2815,13 @@ export function mocapLoco(
     const ln = cl((s - 1) * 0.03, 0, 0.16) * lean;
     const iy = idle[O_.hipR + 1] * guard * 0.6;
     mx(O_.hipR, G[O_.hipR] + dz * ln * 0.6);
-    mx(O_.hipR + 1, G[O_.hipR + 1] * 1.1 + hyc + iy);
-    mx(O_.hipR + 2, G[O_.hipR + 2] - dx * ln * 0.7);
+    mx(O_.hipR + 1, G[O_.hipR + 1] * 1.1 * twist + hyc + iy);
+    mx(O_.hipR + 2, G[O_.hipR + 2] * twist - dx * ln * 0.7);
 
     for (let q = 0; q < 2; q++) {
       const S = O_[q ? 'chR' : 'spR'];
       mx(S, G[S] * 0.8 + idle[S] * 0.3 + dz * ln * 0.35);
-      mx(S + 1, G[S + 1] * 1.15 - hyc * 0.5 + idle[S + 1] * guard * 0.6);
+      mx(S + 1, G[S + 1] * 1.15 * twist - hyc * 0.5 + idle[S + 1] * guard * 0.6);
       mx(S + 2, G[S + 2] + dx * ln * 0.15);
     }
 

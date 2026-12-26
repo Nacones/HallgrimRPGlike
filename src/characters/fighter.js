@@ -20,6 +20,7 @@ import {
 } from './rig.js';
 import { Ragdoll } from './ragdoll.js';
 import { Blink, Liveliness } from './liveliness.js';
+import { Stepper } from './steps.js';
 import { WRISTS } from '../data/wrist-data.js';
 import { championMaterial } from './champion-material.js';
 import {
@@ -1219,6 +1220,8 @@ export function createFighter(scene, def, model, opt = {}) {
     ...(def.loco || {}),
   });
   const anim = new Animator(rig, clips, gait);
+  anim.stepper = new Stepper(rig);
+  anim.stepper.onLand = () => H.onStep?.(1.5);
   rig.ext = { R: 0, L: 0 };
   rig.twoOK = !wp.L && !sh;
 
@@ -1317,7 +1320,7 @@ export function createFighter(scene, def, model, opt = {}) {
 
   const cw0 = CW.w ?? 0.55;
 
-  const life = new Liveliness({ calm: def.calm });
+  const life = new Liveliness({ calm: def.calm, breath: def.breath });
   const blink = new Blink();
 
   anim.additive = (O, dt) => {
@@ -1330,7 +1333,7 @@ export function createFighter(scene, def, model, opt = {}) {
       const b = clamp((v - 2) / 1.6, 0, 1);
       const w =
         c && !c.run ? 0 : H.run ? 0 : Math.max(a * a * (3 - 2 * a) * cw0, b * b * (3 - 2 * b));
-      const k = 1 - Math.exp(-dt * (w > rig.carry.R ? 9 : 16));
+      const k = 1 - Math.exp(-dt * (w > rig.carry.R ? 9 : c?.soft ? 7 : 16));
       rig.carry.R += ((CW.R ? w : 0) - rig.carry.R) * k;
       rig.carry.L += ((CW.L ? w : 0) - rig.carry.L) * k;
     }
@@ -1363,7 +1366,8 @@ export function createFighter(scene, def, model, opt = {}) {
     if (dt > 1e-5) {
       const v = Math.min(9, Math.hypot(root.position.x - lx, root.position.z - lz) / dt);
       const c = anim.cur;
-      const t = c && c.mask !== 'upper' && !GR.test(anim.name) ? clamp((v - 1.6) / 2, 0, 1) : 0;
+      const t =
+        c && !c.steps && c.mask !== 'upper' && !GR.test(anim.name) ? clamp((v - 1.6) / 2, 0, 1) : 0;
       hop += (t - hop) * (1 - Math.exp(-dt * (t > hop ? 70 : 22)));
     }
 
@@ -1417,6 +1421,9 @@ export function createFighter(scene, def, model, opt = {}) {
   };
 
   let hop = 0;
+  let lastPace = 0;
+  let topPace = 0;
+  const lastV = { x: 0, z: 0 };
   let gS = 0;
   let gH = 0;
   let gSt = 0;
@@ -1721,6 +1728,41 @@ export function createFighter(scene, def, model, opt = {}) {
           f.getUp();
         }
       } else {
+        // la recuperación de un gesto se corta en cuanto hay que caminar
+        const pace = Math.hypot(loco.vx, loco.vz);
+
+        if (anim.cur?.free && anim.t >= anim.cur.free && pace > 0.4 && pace >= lastPace) {
+          anim.stop(0.2);
+        }
+
+        // frenada y media vuelta: solo si quien lo mueve dice hacia dónde quiere ir (loco.wish)
+        if (def.halt && !anim.cur && loco.wish && topPace > 4) {
+          const w = loco.wish;
+          const l = Math.hypot(w.x, w.z);
+          const swing = rig.B.ftR.matrixWorld.elements[13] > rig.B.ftL.matrixWorld.elements[13];
+
+          if (l < 0.1) {
+            anim.play(swing ? 'freno_r' : 'freno_l', { fade: 0.13 });
+            topPace = 0;
+          } else {
+            const v = Math.hypot(lastV.x, lastV.z);
+
+            if ((w.x * lastV.x + w.z * lastV.z) / (l * v) < -0.5) {
+              anim.play(swing ? 'giro_r' : 'giro_l', { fade: 0.1 });
+              topPace = 0;
+            }
+          }
+        }
+
+        topPace = anim.cur ? 0 : Math.max(pace, topPace * Math.exp(-dt * 12));
+
+        if (pace > 1) {
+          lastV.x = loco.gx ?? 0;
+          lastV.z = loco.gz ?? 0;
+        }
+
+        lastPace = pace;
+
         H.run = !!clips[anim.playing]?.run;
         mst.vx = H.run ? 0 : loco.vx / sc;
         mst.vz = H.run ? Math.max(6.5, loco.vz / sc) : loco.vz / sc;

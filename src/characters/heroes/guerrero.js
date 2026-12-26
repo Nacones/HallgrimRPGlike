@@ -1,6 +1,7 @@
 // HALLGRIM, el guerrero: espada y escudo.
 import { lerp, mix, dirAz, sweep, chop, at, chain, getupClip } from '../fighter.js';
 import { HAND } from '../../data/guerrero-data.js';
+import { warriorGestures } from './guerrero-gestos.js';
 
 // ============================================================ POSES Y CLIPS
 // Convenio: azimut 0=frente, + hacia SU derecha (-X), en grados. elev = elevacion de la hoja.
@@ -1443,7 +1444,7 @@ function makeClips() {
       { t: 0.18, name: 'end' },
     ],
   };
-  return C;
+  return Object.assign(C, warriorGestures(IDLE));
 }
 
 const clips = makeClips();
@@ -1467,23 +1468,30 @@ export default {
   clips,
   dq: 0.9,
   arcs: {
-    light1: [0.1, 0.175, 0.04, 0.195],
-    light2: [0.09, 0.165, 0.025, 0.185],
-    light3: [0.15, 0.225, 0.1, 0.24],
-    heavy: [0.12, 0.2, 0.05, 0.22],
     sk_fuego: [0.15, 0.235, 0.09, 0.255],
   },
   arms: {
     carry: { R: [-0.25, 0.1, 0.05] },
     run: {
-      hR: [-0.4, 1.0, 0.1],
+      hR: [-0.42, 0.99, -0.02],
       eR: [-0.55, -0.25, -1],
       dR: [-0.3, 0.55, 0.75],
       hL: [0.31, 1.15, 0.27],
       eL: [0.75, -0.75, -0.6],
     },
   },
-  loco: { armSwing: 0.95, armSwingL: 0.42, lean: 0.55 },
+  loco: {
+    armSwing: 1.35,
+    armSwingL: 0.85,
+    lean: 0.9,
+    bounce: 1.45,
+    twist: 1.6,
+    idleGain: 0.95,
+  },
+  calm: 1.35,
+  breath: 1,
+  // al soltar o invertir la carrera planta los pies en vez de quedarse tieso
+  halt: true,
   weapon,
   emissive: 0x59c8ff,
 };
