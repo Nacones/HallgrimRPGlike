@@ -34,6 +34,7 @@ import { pollGamepad, updateAim } from './input.js';
 import { QUALITY_LEVELS, gpuName, setQuality } from './quality.js';
 import { enemyContext, hiddenPlayer, idleContext } from '../enemies/enemy-context.js';
 import { ENEMY_TYPES } from '../enemies/enemy.js';
+import { guide } from '../enemies/shared/guide.js';
 import { props as dropProps } from '../enemies/shared/falling-props.js';
 import { dropMark, pick, spawnGroup } from '../enemies/spawner.js';
 import { updateAfterimages } from '../player/afterimages.js';
@@ -82,6 +83,7 @@ export function step(rdt) {
   game.time += dt;
   enemyContext.time = game.time;
   updateAim();
+  guide.update(rdt);
 
   updatePlayer(dt, rdt);
 

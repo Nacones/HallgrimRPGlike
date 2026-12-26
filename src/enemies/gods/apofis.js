@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { player } from '../../core/state.js';
 import { loadAnomaly } from '../anomaly-model.js';
+import { guide } from '../shared/guide.js';
+import { createActor } from './actor.js';
 import { God, Prop, TAU, UP, V, clamp, ease, flat, lerp, rnd, sgn, wrap } from './god.js';
 import { disc, plasma, spear } from './props.js';
 
@@ -13,7 +15,7 @@ const R0 = 14.6;
 const D = {
   type: 'apofis',
   label: 'Apofis, la Hora sin Sol',
-  hp: 8400,
+  hp: 7800,
   scale: S,
   element: 'sombra',
   color: ASCUA,
@@ -26,6 +28,18 @@ const D = {
   bound: 18,
 };
 
+/** la cabeza y el cuello, en muelles: la masa del cráneo se adelanta, frena tarde y cabecea */
+const REST = { h: 0.9, jaw: 0.05, bow: 0, nod: 0, roll: 0, back: 0, shake: 0 };
+const TUNE = {
+  h: [1.15, 0.55],
+  jaw: [3.6, 0.5],
+  bow: [1.5, 0.6],
+  nod: [2.2, 0.42],
+  roll: [1.6, 0.5],
+  back: [2, 0.6],
+  shake: [2, 1],
+};
+
 export async function load() {
   D.data = await loadAnomaly('apofis');
 }
@@ -36,11 +50,16 @@ export class Apofis extends God {
     this.free = true;
     this.ang = Math.PI;
     this.pos.set(0, 0, -R0);
-    this.hy = -3;
+    this.A = createActor(REST, TUNE);
+    this.lampara.intensity = 60;
+    this.lampara.distance = 15;
+    this.A.v.h = -3;
     this.hyTo = 0.6;
-    this.pit = 0;
-    this.jaw = 0;
     this.jawTo = 0.05;
+    this.bowTo = 0;
+    this.backTo = 0;
+    this.gulp = -1;
+    this.lastRy = 0;
     this.spin = 1;
     this.cruise = 5;
     this.trail = [];
@@ -173,6 +192,19 @@ export class Apofis extends God {
 
     this.ang = Math.atan2(this.pos.x, this.pos.z);
   }
+  /** asoma la cabeza hacia dentro de la sala mientras encara al jugador */
+  *loom(T, k = 0.8) {
+    const a = this.pos.clone();
+    const p = a.clone().setLength(Math.min(a.length(), R0 * k));
+    let t = 0;
+
+    while (t < T) {
+      t += this.dt;
+      this.put(a.clone().lerp(p, ease(Math.min(1, t / T))));
+      this.turnTo(player.pos, 7);
+      yield;
+    }
+  }
   dirTo(p) {
     return V(p.x - this.pos.x, 0, p.z - this.pos.z).normalize();
   }
@@ -184,32 +216,48 @@ export class Apofis extends God {
 
     for (let i = 0; i < n; i++) {
       const fin = i === n - 1;
-      this.hyTo = 3.1;
-      this.jawTo = 0.7;
+      // recoge el cuello en S, abre la boca al final y se estira de golpe
+      this.hyTo = 3.3;
+      this.bowTo = 1;
+      this.backTo = 1.1;
+      this.jawTo = 0.2;
       this.sfx('enemy_wind', this.pos, { pitch: 0.4 });
       const T = (i ? 0.75 : 1.05) * this.fast;
-      yield* this.face(T * 0.5, 7);
+      const len0 = this.trail.length;
+      yield* this.loom(T * 0.5);
+      this.jawTo = 0.85;
       const d = this.dirTo(player.pos);
       const L = Math.min(18, flat(this.pos, player.pos) + 2.5);
       this.ry = Math.atan2(d.x, d.z);
       this.tele('line', this.pos, { dir: d, len: L + 1, w: 3, dur: T * 0.5 });
       yield T * 0.5;
       this.hyTo = 0.5;
+      this.bowTo = this.backTo = 0;
+      this.A.kick('nod', 5);
       this.sfx('leap', this.pos, { pitch: 0.5 });
-      const len0 = this.trail.length;
       const to = this.pos.clone().addScaledVector(d, L);
       this.lunge = { d, hit: false, dmg: 50 };
       yield* this.thrust(to, 0.3, (k) => k);
       this.lunge = null;
       this.jawTo = 0;
+      this.A.kick('nod', -7);
+      this.A.kick('h', 5);
       this.sfx('jaws', this.pos, { pitch: 0.5 });
       this.boom(this.pos, 2.6, 0.8);
 
       if (fin) {
         this.tip('colmillo', 'Sus colmillos quedaron clavados: golpea la cabeza');
         this.exposed = 2.7 - this.phase * 0.2;
-        this.hyTo = 0.15;
-        yield 2.7 - this.phase * 0.2;
+        this.hyTo = 0.1;
+        // forcejea para sacar los colmillos
+        const E = 2.7 - this.phase * 0.2;
+
+        for (let e = 0; e < E - 0.1; e += 0.55) {
+          yield 0.55;
+          this.A.kick('nod', -4);
+          this.A.kick('roll', sgn() * 5);
+          this.ctx.fx.burst('stone', this.pos, null, 0.6);
+        }
       } else {
         yield 0.15;
       }
@@ -228,10 +276,13 @@ export class Apofis extends God {
       const len = 2 * R0 * Math.max(0.35, -(this.pos.x * d.x + this.pos.z * d.z) / R0);
       this.tele('line', this.pos, { dir: d, len, w: 3.4, dur: 1.1 * this.fast });
       this.sfx('charge_boss', this.pos, { pitch: 0.7 });
-      this.hyTo = 1.4;
+      this.hyTo = 1.6;
+      this.bowTo = 0.8;
+      this.backTo = 1.2;
       yield 1.1 * this.fast;
       this.ry = Math.atan2(d.x, d.z);
       this.hyTo = 0.4;
+      this.bowTo = this.backTo = 0;
       this.jawTo = 0.5;
       this.lunge = { d, hit: false, dmg: 46 };
       this.wall = true;
@@ -248,14 +299,22 @@ export class Apofis extends God {
   }
   *aliento() {
     yield* this.prowl(0.5, 8);
-    this.hyTo = 3.4;
-    this.jawTo = 0.8;
-    yield* this.face(0.7, 6);
+    // aspira hacia atrás con la boca cerrada y suelta el aliento
+    this.hyTo = 3.6;
+    this.bowTo = 0.7;
+    this.backTo = 1.3;
+    this.jawTo = 0.1;
+    const len0 = this.trail.length;
+    yield* this.loom(0.7);
     const a = Math.atan2(player.pos.x - this.pos.x, player.pos.z - this.pos.z);
     const g = sgn();
     const w = 0.95;
     this.tele('cone', this.pos, { r: 26, arc: w * 2, dir: this.dir, dur: 1 * this.fast });
-    yield 1 * this.fast;
+    yield 0.72 * this.fast;
+    this.jawTo = 0.95;
+    this.backTo = -0.4;
+    this.bowTo = 0.25;
+    yield 0.28 * this.fast;
     this.ry = a - g * w;
     yield* this.beamSweep(() => V(this.pos.x, 2.2, this.pos.z), a - g * w, a + g * w, 2.1, {
       w: 1.5,
@@ -278,7 +337,9 @@ export class Apofis extends God {
 
     this.jawTo = 0.05;
     this.hyTo = 0.8;
-    yield 0.9;
+    this.bowTo = this.backTo = 0;
+    yield* this.recoil(Math.max(0, this.trail.length - len0), 0.8);
+    yield 0.2;
   }
   *charcos() {
     this.hyTo = 2.8;
@@ -308,11 +369,13 @@ export class Apofis extends God {
     for (let i = 0; i < n; i++) {
       const a = rnd(0, TAU);
       const m = plasma(0.6, 0x7a2cff, 0xff6040, 1);
-      new Prop(this, m, V(Math.sin(a) * 13, 1.1, Math.cos(a) * 13), {
+      const id = 'esfera' + (this.orb = (this.orb || 0) + 1);
+      const orb = new Prop(this, m, V(Math.sin(a) * 13, 1.1, Math.cos(a) * 13), {
         r: 0.8,
         h: 1.8,
         hp: this.maxHp * 0.0022,
         die: (p) => {
+          guide.unpoint(id);
           this.ctx.fx.nova(p.pos.clone().setY(0.05), { element: 'sombra', r: 2, dur: 0.3 });
           this.sfx('soul_out', p.pos);
         },
@@ -326,6 +389,7 @@ export class Apofis extends God {
             this.area({ shape: 'circle', pos: p.pos.clone(), r: 1, dmg: 16, heavy: false });
             p.break();
           } else if (l < 1) {
+            guide.unpoint(id);
             this.lampR = Math.max(3, this.lampR - 2);
             this.sfx('shatter', V());
             this.ctx.fx.nova(V(0, 0.05, 0), { element: 'sombra', r: 5, dur: 0.4 });
@@ -333,6 +397,14 @@ export class Apofis extends God {
           }
         },
       });
+      orb.gid = id;
+      guide.point(id, () => (orb.dead ? null : orb.pos), {
+        kind: 'golpea',
+        r: 1,
+        h: 2.4,
+        label: 'Rómpela',
+      });
+      this.A.kick('nod', 4);
       yield* this.prowl(0.55, 6);
     }
 
@@ -371,15 +443,23 @@ export class Apofis extends God {
     this.wall = false;
     yield* this.home();
     this.hyTo = 3.2;
-    this.jawTo = 0.9;
-    yield* this.face(0.5, 6, V());
+    this.jawTo = 0.3;
+    this.bowTo = 1;
+    this.backTo = 1.2;
+    yield* this.face(0.7, 6, V());
+    this.jawTo = 0.95;
+    this.bowTo = this.backTo = 0;
+    this.hyTo = 0.9;
     yield* this.thrust(this.pos.clone().multiplyScalar(0.16), 0.5);
     this.jawTo = 0;
+    // el bulto de la luz le baja por el cuerpo
+    this.gulp = 0;
+    this.hyTo = 3;
+    this.A.kick('nod', -8);
     this.sfx('jaws', V(), { pitch: 0.4 });
     this.lampOn = false;
     this.lamp.root.visible = false;
-    this.ctx.dim(0.28);
-    this.cine.title('Se tragó la hora', 'Busca las cuatro brasas en la oscuridad');
+    this.ctx.dim(0.34);
     yield* this.recoil(70, 0.9);
     let got = 0;
     const B = [];
@@ -398,19 +478,24 @@ export class Apofis extends God {
             got++;
             this.sfx('soul_in', q.pos, { pitch: 0.8 + got * 0.15 });
             this.cleanMarks(2);
-            this.ctx.dim(0.28 + got * 0.12);
+            this.ctx.dim(0.34 + got * 0.12);
+            guide.unpoint('brasa' + i);
             q.quit();
           }
         },
       });
       B.push(p);
+      guide.point('brasa' + i, p.pos, { kind: 'toma', r: 1.2, h: 2.2, label: 'Brasa' });
     }
 
+    const order = 'Recoge las cuatro brasas para devolver la luz';
+    yield* this.brief('apofis1', 'Se tragó la luz', order, 'Basta con pasar por encima');
     let t = 0;
-    const T = 20;
+    const T = guide.known('apofis1') ? 20 : 27;
 
     while (t < T && got < 4) {
       const d = this.aim(0.3);
+      this.ask(order, `Llevas ${got} de 4`);
       this.enc.set('brasas', {
         label: `Brasas: ${got} de 4`,
         frac: 1 - t / T,
@@ -429,7 +514,13 @@ export class Apofis extends God {
       t += this.t - t0;
     }
 
-    B.forEach((p) => !p.dead && p.quit());
+    B.forEach((p, i) => {
+      guide.unpoint('brasa' + i);
+
+      if (!p.dead) {
+        p.quit();
+      }
+    });
     this.enc.clear('brasas');
     this.lampOn = true;
     this.lamp.root.visible = true;
@@ -439,11 +530,11 @@ export class Apofis extends God {
 
     if (got >= 4) {
       this.lampR = 11;
-      this.win('La hora volvió');
+      this.win('Volvió la luz: ¡golpea su cabeza!');
       yield* this.fallen(6);
     } else {
       this.lampR = 5;
-      this.smite(0.6);
+      this.fail(0.6, `Encontraste ${got} de 4 brasas a tiempo`);
       yield 0.6;
     }
   }
@@ -465,14 +556,25 @@ export class Apofis extends God {
   *fallen(T) {
     yield* this.face(0.3, 9, V());
     const n = this.trail.length;
-    this.hyTo = 0.15;
-    this.jawTo = 0.3;
-    yield* this.thrust(this.pos.clone().multiplyScalar(0.42), 0.5);
+    // se yergue herido, se dobla y cae a plomo
+    this.hyTo = 4;
+    this.jawTo = 0.9;
+    this.A.kick('nod', -6);
+    this.sfx('brute_roar', this.pos, { pitch: 0.7, vol: 0.8 });
+    yield 0.45;
+    this.hyTo = 0.05;
+    this.jawTo = 0.35;
+    yield* this.thrust(this.pos.clone().multiplyScalar(0.42), 0.45, (k) => k * k);
+    this.A.kick('h', 7);
+    this.A.kick('nod', 6);
+    this.A.kick('roll', sgn() * 4);
     this.boom(this.pos, 3);
     this.exposed = T;
     this.poise = 0;
     this.say('Cayó: golpea su cabeza');
+    this.limp = true;
     yield T;
+    this.limp = false;
     this.exposed = 0;
     this.hyTo = 1;
     yield* this.recoil(Math.max(0, this.trail.length - n), 0.8);
@@ -486,7 +588,8 @@ export class Apofis extends God {
     yield* this.home();
     this.hyTo = 4.2;
     yield* this.thrust(this.pos.clone().multiplyScalar(0.72), 0.5);
-    this.cine.title('Las lanzas de Set', 'Golpea una lanza cuando abra la boca');
+    const wait = 'Ponte junto a una lanza y espera a que Apofis abra la boca';
+    const now = '¡Ahora! Golpea la lanza';
     let ok = 0;
     let bad = 0;
     let open = false;
@@ -534,11 +637,14 @@ export class Apofis extends God {
                 g.ctx.shake(0.7);
                 g.ctx.slowmo(0.3);
                 g.model.uniforms.uF.value = 1.4;
+                g.A.kick('nod', -9);
+                g.A.kick('roll', sgn() * 8);
+                g.A.kick('h', 4);
                 g.ctx.fx.burst('bloodBig', V(g.pos.x, 3.2, g.pos.z), UP, 1.4);
               } else {
                 bad++;
                 g.sfx('block', g.pos);
-                g.cine.note('Rebotó en el pedernal');
+                g.cine.note('Rebotó: tenía la boca cerrada');
               }
 
               p.quit();
@@ -556,8 +662,25 @@ export class Apofis extends God {
     };
 
     spots.forEach(mk);
+    const sign = () =>
+      spots.forEach(([x, z], i) => {
+        const p = this.props.find((q) => q.pos.x === x && q.pos.z === z && !q.fly);
+
+        if (p) {
+          guide.point('lanza' + i, V(x, 0, z), {
+            kind: open ? 'golpea' : 'ir',
+            r: 1.4,
+            h: 4,
+            label: open ? '¡Golpea!' : 'Espera aquí',
+          });
+        } else {
+          guide.unpoint('lanza' + i);
+        }
+      });
+    sign();
+    yield* this.brief('apofis2', 'Las lanzas de Set', wait, 'Con la boca cerrada, la lanza rebota');
     let t = 0;
-    const T = 34;
+    const T = guide.known('apofis2') ? 34 : 42;
     let c = 0;
     let k = 1;
 
@@ -565,8 +688,13 @@ export class Apofis extends God {
       t += this.dt;
       c += this.dt;
       const w = c % 3.4;
-      open = w > 2;
+      open = w > 1.8;
+      sign();
+      this.ask(open ? now : wait, `Clavadas: ${ok} de 4`, open ? 'bien' : '');
       this.jawTo = open ? 0.95 : 0.05;
+      this.hyTo = open ? 3.6 : 4.3;
+      this.bowTo = open ? 0.1 : 0.6;
+      this.backTo = open ? -0.5 : 0.8;
       this.turnTo(player.pos, 2.2);
       this.enc.set('lanzas', {
         label: `Lanzas clavadas: ${ok} de 4`,
@@ -597,24 +725,32 @@ export class Apofis extends God {
     }
 
     this.enc.clear('lanzas');
+    spots.forEach((_, i) => guide.unpoint('lanza' + i));
+    this.bowTo = this.backTo = 0;
     this.jawTo = 0.05;
     this.ward = false;
     this.fast = 0.85;
     void bad;
 
     if (ok >= 4) {
-      this.win('Las lanzas lo clavaron');
+      this.win('Las lanzas lo clavaron: ¡golpea su cabeza!');
       yield* this.fallen(6.5);
     } else {
       this.boom(V(), 9, 1.4);
-      this.smite(0.65);
+      this.fail(0.65, `Clavaste ${ok} de 4: golpea la lanza solo con la boca abierta`);
       yield 0.6;
     }
   }
   /** se enrosca y aprieta: el anillo de su cuerpo se cierra sobre ti */
   *gate3() {
     yield* this.home();
-    this.cine.title('La hora final', 'Rómpele la postura antes de que apriete');
+    yield* this.brief(
+      'apofis3',
+      'La hora final',
+      'Persigue su cabeza y golpéala hasta romper la barra blanca',
+      'El anillo de su cuerpo se cierra: no lo toques',
+    );
+    guide.point('cabeza', () => this.pos, { kind: 'golpea', r: 2, h: 5 });
     this.wall = true;
     this.coil = { r: 12.5, a: this.ang };
     this.hyTo = 2.2;
@@ -633,6 +769,7 @@ export class Apofis extends God {
         }
       },
     });
+    guide.unpoint('cabeza');
     this.coil = null;
     this.wall = false;
     // el rastro se rehace con la forma de la espiral
@@ -649,7 +786,7 @@ export class Apofis extends God {
       yield* this.fallen(6.5);
     } else {
       this.boom(V(), 9, 1.5);
-      this.smite(0.85);
+      this.fail(0.85, 'No rompiste su barra blanca antes de que apretara');
       yield 0.6;
     }
 
@@ -667,15 +804,68 @@ export class Apofis extends God {
   }
   onStop() {
     this.lunge = null;
-    this.wall = false;
+    this.wall = this.limp = false;
     this.jawTo = 0.05;
+    this.bowTo = this.backTo = 0;
+
+    for (const p of this.props) {
+      if (p.gid) {
+        guide.unpoint(p.gid);
+      }
+    }
+  }
+  /** vuelve al borde, se alza y ruge sobre la sala */
+  *change(n) {
+    this.ctx.clearShots?.();
+    this.ctx.slowmo(0.6);
+    this.A.kick('nod', -8);
+    this.A.kick('roll', sgn() * 7);
+    this.jawTo = 0.9;
+    this.sfx('boss_phase', this.pos, { pitch: 0.7 });
+    yield 0.5;
+    yield* this.home();
+    this.hyTo = 4.4;
+    this.bowTo = 1;
+    this.backTo = 1.2;
+    this.jawTo = 0.05;
+    this.run(
+      (function* (g) {
+        yield 1.1;
+        g.hyTo = 3.2;
+        g.bowTo = 0.1;
+        g.backTo = -0.8;
+        g.jawTo = 1;
+        g.roar = 1.2;
+        g.sfx('brute_roar', g.pos, { pitch: 0.5, vol: 1.2 });
+        g.sfx('thunder', g.pos, { vol: 0.5 });
+        g.ctx.shake(0.9);
+        g.ctx.fx.nova(g.pos.clone().setY(0.05), { element: 'sombra', r: 10, dur: 0.7 });
+      })(this),
+      'eco',
+    );
+    this.run(this.face(2.4, 5, V()));
+    yield* this.scene_(2.6, n % 2 ? 1 : -1, { r: 2.9, low: 0.35, look: 1.05, fov: 42 });
+    this.jawTo = 0.05;
+    this.bowTo = this.backTo = 0;
+    this.hyTo = 1;
+  }
+  hit(h = {}) {
+    const r = super.hit(h);
+
+    if (h.stagger !== 0 && !this.dead) {
+      const k = h.heavy ? 1 : 0.4;
+      this.A.kick('nod', -5 * k);
+      this.A.kick('roll', sgn() * 5 * k);
+      this.A.kick('jaw', 4 * k);
+    }
+
+    return r;
   }
 
   // ---------------- cuerpo
   pose(n) {
     if (n === 'muerte') {
-      this.hyTo = 0.1;
-      this.jawTo = 0.6;
+      this.dying = true;
     } else if (!n) {
       this.hyTo = 0.9;
     }
@@ -686,36 +876,104 @@ export class Apofis extends God {
     this.body.position.set(0, 0, 0);
 
     if (this.state === 'spawn') {
-      this.hy = lerp(-3, 2.6, ease(clamp(this.stateT / 1.8, 0, 1)));
-      this.hyTo = 2.6;
-      this.jawTo = this.stateT > 1.4 && this.stateT < 3 ? 0.8 : 0.1;
+      // la cabeza asoma detrás del borde, mira y ruge
+      const t = this.stateT;
+      this.hyTo = t < 0.3 ? -3 : t < 1.7 ? 3.9 : t < 3 ? 2.8 : 1.6;
+      this.bowTo = t > 0.6 && t < 1.7 ? 1 : 0;
+      this.backTo = t > 0.6 && t < 1.7 ? 1 : t < 3 ? -0.6 : 0;
+      this.jawTo = t > 1.7 && t < 3 ? 1 : 0.05;
       this.ry = 0;
 
-      if (this.stateT > 2.2 && this.ctx.ai !== false) {
+      if (!this.said && t > 1.75) {
+        this.said = true;
+        this.roar = 1.2;
+        this.sfx('brute_roar', this.pos, { pitch: 0.5, vol: 1.1 });
+        this.ctx.shake(0.8);
+      }
+
+      if (t > 3.3 && this.ctx.ai !== false) {
         this.state = 'move';
         this.paintMarks();
       }
     }
 
     if (this.dead) {
-      this.sunk = (this.sunk || 0) + Math.max(0, this.stateT - 2.6) * dt * 0.9;
+      // se alza una última vez, se retuerce y se desploma
+      const t = this.stateT;
+      this.hyTo = t < 0.9 ? 4.4 : 0;
+      this.jawTo = t < 1 ? 1 : 0.4;
+      this.bowTo = t < 0.9 ? 0.9 : 0;
+
+      if (t < 0.9) {
+        this.ry += Math.sin(t * 11) * dt * 2.4;
+      } else if (!this.fell1 && t > 1.45) {
+        this.fell1 = true;
+        this.A.kick('h', 5);
+        this.A.kick('roll', 5);
+        this.boom(this.pos, 4, 1.2);
+      }
+
+      this.sunk = (this.sunk || 0) + Math.max(0, t - 2.8) * dt * 0.9;
     }
 
-    this.hy += (this.hyTo - this.hy) * (1 - Math.exp(-dt * (this.lunge ? 16 : 6)));
-    this.jaw += (this.jawTo - this.jaw) * (1 - Math.exp(-dt * 13));
+    const { A } = this;
+    this.roar = Math.max(0, (this.roar || 0) - dt);
+    const turn = dt > 0 ? clamp(wrap(this.ry - this.lastRy) / dt, -5, 5) : 0;
+    this.lastRy = this.ry;
+    A.rest({
+      h: this.hyTo,
+      jaw: this.jawTo,
+      bow: this.bowTo,
+      back: this.backTo,
+      // se ladea al girar, como quien toma una curva
+      roll: this.limp || this.dead ? 0.32 : -turn * 0.09,
+      shake: this.roar > 0 ? 1 : 0,
+    });
+    A.update(dt * (this.lunge ? 2.4 : 1));
+    const { v } = A;
+    const hy = (this.hy = v.h);
     const { seg, B } = this;
     const y0 = 0.62 * S * 0.8;
-    const head = V(this.pos.x, y0 + Math.max(this.hy, -4), this.pos.z);
+    const calm = this.limp || this.dead ? 0.15 : 1;
+    const sway = Math.sin(this.t * 1.15) * 0.22 * clamp(hy / 3, 0, 1) * calm;
+    const cs = Math.cos(this.ry);
+    const sn = Math.sin(this.ry);
+    // `pos` es donde golpea; la cabeza puede quedar algo más atrás al recogerse
+    const head = V(
+      this.pos.x - sn * v.back + cs * sway,
+      Math.max(0.3, y0 + Math.max(hy, -4)) + Math.sin(this.t * 1.7) * 0.06 * calm,
+      this.pos.z - cs * v.back - sn * sway,
+    );
+
+    if (hy < -1) {
+      head.y = y0 + hy;
+    }
+
     B.head.position.copy(head).divideScalar(S);
     B.head.position.y -= (this.sunk || 0) / S;
+    const quake = v.shake * Math.sin(this.t * 41) * 0.05;
     // la cabeza baja la mirada cuanto más alta está
     B.head.rotation.set(
-      clamp(this.hy * 0.16, 0, 0.6) + Math.sin(this.t * 1.3) * 0.04,
-      this.ry,
-      0,
+      clamp(hy * 0.16, 0, 0.6) -
+        v.jaw * 0.22 +
+        v.nod +
+        Math.sin(this.t * 1.3) * 0.04 * calm +
+        quake,
+      this.ry + sway * 0.25 + quake * 1.4,
+      v.roll,
       'YXZ',
     );
-    B.jaw.rotation.x = this.jaw * 0.85;
+    // su luz va con la cabeza
+    this.lampara.position.set(
+      head.x + sn * 3.2 + cs * 1.4,
+      head.y + 2.6,
+      head.z + cs * 3.2 - sn * 1.4,
+    );
+    B.jaw.rotation.x = clamp(v.jaw, -0.02, 1.15) * 0.85;
+
+    if (this.gulp >= 0 && (this.gulp += dt * 6) > NS + 3) {
+      this.gulp = -1;
+    }
 
     const back = V(-Math.sin(this.ry), 0, -Math.cos(this.ry));
     const P = [];
@@ -747,7 +1005,16 @@ export class Apofis extends God {
       const near = Math.max(0, 1 - s / 8);
       // el cuello sale de la nuca y no de lado
       p.lerp(V(head.x, 0, head.z).addScaledVector(back, s), near * near * near);
-      p.y = y0 * lerp(1, 0.35, i / NS) + this.hy * ease(near) - (this.sunk || 0);
+      // recogido en S: dos curvas opuestas entre la nuca y el suelo
+      const bow = v.bow * Math.sin((s / 9) * TAU) * ease(clamp(near * 1.5, 0, 1)) * 1.5;
+      p.x += cs * bow;
+      p.z -= sn * bow;
+      const arch = v.bow * Math.sin(clamp(s / 7, 0, 1) * Math.PI) * 0.7;
+      p.y =
+        y0 * lerp(1, 0.35, i / NS) +
+        hy * ease(near) +
+        arch * clamp(hy / 2, 0, 1) -
+        (this.sunk || 0);
       P.push(p);
     }
 
@@ -761,6 +1028,10 @@ export class Apofis extends God {
       const z = q.z - n.z;
       b.position.copy(p).divideScalar(S);
       b.rotation.set(-Math.atan2(y, Math.hypot(x, z)), Math.atan2(x, z), 0, 'YXZ');
+      // respira por anillos; al tragar, el bulto baja por el cuerpo
+      const g = this.gulp >= 0 ? 0.42 * Math.exp(-(((i - this.gulp) / 1.6) ** 2)) : 0;
+      const k = 1 + 0.025 * Math.sin(this.t * 1.8 - i * 0.5) * calm + g;
+      b.scale.set(k, k, 1);
     }
 
     if (this.dead) {
@@ -809,6 +1080,17 @@ export class Apofis extends God {
   }
   /** la lámpara mengua sola; fuera de su luz se acumula olvido */
   shine(dt) {
+    const low = this.lampOn && this.mode === 'combate' && this.lampR < 5;
+
+    if (low && !guide.has('lampara')) {
+      guide.point('lampara', V(), { kind: 'golpea', r: 1.5, h: 3.2, label: 'Aviva la luz' });
+    } else if (
+      guide.has('lampara') &&
+      (!this.lampOn || this.mode !== 'combate' || this.lampR > 7)
+    ) {
+      guide.unpoint('lampara');
+    }
+
     if (this.lampOn && this.mode === 'combate') {
       this.lampR = Math.max(3.2, this.lampR - dt * (0.1 + this.phase * 0.03));
     }

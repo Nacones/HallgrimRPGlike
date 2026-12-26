@@ -31,6 +31,7 @@ import { chargeBond } from '../combat/summons.js';
 import { BASIC, SKILLS } from '../combat/skills.js';
 import { setMark } from '../combat/statuses.js';
 import { cameraDirector } from './camera.js';
+import { guide } from '../enemies/shared/guide.js';
 import { gamepad } from './gamepad.js';
 import { step } from './loop.js';
 import { restartGame, returnToMenu, startGame } from './session.js';
@@ -50,6 +51,7 @@ export function exposeDebugApi() {
     clonesTest: danceOfShadows,
     RUN_coste: (sl) => pulseCost(sl, talents[game.heroId][sl].el),
     CAM: cameraDirector,
+    guide,
     ROOMS,
     narr: game.narrator,
     ctxAudio: audio,

@@ -4,6 +4,7 @@ import { NPC, toughness } from '../../core/config.js';
 import * as THREE from 'three';
 import { Colossus, F, RT, UP } from './titan-body.js';
 import { ECO } from '../shared/ground.js';
+import { guide } from '../shared/guide.js';
 import { createRift } from '../../world/rift.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -283,6 +284,8 @@ export function createTitan(X) {
 
       this.qte = null;
       this.shot = null;
+      guide.unpoint('mano-1');
+      guide.unpoint('mano1');
       cine.qte(null);
       cine.bars(false);
     }
@@ -443,6 +446,12 @@ export function createTitan(X) {
       l.on(C, o.r || 2.05, o.k || 1);
       this.glow(s, 1.9);
       this.hint('mano', 'Su mano está clavada: ¡golpéala!');
+      guide.point('mano' + s, C.clone().setY(0), {
+        kind: 'golpea',
+        r: 2.3,
+        h: 3.4,
+        label: 'Golpea la mano',
+      });
       let t = 0;
       const a = c.arm[s];
       a.amp = 0.03;
@@ -453,6 +462,7 @@ export function createTitan(X) {
         yield;
       }
 
+      guide.unpoint('mano' + s);
       a.amp = 0;
       l.out();
       this.glow(s, 1);

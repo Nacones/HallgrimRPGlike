@@ -292,149 +292,461 @@ def anillo_en(c, R, r, eje, n=26):
 # ───────────────────────────────────────── Sobek: señor del agua que sube
 
 
-def sobek():
-    D = Dios("sobek", "Sobek, Señor del Agua que Sube")
-    B = an.leer("gallery/data/vharos.js")["bones"]
-    for n, q in B.items():
-        if n.startswith(("esq", "mang", "trampa", "bola", "vortice")):
-            continue
-        p = list(q["p"])
-        D.hueso(n, p, q["r"])
-    J = {k: np.array(v["p"]) for k, v in D.huesos.items()}
-    pr = J["hips"] + [0, 0.02, -0.18]
-    colas = [pr + [0, -0.10 * i - 0.012 * i * i, -0.34 * i] for i in range(8)]
-    for i in range(7):
-        D.hueso(f"cola{i}", colas[i], f"cola{i - 1}" if i else "hips")
-    # la quijada gira desde atrás
-    D.huesos["jaw"]["p"] = [0.0, 2.36, 0.40]
-    J["jaw"] = np.array([0.0, 2.36, 0.40])
-    L = [
-        (E(J["hips"] + [0, 0.02, 0], (0.40, 0.30, 0.32)), "hips"),
-        (E((0, 1.66, 0.06), (0.44, 0.34, 0.36)), "torso"),
-        (E((0, 1.98, 0.10), (0.60, 0.40, 0.42)), "torso"),
-        (E((0, 2.20, -0.06), (0.62, 0.26, 0.32)), "torso"),
-        (E((-0.24, 2.06, 0.34), (0.30, 0.22, 0.20)), "torso"),
-        (E((0.24, 2.06, 0.34), (0.30, 0.22, 0.20)), "torso"),
-        (T([(0, 2.10, 0.02), (0, 2.30, 0.16), (0, 2.42, 0.34)], [0.36, 0.31, 0.24]), "head"),
-    ]
-    for i in range(7):
-        r = 0.27 * (1 - i / 7.6) ** 0.9
-        a, b = colas[i], colas[i + 1]
-        L.append((T([a + (a - b) * 0.15, b], [r * 1.06, r * 0.88]), f"cola{i}"))
-    for s, g in (("R", -1), ("L", 1)):
-        u, l, h = J["ua" + s], J["la" + s], J["ha" + s]
-        f0 = np.mean([J[f"f{s}{i}0"] for i in range(4)], 0)
-        L += [
-            (E(u + [g * 0.02, 0.03, 0], (0.27, 0.27, 0.27)), "ua" + s),
-            (T([u, (u + l) / 2 + [g * 0.03, 0, 0.02], l], [0.23, 0.205, 0.15]), "ua" + s),
-            (T([l, l + (h - l) * 0.35 + [g * 0.02, 0, 0], h], [0.155, 0.20, 0.13]), "la" + s),
-            (E(h * 0.45 + f0 * 0.55, (0.10, 0.19, 0.20), None), "ha" + s),
-        ]
-        for i in range(5):
-            js = [J[f"f{s}{i}{j}"] for j in range(3) if f"f{s}{i}{j}" in J]
-            fin = js[-1] + (js[-1] - js[-2]) * 0.9
-            c = js + [fin]
-            for j in range(len(js)):
-                L.append((T([c[j], c[j + 1]], [0.062 - 0.006 * j, 0.054 - 0.006 * j], 10, 5), f"f{s}{i}{j}"))
-                L.append((E(c[j], (0.064 - 0.005 * j,) * 3), f"f{s}{i}{j}"))
-            D.pon([(cono(c[-1] - (c[-1] - c[-2]) * 0.2, c[-1] + (c[-1] - c[-2]) * 1.15, 0.046, 0.005), f"f{s}{i}{len(js) - 1}")], (0.05, 0.04, 0.03), "asta", None, None, 90)
-        t, k, a = J["th" + s], J["kn" + s], J["an" + s]
-        L += [
-            (T([t + [0, 0.06, 0], (t + k) / 2 + [g * 0.03, 0, 0.03], k], [0.27, 0.235, 0.15]), "th" + s),
-            (T([k, k + (a - k) * 0.35 + [0, 0, -0.05], a], [0.155, 0.165, 0.10]), "kn" + s),
-            (E(a + [g * 0.02, -0.03, 0.12], (0.15, 0.10, 0.24)), "an" + s),
-        ]
-        for i in range(4):
-            q = a + [g * (-0.09 + 0.07 * i), -0.07, 0.28 - 0.02 * abs(i - 1.5)]
-            L.append((T([q - [0, -0.03, 0.10], q + [g * 0.01 * (i - 1.5), 0, 0.10]], [0.062, 0.048], 10, 5), "an" + s))
-            D.pon([(cono(q + [0, 0, 0.09], q + [g * 0.02 * (i - 1.5), -0.04, 0.24], 0.036, 0.004), "an" + s)], (0.05, 0.04, 0.03), "asta", None, None, 70)
-    # cráneo y hocico
-    hc = [(0, 2.52, 0.36), (0, 2.55, 0.62), (0, 2.50, 0.92), (0, 2.47, 1.20), (0, 2.47, 1.38)]
-    L += [(E((0, 2.50, 0.42), (0.30, 0.21, 0.30)), "head"), (T(hc, [0.24, 0.205, 0.145, 0.125, 0.105]), "head"), (E((0, 2.54, 1.34), (0.115, 0.075, 0.10)), "head")]
-    for g in (-1, 1):
-        L += [(E((g * 0.17, 2.67, 0.52), (0.095, 0.085, 0.13)), "head"), (E((g * 0.055, 2.60, 1.36), (0.04, 0.035, 0.05)), "head"), (E((g * 0.22, 2.46, 0.52), (0.14, 0.13, 0.22)), "head")]
+def densa(p, n=6):
+    """muestras repartidas por cada triángulo: hace falta donde las caras son grandes"""
+    v, f = tri(p)
+    a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
+    out = []
+    for i in range(n + 1):
+        for j in range(n + 1 - i):
+            u, w = i / n, j / n
+            out.append(a * (1 - u - w) + b * u + c * w)
+    return np.concatenate(out)
 
-    dorso = lambda P, N: sm(0.15, 0.7, N[:, 1] - N[:, 2] * 0.8) * sm(2.75, 2.5, P[:, 1] + (P[:, 2] > 0.55) * 1.0)
+
+def carne(D, P, col, talla, W, prims, **k):
+    """piel de una pieza: el cuerpo humano lleva sus propios pesos y lo que se le añade, el de su hueso"""
+    D.pon([(P, "hips")] + prims, col, "cuero", talla, **k)
+    D.partes[-1]["mezcla"] = W
+
+
+def alrededor(X, y, a, aire, c=(0.0, 0.0), alto=0.03, rmax=0.60):
+    """punto a la altura y, en la dirección a, justo por fuera del cuerpo X"""
+    d = np.array([np.sin(a), 0, np.cos(a)])
+    q = X - [c[0], y, c[1]]
+    l = q @ d
+    lejos = np.hypot(q[:, 1], np.linalg.norm(np.c_[q[:, 0], q[:, 2]] - l[:, None] * d[[0, 2]], axis=1))
+    m = (lejos < alto) & (l > 0) & (l < rmax)
+    r = l[m].max() if m.any() else 0.12
+    return np.array([c[0], y, c[1]]) + d * (r + aire)
+
+
+def sobek():
+    """Cuerpo de rey y cabeza de cocodrilo: malla humana ensanchada, cráneo, cola y galas"""
+    from atuendo import HUESOS, Cuerpo
+
+    D = Dios("sobek", "Sobek, Señor del Agua que Sube")
+    H = D.hueso
+    C = Cuerpo("guerrero")
+    # hombros y brazos más anchos: la fuerza está arriba
+    cen = np.array([0, 1.22, 0.0])
+    alto = np.array([0.0 if b[:2] in ("hi", "ul", "ll", "ft") else 0.45 if b == "spine" else 1.0 for b in HUESOS])
+    ens = lambda P, w: cen + (P - cen) * (1 + 0.17 * np.asarray(w)[..., None])
+    X = ens(C.X, C.W @ alto)
+    J = {b: ens(q, alto[HUESOS.index(b)]) for b, q in C.J.items()}
+    # la cabeza humana se encoge hasta desaparecer dentro del cráneo
+    wh = C.W[:, HUESOS.index("head")][:, None]
+    nu = J["head"] + [0, 0.05, 0.02]
+    X = X * (1 - wh) + (nu + (X - nu) * 0.62) * wh
+
+    padre = {"hips": None, "spine": "hips", "chest": "spine", "neck": "chest", "head": "neck"}
+    for b in ("hips", "spine", "chest", "neck", "head"):
+        H(b, J[b], padre[b])
+    H("jaw", (0, J["head"][1] + 0.052, 0.035), "head")
+    ded = lambda s: [f"{f}{k}{s}" for f in "imrpt" for k in "123"]
+    for s in "RL":
+        H("sh" + s, J["sh" + s], "chest")
+        H("ua" + s, J["ua" + s], "sh" + s)
+        H("la" + s, J["la" + s], "ua" + s)
+        H("fw" + s, J["fw" + s], "la" + s)
+        H("ha" + s, J["ha" + s], "la" + s)
+        for n in ded(s):
+            H(n, J[n], "ha" + s if n[1] == "1" else n[0] + str(int(n[1]) - 1) + s)
+        H("ul" + s, J["ul" + s], "hips")
+        H("ll" + s, J["ll" + s], "ul" + s)
+        H("ft" + s, J["ft" + s], "ll" + s)
+    pr = np.array([0, 1.02, -0.10])
+    colas = [pr + [0, -0.075 * i - 0.010 * i * i, -0.150 * i - 0.012 * i] for i in range(8)]
+    for i in range(7):
+        H(f"cola{i}", colas[i], f"cola{i - 1}" if i else "hips")
+    H("del0", (0, 1.055, 0.150), "hips")
+    H("del1", (0, 0.80, 0.175), "del0")
+    for s, g in (("R", -1), ("L", 1)):
+        H("fa" + s, (g * 0.165, 1.04, 0.06), "hips")
+        H("nem" + s, (g * 0.135, J["neck"][1] + 0.02, 0.10), "chest")
+    lista = list(D.huesos)
+    W = np.zeros((len(X), len(lista)))
+    for j, b in enumerate(HUESOS):
+        W[:, lista.index(b)] += C.W[:, j]
+
+    hy = J["head"][1]
+    L = []
+    # cuello de toro que nace de los trapecios
+    L.append((T([(0, 1.545, -0.045), (0, 1.66, -0.030), (0, hy + 0.02, 0.015), (0, hy + 0.095, 0.075)], [0.135, 0.122, 0.112, 0.108], 20), "neck"))
+    for g in (-1, 1):
+        L.append((T([(g * 0.17, 1.565, -0.03), (g * 0.09, 1.66, -0.035), (g * 0.03, 1.76, -0.02)], [0.050, 0.062, 0.055], 14), "chest"))
+    ky = hy + 0.118
+    # cráneo: caja plana, hocico largo con la punta abombada
+    L.append((E((0, ky, 0.075), (0.112, 0.070, 0.120)), "head"))
+    morro = curva([(0, ky + 0.004, 0.10), (0, ky + 0.010, 0.20), (0, ky - 0.004, 0.33), (0, ky - 0.012, 0.46), (0, ky - 0.008, 0.555), (0, ky - 0.014, 0.60)], 40)
+    an_ = np.interp(np.linspace(0, 1, 40), [0, 0.2, 0.45, 0.72, 0.88, 0.97, 1], [0.108, 0.094, 0.068, 0.056, 0.064, 0.050, 0.022])
+    tb = tubo(morro, an_, 22)
+    tb.V[:, 1] = (tb.V[:, 1] - ky) * 0.56 + ky
+    L.append((tb, "head"))
+    for g in (-1, 1):
+        L += [
+            (E((g * 0.066, ky + 0.054, 0.108), (0.030, 0.026, 0.044)), "head"),  # arco del ojo
+            (T([(g * 0.050, ky + 0.046, 0.140), (g * 0.038, ky + 0.036, 0.23), (g * 0.026, ky + 0.022, 0.33)], [0.017, 0.013, 0.007], 10), "head"),
+            (E((g * 0.098, ky - 0.028, 0.055), (0.038, 0.046, 0.072)), "head"),  # músculo de la quijada
+            (E((g * 0.024, ky + 0.026, 0.560), (0.019, 0.016, 0.022)), "head"),
+            (E((g * 0.050, ky + 0.012, 0.36), (0.018, 0.016, 0.040)), "head"),
+        ]
+    for i in range(7):
+        r = 0.112 * (1 - i / 7.7) ** 0.85
+        a, b = colas[i], colas[i + 1]
+        q = T([a + (a - b) * 0.12, b], [r * 1.06, r * 0.90], 18)
+        q.V[:, 0] *= 0.86
+        L.append((q, f"cola{i}"))
+
+    yv = lambda P: P[:, 1]
+    lomo = lambda P, N: np.clip(sm(0.10, 0.65, -N[:, 2] + 0.55 * N[:, 1] * (P[:, 2] < 0.02)) * (np.abs(P[:, 0]) < 0.30) + sm(0.35, 0.75, N[:, 1]) * (P[:, 1] > ky - 0.03) + sm(0.2, 0.7, N[:, 1]) * (P[:, 2] < -0.16), 0, 1)
+    vientre = lambda P, N: sm(0.30, 0.80, N[:, 2]) * sm(0.205, 0.10, np.abs(P[:, 0]) + 0.05 * (ruido(P, 16, 3, 7) - 0.5)) * sm(0.96, 1.0, yv(P)) * (P[:, 2] < 0.30)
 
     def ptel(P, N):
-        k = dorso(P, N)[:, None]
-        v = sm(0.25, 0.85, N[:, 2] - 0.2 * N[:, 1])[:, None] * (P[:, 1] < 2.45)[:, None] * (np.abs(P[:, 0]) < 0.5)[:, None]
-        r = ruido(P, 5, 3, 4)[:, None]
-        c = np.array([0.055, 0.115, 0.060]) * (0.6 + 0.9 * r)
-        c = c * (1 - k) + np.array([0.030, 0.062, 0.040]) * k * (0.7 + 0.7 * r)
-        return c * (1 - v) + np.array([0.34, 0.29, 0.15]) * v * (0.7 + 0.5 * r)
+        r = ruido(P, 9, 3, 4)[:, None]
+        k = lomo(P, N)[:, None]
+        v = np.maximum(vientre(P, N), sm(0.15, 0.7, -N[:, 1]) * (P[:, 2] < -0.18) * 0.9)[:, None]
+        c = np.array([0.030, 0.082, 0.062]) * (0.65 + 0.75 * r)
+        c = c * (1 - k) + np.array([0.010, 0.026, 0.024]) * k * (0.8 + 0.6 * r)
+        # franjas oscuras en los miembros y la cola
+        f = sm(0.10, 0.28, np.sin(yv(P) * 46 + 5 * ruido(P, 7, 2, 9) - np.abs(P[:, 0]) * 9))[:, None] * (1 - v) * 0.55
+        c = c * (1 - f) + np.array([0.008, 0.020, 0.018]) * f
+        return c * (1 - v) + np.array([0.36, 0.285, 0.135]) * v * (0.65 + 0.55 * r)
 
-    D.pon(L, ptel, "cuero", escamas(11, 0.0085, dorso, 0.45), 0.0125, 21000, 0.075, 6)
+    def ttel(P, N):
+        k, v = lomo(P, N), vientre(P, N)
+        q = P + 0.004 * (np.stack([ruido(P, 34, 2, s) for s in (1, 2, 3)], 1) - 0.5)
+        b, a = an.celdas(q, 42, 3)
+        g, a2 = an.celdas(q, 21, 8)
+        fina = sm(0, 0.0075, b) * (0.7 + 0.6 * a)
+        ancha = sm(0, 0.014, g) * (0.8 + 0.4 * a2)
+        # placas del vientre: hileras anchas y lisas
+        u = (yv(P) * 26) % 1
+        w = (P[:, 0] * 17 + 0.5 * (np.floor(yv(P) * 26) % 2)) % 1
+        placa = sm(0, 0.16, np.minimum(u, 1 - u)) * sm(0, 0.09, np.minimum(w, 1 - w))
+        n = np.clip(1 - k - v, 0, 1)
+        h = n * fina * 0.0030 + k * ancha * 0.0095 + v * placa * 0.0022
+        return h, np.zeros(len(P)), 0.50 + 0.62 * np.clip(n * fina + k * ancha + v * (0.45 + 0.55 * placa), 0, 1)
+
+    carne(D, Pieza(X, [tuple(f) for f in C.F]), ptel, ttel, W, L, paso=0.0066, meta=17000, sigma=0.026, suave=1)
     # quijada
-    Q = [(T([(0, 2.34, 0.40), (0, 2.31, 0.66), (0, 2.31, 0.96), (0, 2.34, 1.30)], [0.19, 0.16, 0.115, 0.075]), "jaw")]
+    qj = curva([(0, ky - 0.060, 0.02), (0, ky - 0.066, 0.14), (0, ky - 0.056, 0.30), (0, ky - 0.050, 0.46), (0, ky - 0.044, 0.565)], 36)
+    qa = np.interp(np.linspace(0, 1, 36), [0, 0.25, 0.55, 0.85, 1], [0.098, 0.082, 0.056, 0.047, 0.026])
+    tq = tubo(qj, qa, 20)
+    tq.V[:, 1] = (tq.V[:, 1] - (ky - 0.058)) * 0.46 + ky - 0.058
+    Q = [(tq, "jaw")]
     for g in (-1, 1):
-        Q.append((E((g * 0.17, 2.36, 0.46), (0.10, 0.10, 0.16)), "jaw"))
-    D.pon(Q, lambda P, N: np.array([0.30, 0.26, 0.14]) * (0.55 + 0.7 * ruido(P, 6, 3, 2)[:, None]) * (1 - 0.6 * sm(0.3, 0.9, N[:, 1])[:, None]), "cuero", escamas(17, 0.007), 0.0105, 2200, 0.05, 3)
-    dien = []
-    for g in (-1, 1):
-        for i in range(12):
-            t = i / 11
-            z = 0.66 + 0.70 * t
-            w = np.interp(t, [0, 0.5, 1], [0.185, 0.118, 0.075])
-            l = 0.075 + 0.055 * abs(np.sin(i * 1.9))
-            dien.append((cono((g * w, 2.44 - 0.012 * np.sin(i), z), (g * (w + 0.018), 2.44 - l, z + 0.01), 0.022, 0.003, 7), "head"))
-            dien.append((cono((g * w * 0.86, 2.36, z - 0.03), (g * (w * 0.92 + 0.01), 2.36 + l * 0.95, z - 0.02), 0.020, 0.003, 7), "jaw"))
-    for b in ("head", "jaw"):
-        D.pon([d for d in dien if d[1] == b], HUESO, "hueso", None, None, 1500)
-    # placas del lomo
+        Q.append((E((g * 0.086, ky - 0.050, 0.045), (0.030, 0.034, 0.060)), "jaw"))
+    boca = np.array([0.20, 0.045, 0.040])
+    pq = lambda P, N: np.where((N[:, 1] > 0.55)[:, None] & (P[:, 2] > 0.09)[:, None], boca, np.array([0.33, 0.265, 0.13])) * (0.6 + 0.6 * ruido(P, 14, 3, 2)[:, None])
+    D.pon(Q, pq, "cuero", escamas(46, 0.0026), 0.0052, 2600, 0.02, 2)
+    D.pon([(E((0, ky - 0.040, 0.27), (0.034, 0.012, 0.19)), "jaw")], (0.30, 0.060, 0.055), "piel", None, None, 300)
+    D.pon([(E((0, ky - 0.026, 0.24), (0.060, 0.010, 0.22)), "head")], tuple(boca), "piel", None, None, 300)
+    for b, y0, sg in (("head", ky - 0.030, -1), ("jaw", ky - 0.040, 1)):
+        dien = []
+        for g in (-1, 1):
+            for i in range(12):
+                t = i / 11
+                z = 0.135 + 0.425 * t + (0.012 if b == "jaw" else 0)
+                w = np.interp(z, [0.10, 0.2, 0.33, 0.46, 0.555, 0.60], [0.104, 0.090, 0.064, 0.053, 0.060, 0.030]) * (0.98 if b == "head" else 0.90)
+                l = 0.014 + 0.022 * abs(np.sin(i * 1.75 + (0.8 if b == "jaw" else 0))) + (0.016 if i in (3, 12) else 0)
+                p = np.array([g * w, y0, z])
+                dien.append((cono(p - [0, sg * 0.012, 0], p + [g * 0.006, sg * l, 0.004], 0.0085, 0.0012, 7), b))
+        D.pon(dien, HUESO, "hueso", None, None, 1300)
+    # crestas: nuca, espalda y cola
     pl = []
-    for i in range(9):
-        t = i / 8
-        y, z = np.interp(t, [0, 0.35, 0.7, 1], [2.50, 2.40, 1.95, 1.50]), np.interp(t, [0, 0.35, 0.7, 1], [0.06, -0.24, -0.34, -0.32])
-        n = unit(np.array([0, 0.75 - 0.75 * t, -0.65 - 0.3 * t]))
-        for g in (-1, 0, 1):
-            q = np.array([g * (0.13 + 0.05 * np.sin(t * 3)), y, z]) + n * -0.02
-            pl.append((cono(q, q + n * (0.13 if g else 0.10) + [g * 0.03, 0, -0.03], 0.085, 0.012, 7), "torso" if i > 0 else "head"))
+    for i in range(11):
+        t = i / 10
+        y = np.interp(t, [0, 0.25, 0.6, 1], [1.735, 1.56, 1.32, 1.08])
+        for g in (-1.6, -0.55, 0.55, 1.6):
+            x = g * np.interp(t, [0, 0.3, 1], [0.030, 0.056, 0.036])
+            s0 = alrededor(X, y, np.pi - np.arctan2(x, 0.13), -0.012, (0, 0), 0.03)
+            s0[0] = x
+            n = unit(np.array([x * 1.5, 0.25, -1]))
+            al = (0.050 if abs(g) < 1 else 0.036) * np.interp(t, [0, 0.35, 1], [0.8, 1.15, 0.8])
+            pl.append((cono(s0, s0 + n * al + [0, -0.016, 0], 0.030, 0.0035, 6), "chest" if y > 1.38 else "spine" if y > 1.2 else "hips"))
     for i in range(7):
-        for k in range(2):
-            q = colas[i] + (colas[i + 1] - colas[i]) * (0.25 + 0.5 * k)
-            r = 0.27 * (1 - i / 7.6) ** 0.9
-            for g in (-1, 1) if i < 4 else (0,):
-                a = q + [g * r * 0.42, r * 0.80, 0]
-                pl.append((cono(a, a + [g * 0.04, 0.13 + 0.03 * (3 - abs(i - 3)), -0.10], 0.062, 0.008, 7), f"cola{i}"))
-    D.pon(pl, lambda P, N: np.array([0.040, 0.066, 0.038]) * (0.6 + 1.0 * ruido(P, 9, 3, 6)[:, None]), "asta", None, None, 3400)
-    tronco = [q for q in L if q[1] in ("torso", "hips")]
-    # oro: collar, brazales, tobilleras, cinto y corona
-    col = []
-    for k, (r0, y0) in enumerate(((0.40, 2.30), (0.49, 2.23), (0.58, 2.155))):
-        a = np.linspace(0, TAU, 60)
-        q = fuera([(np.sin(t) * r0 * 0.9, y0 + 0.09 - 0.19 * np.cos(t) * (0.7 + 0.3 * k), 0.06 + np.cos(t) * r0 * 0.7) for t in a], tronco, 0.02)
-        q[-1] = q[0]
+        r = 0.112 * (1 - i / 7.7) ** 0.85
+        for k in range(3):
+            q = colas[i] + (colas[i + 1] - colas[i]) * (0.12 + 0.32 * k)
+            for g in ((-1, 1) if i < 5 else (0,)):
+                a = q + [g * r * 0.40, r * 0.80, 0]
+                pl.append((cono(a, a + [g * 0.014, 0.058 - 0.004 * i, -0.040], 0.026, 0.003, 6), f"cola{i}"))
+    for g in (-1, 1):
+        for i in range(3):
+            q = np.array([g * (0.045 + 0.022 * i), ky + 0.045 - 0.010 * i, -0.012 - 0.018 * i])
+            pl.append((cono(q, q + [g * 0.010, 0.028, -0.024], 0.018, 0.003, 6), "head"))
+    D.pon(pl, lambda P, N: np.array([0.020, 0.040, 0.032]) * (0.55 + 1.1 * ruido(P, 26, 3, 6)[:, None]), "asta", None, None, 3600)
+    # garras de manos y pies
+    ga = []
+    for s, g in (("R", -1), ("L", 1)):
+        for f in "imrpt":
+            a, b = J[f"{f}2{s}"], J[f"{f}3{s}"]
+            d = unit(b - a)
+            q = b + d * 0.024
+            ga.append((cono(q, q + d * 0.044 + [0, -0.004, 0.004], 0.0098, 0.0012, 7, comba=(0, 0.003, 0)), f"{f}3{s}"))
+        pie = X[(C.W[:, HUESOS.index("ft" + s)] > 0.5)]
+        zf = pie[:, 2].max()
+        for i in range(5):
+            x = J["ft" + s][0] + g * (-0.045 + 0.024 * i)
+            c0 = pie[np.abs(pie[:, 0] - x) < 0.014]
+            z = c0[:, 2].max() if len(c0) else zf
+            ga.append((cono((x, 0.020, z - 0.016), (x + g * 0.004, 0.003, z + 0.036), 0.0115, 0.0014, 7, comba=(0, 0.006, 0)), "ft" + s))
+    D.pon(ga, (0.030, 0.024, 0.018), "asta", None, None, 1100)
+
+    # ─── galas
+    cuerpo = X[(C.W[:, [HUESOS.index(b) for b in ("hips", "spine", "chest", "neck", "shR", "shL", "ulR", "ulL")]].sum(1) > 0.6)]
+    denso = np.concatenate([cuerpo, C.X[:0]])
+    # collar ancho: hileras de cuentas que se apoyan en el pecho
+    # se avanza por la superficie ya fundida, desde el cuello hacia fuera y hacia abajo
+    Vj, Fj, _ = junta([(Pieza(X, [tuple(f) for f in C.F]), "hips")] + L)
+    Vs, _, Ns = an.modif(Vj, Fj, "REMESH", bpy.context.scene.collection, mode="VOXEL", voxel_size=0.008, use_smooth_shade=True)
+    ks = cKDTree(Vs)
+
+    def pega(P):
+        w, i = ks.query(P, k=6)
+        w = 1 / np.maximum(w, 1e-5)
+        w = (w / w.sum(1, keepdims=True))[..., None]
+        n = unit((Ns[i] * w).sum(1))
+        q = (Vs[i] * w).sum(1)
+        return P - ((P - q) * n).sum(1, keepdims=True) * n, n
+
+    ang = np.linspace(0, TAU, 96, endpoint=False)
+    rad = np.stack([np.sin(ang), 0 * ang, np.cos(ang)], -1)
+    P0 = np.array([alrededor(Vs, 1.700 - 0.020 * np.cos(t), t, 0.0, (0, 0.0), 0.02, 0.19) for t in ang])
+    cerca = lambda P, k: P if not k else cerca(P * 0.5 + (np.roll(P, 1, 0) + np.roll(P, -1, 0)) * 0.25, k - 1)
+    P0 = cerca(P0, 5)
+    filas = []
+    for paso_ in range(8 * 3):
+        P0, n = pega(P0)
+        if paso_ % 3 == 0:
+            filas.append(cerca(P0 + n * 0.0095, 3))
+        v = rad + [0, -0.75, 0]
+        v = unit(v - (v * n).sum(1, keepdims=True) * n)
+        P0 = cerca(P0 + v * (0.0070 + 0.0012 * np.cos(ang))[:, None], 1)
+
+    def hilera(j):
+        q = filas[j]
+        return np.concatenate([q, q[:1]])
+
+    for j, (cc, r) in enumerate(((ORO, 0.0115), (LAPIS, 0.0115), (ORO, 0.0075), (TURQ, 0.0125), (ORO, 0.0075), ((0.40, 0.045, 0.022), 0.0115), (ORO, 0.0125))):
+        q = hilera(j)
+        D.pon([(tubo(q, r, 8), "chest")], cc, "oro" if cc == ORO else "esmalte", cincel(0.0012), None, 760)
+        if j == 6:
+            go = []
+            for i in range(0, 96, 2):
+                if q[i][2] > -0.02:
+                    go.append((T([q[i] + [0, -0.004, 0.004], q[i] + [0, -0.022, 0.007], q[i] + [0, -0.036, 0.006]], [0.0035, 0.0085, 0.0015], 8, 8), "chest"))
+            D.pon(go, ORO, "oro", None, None, 900)
+    # pectoral: escarabajo de luz entre alas
+    pe = alrededor(denso, filas[6][0][1] - 0.062, 0.0, 0.016, (0, 0), 0.03)
+    alas = []
+    for g in (-1, 1):
+        for i in range(5):
+            a0 = 0.15 + 0.23 * i
+            p0 = pe + [g * 0.020, 0.004 * i, 0]
+            fin = pe + [g * 0.128 * np.cos(a0 * 0.8), 0.090 * np.sin(a0) - 0.010, -0.018 - 0.004 * i]
+            alas.append((T([p0, (p0 + fin) / 2 + [0, -0.010, 0.010], fin], [0.0085, 0.0100, 0.0040], 8, 10), "chest"))
+    D.pon(alas, ORO, "oro", cincel(0.001), None, 800)
+    D.luz(E(pe + [0, 0.004, 0.006], (0.021, 0.027, 0.012)), "chest")
+
+    # hombreras: tres láminas como escamas, con filo de oro
+    for s, g in (("R", -1), ("L", 1)):
+        c0 = J["ua" + s] + [g * -0.012, 0.012, 0]
+        for i in range(3):
+            r = 0.128 - 0.004 * i
+            ex = unit(np.array([g * 0.88, 0.48 - 0.52 * i, 0]))
+            up = unit(np.cross([0, 0, 1], ex))
+
+            def con(u, v, r=r, ex=ex, up=up, i=i):
+                a = (u - 0.5) * 2.5
+                b_ = 0.62 - 1.02 * v + 0.16 * np.abs(u - 0.5) ** 2 * 4 * v
+                rr = r * (1 + 0.10 * v)
+                d = np.cos(b_)[..., None] * (np.cos(a)[..., None] * ex + np.sin(a)[..., None] * np.array([0, 0, 1.0])) + np.sin(b_)[..., None] * up * g * (1 if g > 0 else 1)
+                q = c0 + d * rr[..., None] if hasattr(rr, "shape") else c0 + d * rr
+                return q[..., 0], q[..., 1], q[..., 2]
+
+            lm = lamina(con, 30, 12, 0.010)
+            filo = lambda P, c0=c0, up=up, g=g, r=r: sm(-0.030, -0.046, ((P - c0) @ (up * g)))
+            D.pon([(lm, "sh" + s if i == 0 else "ua" + s)], lambda P, N, filo=filo: dorado(np.array([0.010, 0.060, 0.058]) * (0.7 + 0.7 * ruido(P, 20, 2, 3)[:, None]), filo(P)), "esmalte", quitina(filo, 0.0022, 140), 0.0050, 900)
+    # brazales, muñequeras y tobilleras
+    def funda(a, b, t0, t1, r0, r1, bo, col=TURQ):
+        e = unit(b - a)
+        u = unit(np.cross(e, (0, 0, 1)))
+        w = np.cross(u, e)
+        pf = [(r0, 0.0), (r0 + 0.006, 0.012), (r0 + 0.001, 0.028), ((r0 + r1) / 2, 0.5), (r1 + 0.001, 0.972), (r1 + 0.006, 0.988), (r1, 1.0)]
+        l = np.linalg.norm(b - a) * (t1 - t0)
+        p = torno([(r - 0.006, h * l) for r, h in pf[::-1]][::-1] + [(r, h * l) for r, h in pf][::-1] + [(pf[0][0] - 0.006, 0)], 34)
+        p.marco(a + (b - a) * t0, u, e, w)
+        D.pon([(p, bo)], lambda P, N, a=a, e=e, l=l, t0=t0, L_=np.linalg.norm(b - a): np.where((np.abs((((P - a) @ e - t0 * L_) / l) * 5 % 1 - 0.5) < 0.30)[:, None], np.array(ORO), np.array(col) * 1.3), "oro", cincel(0.0012), None, 900)
+
+    def grueso(a, b, t, s):
+        e = unit(b - a)
+        q = X - (a + (b - a) * t)
+        l = q @ e
+        r = np.linalg.norm(q - l[:, None] * e, axis=1)
+        m = (np.abs(l) < 0.012) & (r < 0.12) & (X[:, 0] * s > 0)
+        return r[m].max() if m.any() else 0.05
+
+    for s, g in (("R", -1), ("L", 1)):
+        u, l, h, k, f = J["ua" + s], J["la" + s], J["ha" + s], J["ll" + s], J["ft" + s]
+        funda(l, h, 0.36, 0.93, grueso(l, h, 0.40, g) + 0.007, grueso(l, h, 0.90, g) + 0.009, "fw" + s)
+        funda(u, l, 0.56, 0.72, grueso(u, l, 0.6, g) + 0.007, grueso(u, l, 0.7, g) + 0.007, "ua" + s, LAPIS)
+        funda(k, f, 0.62, 0.92, grueso(k, f, 0.64, g) + 0.010, grueso(k, f, 0.90, g) + 0.012, "ll" + s)
+
+    # falda real: lino plisado hasta la rodilla, cinto y delantal que cuelgan sueltos
+    base_ = X[C.W[:, [HUESOS.index(b) for b in ("hips", "spine", "ulR", "ulL")]].sum(1) > 0.7]
+    def fald(u, v):
+        a = u * TAU
+        y = 1.085 - 0.022 * np.cos(a) - (0.455 - 0.085 * np.cos(a)) * v
+        P = np.zeros(a.shape + (3,))
+        for i in range(a.shape[0]):
+            ult = 0
+            for j in range(a.shape[1]):
+                q = alrededor(base_, y[i, j], a[i, j], 0.016 + 0.030 * v[i, j], (0, 0.0), 0.028, 0.34)
+                r = max(np.hypot(q[0], q[2]), ult * 0.995)
+                ult = r
+                P[i, j] = [np.sin(a[i, j]) * r, y[i, j], np.cos(a[i, j]) * r]
+        P = np.concatenate([P[-7:-1], P, P[1:7]])
+        for _ in range(8):
+            P[1:-1] = P[1:-1] * 0.5 + (P[:-2] + P[2:]) * 0.25
+        P = P[6:-6]
+        r = np.hypot(P[..., 0], P[..., 2])
+        k = 1 + (0.0085 * v * np.sin(a * 34)) / np.maximum(r, 0.05)
+        return P[..., 0] * k, P[..., 1], P[..., 2] * k
+
+    fp = lamina(fald, 141, 14, 0.007)
+    lino = lambda P, N: np.array((0.60, 0.52, 0.37)) * (0.72 + 0.40 * ruido(P, 14, 3, 1)[:, None])
+    borde = lambda P: sm(0.055, 0.045, P[:, 1] - (0.652 + 0.063 * np.cos(np.arctan2(P[:, 0], P[:, 2]))))
+    D.pon([(fp, "hips")], lambda P, N: np.where((borde(P) > 0.5)[:, None], np.where(((P[:, 1] * 60) % 1 < 0.45)[:, None], np.array(LAPIS) * 2.2, np.array(ORO)), lino(P, N)), "lino", None, None, 5200)
+    D.partes[-1]["pesos"] = "faldon"
+    cinto = []
+    for y, r in ((1.108, 0.0085), (1.088, 0.0165), (1.066, 0.0085)):
+        q = np.array([alrededor(base_, y, a, 0.017, (0, 0), 0.03, 0.34) for a in np.linspace(0, TAU, 61)])
         for _ in range(3):
             q[1:-1] = q[1:-1] * 0.5 + (q[:-2] + q[2:]) * 0.25
-        col.append((tubo(q, 0.050 - 0.004 * k, 8), "torso"))
-    D.pon(col[::2], ORO, "oro", cincel(), None, 1100)
-    D.pon(col[1:2], TURQ, "esmalte", cincel(), None, 560)
-    aros = []
+            q[0] = q[-1] = (q[1] + q[-2]) / 2
+        cinto.append((tubo(q, r, 8), "hips"))
+    fr = alrededor(base_, 1.088, 0, 0.030, (0, 0), 0.03, 0.34)
+    cinto.append((disco(0.052, 0.020, 34).girar((1, 0, 0), np.pi / 2).mover(*fr), "hips"))
+    D.pon(cinto, ORO, "oro", cincel(0.0014), None, 2000)
+    D.luz(E(fr + [0, 0, 0.018], (0.026, 0.026, 0.010)), "hips")
+    # delantal: placas esmaltadas sobre oro
+    zd = lambda v: 0.176 + 0.030 * v
+    dl = lamina(lambda u, v: ((u - 0.5) * (0.105 + 0.050 * v), 1.065 - 0.545 * v - 0.035 * (1 - np.abs(u - 0.5) * 2) * v**6, zd(v) - 0.030 * np.abs(u - 0.5) ** 2 * 4), 15, 40, 0.010)
+
+    def pdel(P, N):
+        t = (1.065 - P[:, 1]) / 0.545
+        w = np.abs(P[:, 0]) / (0.0525 + 0.025 * t)
+        zig = (t * 11 + np.abs(P[:, 0]) * 16) % 1
+        c = np.where((zig < 0.33)[:, None], np.array(LAPIS) * 1.5, np.where((zig < 0.66)[:, None], np.array(TURQ) * 1.2, np.array((0.36, 0.05, 0.025))))
+        return dorado(c, np.maximum(sm(0.78, 0.84, w), np.maximum(sm(0.06, 0.03, np.minimum(zig, 1 - zig)), sm(0.95, 0.97, t))))
+
+    D.pon([(dl, "del0")], pdel, "esmalte", cincel(0.0016), 0.0050, 900)
+    D.partes[-1]["pesos"] = "delantal"
     for s, g in (("R", -1), ("L", 1)):
-        u, l, h = J["ua" + s], J["la" + s], J["ha" + s]
-        for c, e, r, b in ((l + (h - l) * 0.55, h - l, 0.178, "la" + s), (l + (h - l) * 0.82, h - l, 0.152, "la" + s), (u + (l - u) * 0.55, l - u, 0.222, "ua" + s), (J["kn" + s] + (J["an" + s] - J["kn" + s]) * 0.80, J["an" + s] - J["kn" + s], 0.142, "kn" + s)):
-            aros.append((anillo_en(c, r, 0.036, e), b))
-            aros.append((anillo_en(c + unit(e) * 0.075, r * 0.98, 0.022, e), b))
-    D.pon(aros, ORO, "oro", cincel(), None, 2400)
-    fald = lambda u, v: (np.sin(u * TAU) * (0.43 + 0.13 * v), 1.52 - 0.60 * v * (0.82 + 0.18 * np.abs(np.cos(u * TAU / 2)) ** 3) + 0.0 * u, np.cos(u * TAU) * (0.40 + 0.13 * v) + 0.01 + 0.012 * v * np.sin(u * TAU * 24))
-    fp = lamina(fald, 120, 16, 0.014)
-    fp.V = np.where(((fp.V[:, 2] > -0.05) | (np.abs(fp.V[:, 0]) > 0.3))[:, None], fuera(fp.V, [q for q in L if q[1] in ("hips", "thR", "thL")], 0.02, 0.01, 0.10), fp.V)
-    D.pon([(fp, "hips")], lambda P, N: np.array((0.62, 0.52, 0.34)) * (0.75 + 0.4 * ruido(P, 5, 3, 1)[:, None]) * np.where((np.abs(((1.5 - P[:, 1]) * 9) % 1 - 0.5) < 0.09)[:, None], np.array(LAPIS) * 3.5, 1), "lino", None, None, 3400)
-    D.partes[-1]["pesos"] = "falda"
-    cin = [(tubo([(np.sin(t) * 0.455, 1.50 + 0.02 * np.cos(t), np.cos(t) * 0.425 + 0.01) for t in np.linspace(0, TAU, 50)], 0.045, 8), "hips"), (disco(0.13, 0.05, 28).girar((1, 0, 0), np.pi / 2).mover(0, 1.47, 0.42), "hips")]
-    D.pon(cin, ORO, "oro", cincel(), None, 900)
-    D.luz(E((0, 1.47, 0.475), (0.062, 0.062, 0.03)), "hips")
-    cor = [(disco(0.27, 0.05, 40).girar((1, 0, 0), np.pi / 2).mover(0, 3.10, 0.40), "head")]
+        bn = lamina(lambda u, v, g=g: (g * (0.150 + 0.045 * v) + (u - 0.5) * 0.030, 1.07 - 0.50 * v, 0.105 + 0.055 * v + (u - 0.5) * -g * 0.060 + 0.006 * np.sin(u * 9)), 9, 26, 0.0055)
+        D.pon([(bn, "fa" + s)], lambda P, N: np.where((P[:, 1] < 0.615)[:, None], np.array(ORO), np.array((0.012, 0.085, 0.080)) * (0.7 + 0.6 * ruido(P, 16, 2, 3)[:, None])), "lino", None, None, 620)
+
+    # nemes: cofia de oro y lapislázuli que cae sobre los hombros
+    raya = lambda s_: np.where((s_ % 1 < 0.52)[:, None], np.array(ORO) * 0.95, np.array(LAPIS) * 1.35)
+
+    def cofia(u, v):
+        a = (u - 0.5) * 4.15 + np.pi  # de sien a sien por detrás
+        ab = sm(0, 1, v)
+        r = 0.118 + 0.022 * np.sin(np.pi * np.clip(v * 1.25, 0, 1)) + 0.080 * ab**1.6 * np.abs(np.sin(a)) ** 1.5 + 0.016 * ab
+        y = ky + 0.074 * np.sqrt(np.clip(1 - (1 - np.clip(v * 3.2, 0, 1)) ** 2, 0, 1)) * 0 + (ky + 0.078 - 0.345 * v - ky)
+        tapa = np.clip(v / 0.20, 0, 1)
+        rr = r * np.sin(tapa * np.pi / 2) ** 0.8
+        yy = np.where(v < 0.20, ky + 0.088 - 0.030 * (1 - np.cos(tapa * np.pi / 2)), ky + 0.058 - 0.385 * (v - 0.20) / 0.8)
+        return np.sin(a) * rr, yy, 0.020 + np.cos(a) * rr * 0.92 - 0.012 * ab - 0.062 * sm(0.15, 0.7, v) * np.clip(-np.cos(a), 0, 1) ** 1.5
+
+    cf = lamina(cofia, 90, 110, 0.009)
+    D.pon([(cf, "head")], lambda P, N: raya((P[:, 1] * 27 + 0.35 * np.abs(np.arctan2(P[:, 0], -P[:, 2])) * 2.2)), "nemes", cincel(0.0016, lambda P: 0 * P[:, 0]) if False else None, None, 2600)
+    D.partes[-1]["pesos"] = "cofia"
+    for s, g in (("R", -1), ("L", 1)):
+        def tira(u, v, g=g):
+            y = ky - 0.02 - 0.365 * v
+            x = g * (0.132 + 0.018 * np.sin(v * 2.6) - 0.030 * v) + (u - 0.5) * (0.052 + 0.018 * v)
+            z = 0.052 + 0.115 * sm(0.18, 0.62, v) + 0.012 * v - np.abs(u - 0.5) * 0.020
+            return x, y, z
+
+        t_ = lamina(tira, 13, 120, 0.011)
+        D.pon([(t_, "nem" + s)], lambda P, N: np.where((P[:, 1] < ky - 0.357)[:, None], np.array(ORO), raya(P[:, 1] * 34)), "nemes", None, None, 800)
+        D.partes[-1]["pesos"] = "tira" + s
+    fre = [(T([(np.sin(a) * 0.122, ky + 0.066 - 0.010 * np.cos(a), 0.052 + np.cos(a) * 0.112) for a in np.linspace(-1.75, 1.75, 20)], [0.0115] * 20, 10, 40), "head")]
+    # corona: disco, plumas altas y cuernos de carnero
+    cz = 0.035
+    cb = ky + 0.082
+    fre.append((torno([(0.001, 0), (0.070, 0), (0.078, 0.014), (0.060, 0.034), (0.052, 0.052), (0.001, 0.052)], 30).mover(0, cb - 0.006, cz), "head"))
     for g in (-1, 1):
-        cor.append((T([(g * 0.05, 2.80, 0.42), (g * 0.34, 2.84, 0.42), (g * 0.62, 2.76, 0.42), (g * 0.86, 2.86, 0.42)], [0.050, 0.055, 0.040, 0.010], 10, 24), "head"))
-        cor.append((T([(g * 0.10, 2.78, 0.42), (g * 0.10, 2.92, 0.42)], [0.05, 0.05], 10, 5), "head"))
-        fl = lamina(lambda u, v, g=g: (g * (0.11 + 0.07 * v) + (u - 0.5) * 0.24 * np.sin(np.pi * np.clip(v * 0.9 + 0.1, 0, 1)) ** 0.5, 2.92 + 0.98 * v, 0.36 - 0.12 * v**2 + 0.02 * np.abs(u - 0.5)), 12, 26, 0.022)
-        D.pon([(fl, "head")], lambda P, N: np.where((np.abs((P[:, 1] * 11) % 1 - 0.5) < 0.25)[:, None], np.array(ORO), np.array(TURQ) * 1.2), "esmalte", cincel(0.003), 0.010, 700)
-    D.pon(cor, ORO, "oro", cincel(), None, 1500)
-    D.luz(E((0, 3.10, 0.455), (0.15, 0.15, 0.035)), "head")
+        n_ = 34
+        t = np.linspace(0, 1, n_)
+        cu = np.stack([g * (0.03 + 0.255 * t), cb + 0.050 + 0.024 * np.sin(t * TAU * 1.05), cz + 0.020 * np.sin(t * TAU)], -1)
+        fre.append((tubo(cu, np.interp(t, [0, 0.4, 1], [0.0165, 0.0145, 0.0025]) * (1 + 0.10 * np.sin(t * 90)), 10), "head"))
+    fre.append((anillo_en((0, cb + 0.128, cz + 0.004), 0.074, 0.0085, (0, 0, 1), 40), "head"))
+    # cobra de la frente
+    co = np.array([0, ky + 0.064, 0.158])
+    fre.append((T([co + [0, -0.006, -0.02], co + [0, 0.022, 0.012], co + [0, 0.050, 0.004], co + [0, 0.072, 0.012], co + [0, 0.076, 0.034]], [0.008, 0.0165, 0.0175, 0.0105, 0.0045], 10, 26), "head"))
+    D.pon(fre, ORO, "oro", cincel(0.0012), None, 3000)
     for g in (-1, 1):
-        D.luz(E((g * 0.205, 2.685, 0.56), (0.050, 0.046, 0.066)), "head")
+        def plu(u, v, g=g):
+            w = 0.092 * np.sin(np.pi * np.clip(v * 0.86 + 0.14, 0, 1)) ** 0.62
+            return g * (0.047 + 0.012 * v) + (u - 0.5) * w, cb + 0.040 + 0.360 * v, cz - 0.020 - 0.035 * v**2 - 0.012 * np.abs(u - 0.5)
+
+        D.pon([(lamina(plu, 25, 90, 0.0075), "head")], lambda P, N, g=g: dorado(np.where(((P[:, 1] * 44 + np.abs(P[:, 0] - g * 0.053) * 30) % 1 < 0.5)[:, None], np.array(TURQ) * 1.5, np.array(LAPIS) * 2.2), sm(0.0055, 0.0035, np.abs(P[:, 0] - g * (0.047 + 0.012 * (P[:, 1] - cb) / 0.36)))), "esmalte", cincel(0.0012), 0.0046, 900)
+    D.luz(E((0, cb + 0.128, cz + 0.004), (0.068, 0.068, 0.016)), "head")
+    for g in (-1, 1):
+        D.luz(E((g * 0.0885, ky + 0.0530, 0.122), (0.0135, 0.0150, 0.0225)), "head")
+
+    # ─── jopesh de asta larga: se empuña con la derecha; el filo mira hacia los nudillos
+    m1, h = J["m1R"], J["haR"]
+    d = unit(m1 - h)
+    pal = unit(np.cross(d, (0, 0, 1)))  # hacia la palma
+    pal = pal if pal[0] > 0 else -pal
+    o = h + d * 0.092 + pal * 0.034 + [0, 0, 0.012]
+    H("arma", o, "haR")
+    ej = np.array([0, 0, 1.0])
+    A = lambda z, f=0.0, w=0.0: o + ej * z + d * f + pal * w
+    D.pon([(T([A(-0.62), A(0.55)], [0.0165, 0.0165], 14, 30), "arma")], (0.050, 0.022, 0.012), "madera", None, None, 260)
+    me = []
+    for z0, z1, r in ((-0.665, -0.56, 0.0215), (-0.30, -0.27, 0.0205), (0.16, 0.19, 0.0205), (0.42, 0.60, 0.0225)):
+        me.append((T([A(z0), A(z1)], [r, r], 16, 10), "arma"))
+        for zz in (z0, z1):
+            me.append((anillo_en(A(zz), r + 0.002, 0.0050, ej, 26), "arma"))
+    me.append((T([A(-0.66), A(-0.70), A(-0.775)], [0.020, 0.024, 0.002], 14, 14), "arma"))
+    D.pon(me, ORO, "oro", cincel(0.0012), None, 1500)
+    # hoja: lomo recto que se abre en media luna
+    ce = curva([(0.0, 0.58), (0.012, 0.73), (0.060, 0.87), (0.175, 0.965), (0.300, 0.935), (0.385, 0.815)], 44)
+    tg = unit(np.gradient(ce, axis=0))
+    nr = np.stack([tg[:, 1], -tg[:, 0]], -1)  # hacia fuera de la curva
+    tt = np.linspace(0, 1, 44)
+    an2 = np.interp(tt, [0, 0.18, 0.45, 0.8, 1], [0.034, 0.062, 0.122, 0.104, 0.005])
+    Vh, Fh = [], []
+    for i in range(44):
+        g2 = 0.0095 * np.interp(tt[i], [0, 0.7, 1], [1.0, 0.8, 0.2])
+        c2 = ce[i]
+        for f_, w_ in ((-0.35, 0), (-0.22, g2), (0.30, g2 * 0.75), (0.65, 0.0), (0.30, -g2 * 0.75), (-0.22, -g2)):
+            q = c2 - nr[i] * an2[i] * -f_ * -1
+            Vh.append(A(q[1], q[0], w_))
+    for i in range(43):
+        for k in range(6):
+            Fh.append((i * 6 + k, i * 6 + (k + 1) % 6, (i + 1) * 6 + (k + 1) % 6, (i + 1) * 6 + k))
+    Fh += [tuple(range(5, -1, -1)), tuple(43 * 6 + k for k in range(6))]
+    D.pon([(Pieza(Vh, Fh), "arma")], lambda P, N: np.array((0.60, 0.40, 0.17)) * (0.75 + 0.4 * ruido(P, 22, 3, 2)[:, None]), "bronce", None, "sub", 900)
+    ner = [A(c[1], c[0], 0) for c in ce[4:38]]
+    for w in (-1, 1):
+        D.luz(tubo([q + pal * w * 0.0098 for q in ner], np.interp(np.linspace(0, 1, 34), [0, 0.5, 1], [0.0035, 0.0060, 0.0015]), 6), "arma")
+    for part in D.partes[1:]:
+        part["meta"] = max(60, round(part["meta"] * 0.56))
+    # cabeza de más: a la distancia de la cámara tiene que mandar
+    c0 = np.array([0, ky - 0.05, 0.0])
+    for q in {id(q): q for part in D.partes for q, b in part["prims"] if b in ("head", "jaw")}.values():
+        q.V = c0 + (q.V - c0) * 1.17
+    for q, b in D.luces:
+        if b == "head":
+            q.V = c0 + (q.V - c0) * 1.17
+    D.huesos["jaw"]["p"] = [round(float(v), 4) for v in c0 + (np.array(D.huesos["jaw"]["p"]) - c0) * 1.17]
     return D
 
 
@@ -703,7 +1015,37 @@ def apofis():
 
 def pesos(V, part, D, prims):
     B = list(D.huesos)
-    if "W" in part:
+    modo = part.get("pesos")
+    if "mezcla" in part:
+        # cuerpo con pesos propios fundido con volúmenes de un solo hueso
+        c, i = cKDTree(prims[0][0]).query(V)
+        W = part["mezcla"][i]
+        d = np.stack([cKDTree(v).query(V)[0] for v, _ in prims[1:]], 1)
+        m = np.minimum(c, d.min(1))[:, None]
+        w = np.exp(-(((np.c_[c, d] - m) / part["sigma"]) ** 2))
+        W = W * w[:, :1]
+        for k, (_, b) in enumerate(prims[1:]):
+            W[:, B.index(b)] += w[:, k + 1]
+    elif modo in ("faldon", "delantal", "cofia", "tiraR", "tiraL"):
+        W = np.zeros((len(V), len(B)))
+        y = V[:, 1]
+        if modo == "faldon":
+            k = sm(1.02, 0.78, y) * 0.86
+            iz = sm(-0.11, 0.11, V[:, 0])
+            W[:, B.index("hips")] = 1 - k
+            W[:, B.index("ulL")], W[:, B.index("ulR")] = k * iz, k * (1 - iz)
+        elif modo == "delantal":
+            k = sm(0.88, 0.72, y)
+            W[:, B.index("del0")], W[:, B.index("del1")] = 1 - k, k
+        elif modo == "cofia":
+            t = D.huesos["neck"]["p"][1]
+            k = sm(t + 0.10, t - 0.03, y)
+            W[:, B.index("head")], W[:, B.index("chest")] = 1 - k, k
+        else:
+            t = D.huesos["neck"]["p"][1]
+            k = sm(t + 0.12, t + 0.0, y)
+            W[:, B.index("head")], W[:, B.index("nem" + modo[-1])] = 1 - k, k
+    elif "W" in part:
         i = cKDTree(prims[0][0]).query(V)[1]
         W = np.zeros((len(V), len(B)))
         for b, w in part["W"].items():
@@ -787,7 +1129,8 @@ def hacer(hid, res, salida, muestras):
             if part["suave"]:
                 V, F, N = an.modif(V, F, "SMOOTH", col, factor=0.6, iterations=part["suave"] * 3)
         else:
-            nv = 2 if len(F0) < 30000 else 1
+            nv = 2 if len(F0) < 7000 else 1 if len(F0) < 30000 else 0
+            nv = 2 if D.id != "sobek" and len(F0) < 30000 else nv
             V, F, N = an.modif(V0, F0, "SUBSURF", col, subdivision_type="CATMULL_CLARK" if "W" in part else "SIMPLE", levels=nv, render_levels=nv)
         # la luz de las grietas y el relieve se tallan en la malla alta
         if part["talla"]:

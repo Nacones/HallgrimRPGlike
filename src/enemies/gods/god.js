@@ -2,7 +2,7 @@
 // La vida se detiene en unos umbrales (`gates`) y ahí empieza una mecánica propia que hay que resolver para seguir.
 import * as THREE from 'three';
 import { cameraDirector as CAM } from '../../core/camera.js';
-import { NPC, toughness } from '../../core/config.js';
+import { NPC, options, toughness } from '../../core/config.js';
 import { game, player } from '../../core/state.js';
 import { hitStop, toScreen } from '../../core/feedback.js';
 import { heal } from '../../combat/areas.js';
@@ -12,6 +12,7 @@ import { ui } from '../../ui/interface.js';
 import { buildAnomaly } from '../anomaly-model.js';
 import { enemyContext } from '../enemy-context.js';
 import { marksBlow, strongBlow, tuneWave } from '../shared/ground.js';
+import { guide } from '../shared/guide.js';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const UP = V(0, 1, 0);
@@ -209,6 +210,7 @@ export class God {
     favors.reset(this);
     // un paso atrás: el cuerpo entero y lo que viene por los bordes
     CAM.to.dist *= D.far || 1.2;
+    this.camD = CAM.to.dist;
   }
 
   // ---------------- motor de guiones
@@ -266,6 +268,7 @@ export class God {
     this.H.length = 0;
     this.beam?.end();
     this.beam = null;
+    this.unframe();
     this.speed = 0;
     this.goal = null;
     this.attacking = false;
@@ -512,7 +515,11 @@ export class God {
   /** estrella blanca: una postura que hay que romper antes de que acabe el tiempo */
   *star(max, T, label = 'Rompe su postura', o = {}) {
     this.brk = { hp: max, max, only: o.only };
-    this.cine.title('Estrella blanca', label);
+
+    if (!this.mec) {
+      this.cine.title('Estrella blanca', label);
+    }
+
     this.sfx('boss_phase', this.pos, { pitch: 1.2 });
     let t = 0;
 
@@ -538,6 +545,105 @@ export class God {
 
     return ok;
   }
+  // ---------------- cambio de fase
+  *threshold(n) {
+    yield* this.change(n);
+    yield* this['gate' + n]();
+  }
+  /** la cámara baja y lo rodea mientras se rehace; nadie pega ni recibe */
+  *change(n) {
+    this.ctx.clearShots?.();
+    this.ctx.slowmo(0.7);
+    this.sfx('boss_phase', this.pos, { pitch: 0.8 });
+    this.pose('cambio', 2.6);
+    yield* this.scene_(2.6, n % 2 ? 1 : -1);
+    this.pose('', 0.4);
+  }
+  /** plano corto alrededor del dios durante `T` segundos */
+  *scene_(T, side = 1, { r = 2.5, low = 0.32, look = 0.6, fov = 38 } = {}) {
+    const h = this.height * 1.15;
+    const b = Math.atan2(player.pos.x - this.pos.x, player.pos.z - this.pos.z);
+    this.cine.bars(true);
+    this.framed = true;
+    player.cine = { p: player.pos.clone(), ry: b + Math.PI, run: 0 };
+    let t = 0;
+
+    while (t < T) {
+      t += this.dt;
+      const k = ease(Math.min(1, t / T));
+      const a = b + side * (0.75 - k * 0.55);
+      const d = h * r * (1.12 - 0.22 * k);
+      CAM.cine = {
+        p: V(
+          this.pos.x + Math.sin(a) * d,
+          Math.max(0.7, h * (low + 0.1 * k)),
+          this.pos.z + Math.cos(a) * d,
+        ),
+        l: V(this.pos.x, h * look + Math.max(0, this.air), this.pos.z),
+        cut: t < 0.05,
+        in: 0.4,
+        fov,
+      };
+      yield;
+    }
+
+    this.unframe();
+  }
+  unframe() {
+    if (this.framed) {
+      this.framed = false;
+      CAM.cine = null;
+      player.cine = null;
+      this.cine.bars(false);
+    }
+  }
+  // ---------------- guía: qué hacer, dónde y por qué se falló
+  /** presenta la mecánica y deja leerla; la primera vez, con calma, y nada ataca mientras tanto */
+  *brief(id, title, todo, step = '') {
+    const n = guide.known(id);
+    this.mec = { id, title };
+    this.ctx.clearShots?.();
+    guide.mission({ id, title, todo, step });
+    this.sfx('rune_on', player.pos);
+    yield n > 1 ? 0.9 : n ? 1.7 : 3;
+  }
+  /** cambia la orden sin cambiar de mecánica */
+  ask(todo, step = '', tone = '') {
+    if (this.mec) {
+      guide.mission({ ...this.mec, todo, step, tone });
+    }
+  }
+  /** cierra la tarjeta con el resultado */
+  verdict(good, text) {
+    const m = this.mec;
+
+    if (!m) {
+      return;
+    }
+
+    guide.clear();
+    guide.learn(m.id, good ? 2 : 1);
+    guide.mission({
+      id: m.id,
+      title: good ? 'Bien hecho' : 'Fallaste',
+      todo: text,
+      tone: good ? 'bien' : 'mal',
+    });
+    this.mec = null;
+    this.run(
+      (function* () {
+        yield good ? 2 : 4.2;
+        guide.clear();
+      })(),
+      'eco',
+    );
+  }
+  /** falló: dice por qué. La primera vez que ves una mecánica el castigo es menos de la mitad */
+  fail(frac, why) {
+    const novice = this.mec && guide.known(this.mec.id) < 1;
+    this.smite(novice ? frac * 0.42 : frac);
+    this.verdict(false, why);
+  }
   /** la mecánica salió bien: destello, favor divino y algo de aire */
   win(text) {
     const { fx } = this.ctx;
@@ -548,11 +654,8 @@ export class God {
     this.sfx('guard_break');
     this.sfx('crit');
     favors.add(38);
+    this.verdict(true, text || 'Ahora golpéalo');
     heal(player.maxHp * 0.12);
-
-    if (text) {
-      this.cine.note(text);
-    }
   }
   /** secuencia de teclas contra el reloj */
   *keys(n, T) {
@@ -829,6 +932,8 @@ export class God {
     this.extra.length = 0;
     this.maxMarks = 0;
     this.enc.clear();
+    guide.clear();
+    this.mec = null;
     this.ctx?.dim?.(1);
 
     if (this.ctx) {
@@ -866,7 +971,7 @@ export class God {
           this.mode = 'mecanica';
           this.poise = 0;
           game.run?.save?.();
-          this.interrupt(this['gate' + n]());
+          this.interrupt(this.threshold(n));
         } else if (this.pendBreak && this.mode === 'combate') {
           this.pendBreak = false;
           hitStop(0.08);
@@ -903,6 +1008,7 @@ export class God {
     this.root.position.set(this.pos.x, this.air, this.pos.z);
     this.root.rotation.y = this.ry;
     this.animate(dt);
+    this.watch();
 
     if (this.model) {
       const U = this.model.uniforms;
@@ -916,6 +1022,16 @@ export class God {
     }
   }
   animate() {}
+  /** encuadre del duelo: el jugador manda, pero el dios nunca se sale del cuadro */
+  watch() {
+    const T = CAM.to;
+    const d = flat(this.pos, player.pos);
+    const on = !this.dead && options.camDin !== false;
+    T.foc.copy(this.pos).setY(1 + this.height * 0.3);
+    T.w = on ? 0.32 * clamp((d - 1.5) / 5, 0, 1) : 0;
+    T.dist = this.camD * (1 + (on ? 0.2 * clamp((d - 7) / 12, 0, 1) : 0));
+    CAM.k = 1.7;
+  }
 
   // ---------------- entrada
   key(e) {

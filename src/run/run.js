@@ -30,6 +30,7 @@ import { createFuego } from './campfire.js';
 import { createLeccion, aprendido } from './tutorial.js';
 import { RECUERDO } from '../enemies/nameless.js';
 import { SN } from '../story/dialogues.js';
+import { guide } from '../enemies/shared/guide.js';
 import { MARGEN, PASO_JEFE, ADIOS } from '../story/lore.js';
 
 /** quién acude en ayuda de cada jefe */
@@ -802,6 +803,39 @@ export function createRun(X) {
     panels.banner(msg, 'Está expuesto: ¡golpea con todo!');
   }
 
+  /** la orden fija de los jefes de la primera mazmorra: qué hacer y dónde, en cada momento */
+  const PUNTOS = ['mec_a', 'mec_b'];
+
+  function orienta() {
+    const g = !ent && foe && !foe.dead && P.alive ? mech?.guia?.() : null;
+
+    if (!g) {
+      if (orienta.on) {
+        orienta.on = false;
+        guide.clear();
+      }
+
+      return;
+    }
+
+    orienta.on = true;
+    const open = !foe.ward && foe.exposed > 0;
+    guide.mission(
+      open
+        ? { id: 'mec', title: g.title, todo: 'Está expuesto: ¡golpéalo con todo!', tone: 'bien' }
+        : { id: 'mec', ...g },
+    );
+    PUNTOS.forEach((id, i) => {
+      const q = open ? null : g.at?.[i];
+
+      if (q) {
+        guide.point(id, q.p, q);
+      } else {
+        guide.unpoint(id);
+      }
+    });
+  }
+
   const MECH = {
     coloso(e) {
       const rise = (p, q) => {
@@ -824,6 +858,44 @@ export function createRun(X) {
 
       show(true, false, false);
       return {
+        guia() {
+          if (!e.ward) {
+            return { title: 'Coloso', todo: 'Sin armadura: golpéalo', step: '' };
+          }
+
+          // detrás del pilar más cercano, en línea con él
+          let best = null;
+          let bd = Infinity;
+
+          for (const p of PIL) {
+            const d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z);
+
+            if (p.up && d < bd) {
+              bd = d;
+              best = p;
+            }
+          }
+
+          const todo = 'Ponte detrás de un pilar y deja que embista contra él';
+          const step = `Armadura: ${e.pieces} ${e.pieces === 1 ? 'pieza' : 'piezas'}`;
+
+          if (!best) {
+            return { title: 'Rompe su armadura', todo: 'Espera a que se alce otro pilar', step };
+          }
+
+          const d = V(best.x - e.pos.x, 0, best.z - e.pos.z).normalize();
+          const at = V(best.x, 0, best.z).addScaledVector(d, best.r + 1.7);
+          at.x = Math.max(-12.5, Math.min(12.5, at.x));
+          at.z = Math.max(-12.5, Math.min(12.5, at.z));
+          const here = Math.hypot(at.x - P.pos.x, at.z - P.pos.z) < 1.8;
+          return {
+            title: 'Rompe su armadura',
+            todo: here ? 'Bien: quédate aquí y esquiva cuando embista' : todo,
+            step,
+            tone: here ? 'bien' : '',
+            at: [{ p: at, kind: 'ir', r: 1.3, label: 'Ponte aquí' }],
+          };
+        },
         hud: () =>
           e.ward ? 'Armadura ' + '◆'.repeat(e.pieces) + '◇'.repeat(3 - e.pieces) : 'Sin armadura',
         pillarAt(pos, d, r) {
@@ -959,6 +1031,34 @@ export function createRun(X) {
       show(false, true, false);
       put(...home);
       return {
+        guia() {
+          if (!e.ward) {
+            return { title: 'Reina', todo: 'Égida rota: golpéala', step: '' };
+          }
+
+          const lit = BRA.filter((b) => b.lit).length;
+          const step = `Braseros: ${lit} de 3`;
+
+          if (carry <= 0) {
+            return {
+              title: 'Derrite su égida',
+              todo: 'Recoge la brasa del centro',
+              step,
+              at: [{ p: ember.position, kind: 'toma', r: 1.3, label: 'Brasa' }],
+            };
+          }
+
+          const [b] = BRA.filter((q) => !q.lit).sort(
+            (m, n) =>
+              Math.hypot(m.x - P.pos.x, m.z - P.pos.z) - Math.hypot(n.x - P.pos.x, n.z - P.pos.z),
+          );
+          return {
+            title: 'Derrite su égida',
+            todo: 'Lleva la brasa a un brasero apagado',
+            step: `${step} · se apaga en ${Math.ceil(carry)} latidos`,
+            at: b ? [{ p: V(b.x, 0, b.z), kind: 'ir', r: 2, h: 3.4, label: 'Enciéndelo' }] : [],
+          };
+        },
         hud: () =>
           e.ward
             ? 'Égida ' +
@@ -1099,6 +1199,19 @@ export function createRun(X) {
       fresh(3);
       show(false, false, true);
       return {
+        guia() {
+          if (!e.ward) {
+            return { title: 'Heraldo', todo: 'Velo roto: golpéalo', step: '' };
+          }
+
+          const q = PLA.find((z) => z.i === seq[k]);
+          return {
+            title: 'Rompe su velo',
+            todo: 'Pisa los sellos en el orden que flota sobre su cabeza',
+            step: `Ahora: ${sym[seq[k]]} (${k + 1} de ${seq.length}). Quédate encima hasta que se encienda`,
+            at: q ? [{ p: V(q.x, 0, q.z), kind: 'ir', r: 1.5, label: `Pisa: ${sym[q.i]}` }] : [],
+          };
+        },
         hud: () =>
           e.ward
             ? 'Orden: ' + seq.map((s, i) => (i < k ? '✓' : i === k ? '▶' : '') + sym[s]).join(' · ')
@@ -1233,6 +1346,15 @@ export function createRun(X) {
 
       pon();
       return {
+        guia: () => ({
+          title: e.costra > 0 ? `Costra de ${EL[e.element].label}` : 'Sin costra',
+          todo:
+            e.costra > 0
+              ? 'Golpéalo con dos elementos distintos para romper la costra'
+              : 'Ahora sí le duele: ¡golpéalo!',
+          step: '',
+          tone: e.costra > 0 ? '' : 'bien',
+        }),
         hud: () =>
           (e.costra > 0
             ? `Costra de ${EL[e.element].label}: combina dos elementos`
@@ -1575,6 +1697,7 @@ export function createRun(X) {
     mech?.end();
     mech = null;
     ctx.mech = null;
+    orienta();
     foe = null;
     show(false, false, false);
     R.id = id;
@@ -2260,6 +2383,7 @@ export function createRun(X) {
       mech?.end();
       mech = null;
       ctx.mech = null;
+      orienta();
       foe = null;
       show(false, false, false);
       shopG.visible = false;
@@ -2505,6 +2629,7 @@ export function createRun(X) {
         show(false, false, false);
         mech = null;
         ctx.mech = null;
+        orienta();
 
         if (e.god) {
           caeDios(e);
@@ -3010,6 +3135,7 @@ export function createRun(X) {
         }
 
         mech?.update(dt, performance.now() / 1000);
+        orienta();
 
         if (foe && !foe.dead && !fade && !ent) {
           const w = foe.ward;

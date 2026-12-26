@@ -1,5 +1,18 @@
 # Cambios
 
+## 0.17.0
+
+- Guía de mecánicas en todos los jefes de las dos zonas: una tarjeta dice qué hacer en una frase, el suelo marca dónde y una flecha a los pies lleva hasta allí. Verde es ir, azul es tocar, dorado es golpear y rojo es apartarse.
+- Antes de cada mecánica hay unos latidos de calma para leerla. La primera vez que ves una, el tiempo es más largo y fallar cuesta menos de la mitad. Al fallar, el juego explica por qué.
+- Sobek nuevo, esculpido desde un cuerpo humano real: cabeza de cocodrilo, cola, nemes, corona, faldón plisado y una alabarda. Once ataques y unas treinta posturas propias, con los pies plantados y tela, cola y tocado con inercia.
+- Jepri y Serket pisan de verdad: cada pata apoya en un punto del suelo y solo se levanta para dar el paso. Cargan el cuerpo antes de golpear, acusan los golpes, vuelan, saltan y caen con peso.
+- Apofis recoge el cuello en S antes de atacar, se ladea en las curvas, forcejea cuando clava los colmillos y se le ve tragar la luz.
+- Cambios de fase con escena propia en los cinco jefes: acusan el golpe, se rehacen y rugen mientras la cámara los rodea. Entradas y muertes rehechas.
+- Vharos: animación nueva de todo el cuerpo. Los golpes caen en arco, el peso le sube por el brazo, cambia el apoyo de las manos, respira y busca con el oído ladeando la cabeza.
+- Vharos: dos ataques nuevos. La palmada, y la mano azul, que se puede romper si la golpeas a tiempo. Un medidor dice si te oye, y una marca, dónde cree que estás.
+- La cámara encuadra a los dioses de la segunda zona para que nunca queden fuera de la vista.
+- Apofis tiene algo menos de vida.
+
 ## 0.16.3
 
 - Control en la tienda, los dones y el mapa: siempre hay algo marcado, se ve con claridad y sigue marcado después de comprar o repartir.

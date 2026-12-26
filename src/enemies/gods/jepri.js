@@ -2,7 +2,10 @@
 import { aim, player } from '../../core/state.js';
 import { damageEnemy } from '../../combat/damage.js';
 import { loadAnomaly } from '../anomaly-model.js';
+import { guide } from '../shared/guide.js';
+import { createActor } from './actor.js';
 import { God, Prop, TAU, UP, V, clamp, ease, flat, lerp, rnd, sgn, wrap } from './god.js';
+import { createLegs } from './legs.js';
 import { disc, obelisk, plasma } from './props.js';
 import { spawnScarab } from './scarab.js';
 
@@ -30,6 +33,177 @@ const D = {
   openT: 5,
 };
 
+/** canales del cuerpo en reposo. Inclinación negativa: la frente se levanta */
+const REST = {
+  y: 0,
+  z: 0,
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  thorax: 0,
+  head: 0,
+  frontR: 0,
+  frontL: 0,
+  reach: 0,
+  wing: 0,
+  flip: 0,
+  tuck: 0,
+  curl: 0,
+};
+const TUNE = {
+  y: [3.4, 0.6],
+  z: [4, 0.75],
+  pitch: [3.6, 0.62],
+  roll: [3, 0.55],
+  yaw: [4, 0.7],
+  thorax: [3, 0.5],
+  head: [2.8, 0.42],
+  frontR: [5, 0.62],
+  frontL: [5, 0.62],
+  reach: [5, 0.7],
+  wing: [2.8, 0.5],
+  flip: [1.7, 0.42],
+  tuck: [3, 0.8],
+  curl: [0.9, 1],
+};
+const P = {
+  // carga el peso atrás y levanta la frente
+  alza: {
+    y: 0.16,
+    z: -0.3,
+    pitch: -0.42,
+    thorax: -0.26,
+    head: -0.3,
+    frontR: 1.1,
+    frontL: 1.1,
+    wing: 0.12,
+  },
+  empuja: {
+    y: -0.12,
+    z: 0.75,
+    pitch: 0.12,
+    thorax: 0.1,
+    head: 0.2,
+    frontR: 0.5,
+    frontL: 0.5,
+    reach: 1,
+  },
+  cargaR: {
+    y: 0.05,
+    z: -0.35,
+    pitch: -0.24,
+    roll: 0.17,
+    yaw: -0.34,
+    thorax: -0.18,
+    head: -0.2,
+    frontR: 1.25,
+  },
+  tajoR: {
+    y: -0.16,
+    z: 0.6,
+    pitch: 0.14,
+    roll: -0.1,
+    yaw: 0.3,
+    thorax: 0.12,
+    head: 0.12,
+    frontR: 0.25,
+    reach: 0.9,
+  },
+  cargaL: {
+    y: 0.05,
+    z: -0.35,
+    pitch: -0.24,
+    roll: -0.17,
+    yaw: 0.34,
+    thorax: -0.18,
+    head: -0.2,
+    frontL: 1.25,
+  },
+  tajoL: {
+    y: -0.16,
+    z: 0.6,
+    pitch: 0.14,
+    roll: 0.1,
+    yaw: -0.3,
+    thorax: 0.12,
+    head: 0.12,
+    frontL: 0.25,
+    reach: 0.9,
+  },
+  sube: {
+    y: 0.3,
+    z: -0.5,
+    pitch: -0.62,
+    thorax: -0.34,
+    head: -0.35,
+    frontR: 1.35,
+    frontL: 1.35,
+    wing: 0.22,
+  },
+  clava: {
+    y: -0.3,
+    z: 0.8,
+    pitch: 0.24,
+    thorax: 0.2,
+    head: 0.3,
+    frontR: 0.05,
+    frontL: 0.05,
+    reach: 1,
+  },
+  agacha: { y: -0.42, z: -0.1, pitch: 0.1, thorax: 0.1, head: 0.2, wing: 0.25 },
+  vuela: { y: 0.1, pitch: -0.3, thorax: 0.12, head: 0.3, wing: 1, tuck: 1 },
+  pica: { y: 0, pitch: 0.55, thorax: 0.1, head: 0.1, wing: 0.55, tuck: 0.75 },
+  cae: { y: -0.5, pitch: 0.12, thorax: 0.16, head: 0.3, wing: 0.4 },
+  abre: {
+    y: 0.22,
+    z: -0.2,
+    pitch: -0.2,
+    thorax: -0.2,
+    head: -0.3,
+    wing: 0.8,
+    frontR: 0.35,
+    frontL: 0.35,
+  },
+  cava: {
+    y: -0.35,
+    z: 0.3,
+    pitch: 0.42,
+    thorax: 0.22,
+    head: 0.35,
+    frontR: 0.5,
+    frontL: 0.5,
+    reach: 0.6,
+  },
+  golpe: {
+    y: 0.1,
+    z: -0.7,
+    pitch: -0.36,
+    roll: 0.22,
+    thorax: -0.3,
+    head: -0.4,
+    wing: 0.35,
+    frontR: 0.8,
+    frontL: 0.5,
+  },
+};
+/** seis patas en dos trípodes alternos */
+const LEGS = [
+  ['R', -1],
+  ['L', 1],
+].flatMap(([s, g]) =>
+  [
+    [0.62, 0.72],
+    [0.95, 0.05],
+    [0.78, -0.72],
+  ].map(([ex, ez], i) => ({
+    f: `f${s}${i}`,
+    t: `t${s}${i}`,
+    tip: V(g * (ex * 0.42 + 0.2), -1.26, ez * 0.42 + (i ? -0.05 : 0.16)),
+    group: (i + (g > 0 ? 1 : 0)) % 2,
+    side: g,
+  })),
+);
+
 export async function load() {
   D.data = await loadAnomaly('jepri');
 }
@@ -38,23 +212,20 @@ export class Jepri extends God {
   constructor(scene, _, o) {
     super(scene, D, o);
     this.air = -4;
-    this.wing = 0;
-    this.flip = 0;
-    this.lift = 0;
-    this.gait = 0;
-    this.legs = [];
+    this.tilt = { x: 0, z: 0 };
+    this.prev = this.pos.clone();
+    this.vel3 = V();
+    this.act3 = createActor(REST, TUNE);
+    this.legs = createLegs(this.model, LEGS, D.scale, {
+      reach: 0.9,
+      onStep: (p, v) => {
+        if (v > 1.5 && Math.random() < 0.5) {
+          this.ctx.fx.burst('dust', p, null, 0.3);
+        }
 
-    for (const s of ['R', 'L']) {
-      for (let i = 0; i < 3; i++) {
-        this.legs.push({
-          g: s === 'R' ? -1 : 1,
-          i,
-          f: this.B[`f${s}${i}`],
-          t: this.B[`t${s}${i}`],
-          ph: ((i + (s === 'R' ? 0 : 1)) % 2) * 0.5,
-        });
-      }
-    }
+        this.sfx('footstep_stone', p, { pitch: 0.9, vol: 0.35 });
+      },
+    });
   }
   menu() {
     const d = flat(this.pos, player.pos);
@@ -75,7 +246,7 @@ export class Jepri extends God {
   /** empuja un sol que rebota; un golpe tuyo se lo devuelve */
   *sol() {
     yield* this.face(0.5, 6);
-    this.pose('alza');
+    this.act3.play([[0.55, P.alza]], { hold: true });
     const s = plasma(1.25, SOL);
     const at = () => this.pos.clone().addScaledVector(this.dir, 3);
     const b = new Prop(this, s, at().setY(1.3), {
@@ -102,8 +273,13 @@ export class Jepri extends God {
 
     this.tip('sol', 'Golpea el sol para devolvérselo');
     this.tele('line', this.pos, { dir: this.dir, len: 18, w: 2.6, dur: 0.55 });
+    this.act3.play([
+      [0.4, { ...P.alza, z: -0.55, pitch: -0.5 }],
+      [0.52, P.empuja, 'in'],
+      [0.85, P.empuja],
+      [1.4, {}],
+    ]);
     yield 0.5;
-    this.pose('empuja', 0.4);
     b.hold = false;
     b.vel.copy(this.dir).multiplyScalar(9 + this.phase * 1.2);
     b.life = 11;
@@ -206,35 +382,67 @@ export class Jepri extends God {
   *pinzas() {
     yield* this.approach(4.2, 2, 6.5);
     const n = this.phase > 2 ? 3 : 2;
+    const F = [];
+    let t = 0;
+
+    // un solo gesto: cada tajo se carga con el cuerpo que dejó el anterior
+    for (let i = 0; i < n; i++) {
+      const fin = i === n - 1;
+      const T = 0.16 + (fin ? 0.72 : 0.5) * this.fast;
+      const [a, b] = fin ? [P.sube, P.clava] : i % 2 ? [P.cargaL, P.tajoL] : [P.cargaR, P.tajoR];
+      F.push([t + T * 0.55, a], [t + T * 0.82, a], [t + T - 0.02, b, 'in'], [t + T + 0.14, b]);
+      t += T + 0.22;
+    }
+
+    F.push([t + 0.25, P.clava], [t + 0.8, {}]);
+    this.act3.play(F);
 
     for (let i = 0; i < n; i++) {
       yield* this.face(0.16, 9);
       const fin = i === n - 1;
       const T = (fin ? 0.72 : 0.5) * this.fast;
       this.tele('cone', this.pos, { r: 5.4, arc: fin ? 1.5 : 1.9, dur: T, unblockable: false });
-      this.pose('sube', T);
       yield T;
-      this.pose('clava', 0.2);
-      this.sfx('swing_heavy', this.pos, { pitch: 0.7 });
+      this.sfx('swing_heavy', this.pos, { pitch: fin ? 0.55 : 0.75 });
       this.melee({ range: 5.2, arc: fin ? 1.6 : 2, dmg: fin ? 46 : 32, heavy: fin });
-      this.ctx.fx.burst('dust', this.pos.clone().addScaledVector(this.dir, 3.4), null, 1.4);
-      this.ctx.shake(0.25);
+      const p = this.pos.clone().addScaledVector(this.dir, 3.4);
+      this.ctx.fx.burst('dust', p, null, 1.4);
+
+      if (fin) {
+        this.ctx.fx.burst('stone', p, null, 1.2);
+        this.ctx.fx.decal('crack', p, 2.4);
+        this.sfx('slam', p, { pitch: 0.7 });
+      }
+
+      this.ctx.shake(fin ? 0.45 : 0.2);
       yield 0.22;
     }
 
     yield 0.6;
   }
-  *vuelo() {
-    this.pose('vuela');
+  /** se agacha, abre los élitros y salta al aire */
+  *rise(h, T = 0.6) {
+    this.flying = true;
+    this.act3.play(
+      [
+        [0.2, P.agacha],
+        [0.34, P.vuela, 'out'],
+      ],
+      { hold: true },
+    );
     this.sfx('whirl', this.pos, { pitch: 1.5 });
+    yield 0.2;
+    this.ctx.fx.burst('dust', this.pos, null, 2);
     let t = 0;
 
-    while (t < 0.6) {
+    while (t < T) {
       t += this.dt;
-      this.air = ease(t / 0.6) * 4.5;
+      this.air = h * (1 - (1 - Math.min(1, t / T)) ** 2.4);
       yield;
     }
-
+  }
+  *vuelo() {
+    yield* this.rise(4.5);
     const n = 2 + this.phase;
 
     for (let i = 0; i < n; i++) {
@@ -242,40 +450,64 @@ export class Jepri extends God {
       const T = 0.85 * this.fast;
       this.tele('circle', to, { r: 3.3, dur: T });
       const a = this.pos.clone();
-      t = 0;
+      let t = 0;
+      this.act3.play(
+        [
+          [T * 0.5, P.vuela],
+          [T * 0.76, { ...P.vuela, pitch: -0.55, y: 0.5 }],
+          [T * 0.86, P.pica, 'in'],
+          [T, P.cae, 'in'],
+          [T + 0.16, P.cae],
+        ],
+        { hold: true },
+      );
 
       while (t < T) {
         t += this.dt;
         const u = Math.min(1, t / T);
         this.turnTo(to, 6);
         this.pos.lerpVectors(a, to, ease(Math.min(1, u * 1.25)));
-        this.air = u < 0.8 ? 4.5 : 4.5 * (1 - ((u - 0.8) / 0.2) ** 2);
+        this.air = u < 0.8 ? 4.5 + Math.sin(u * 9) * 0.2 : 4.5 * (1 - ((u - 0.8) / 0.2) ** 2);
         yield;
       }
 
       this.air = 0;
+      this.act3.kick('y', -3);
       this.boom(to, 3.3);
       this.area({ shape: 'circle', pos: to, r: 3.3, dmg: 44 });
-      yield 0.12;
+      yield 0.14;
 
       if (i < n - 1) {
+        this.act3.play([[0.12, P.vuela, 'out']], { hold: true });
         t = 0;
 
-        while (t < 0.25) {
+        while (t < 0.28) {
           t += this.dt;
-          this.air = (t / 0.25) * 4.5;
+          this.air = ease(Math.min(1, t / 0.28)) * 4.5;
           yield;
         }
       }
     }
 
     this.air = 0;
-    this.pose('');
+    this.flying = false;
+    this.act3.play([
+      [0.25, P.cae],
+      [0.75, {}],
+    ]);
     yield 0.9;
   }
   /** se entierra y sale bajo tus pies */
   *tunel() {
-    this.pose('alza');
+    this.flying = true;
+    this.act3.play(
+      [
+        [0.2, P.alza, 'out'],
+        [0.42, P.cava, 'in'],
+      ],
+      { hold: true },
+    );
+    yield 0.22;
     this.ctx.fx.burst('dust', this.pos, null, 2.4);
     this.sfx('quake', this.pos, { vol: 0.7 });
     let t = 0;
@@ -311,6 +543,13 @@ export class Jepri extends God {
     this.tele('circle', p, { r: 3.6, dur: 0.62 });
     yield 0.62;
     this.under = this.ward = false;
+    this.act3.play([
+      [0.06, P.sube, 'out'],
+      [0.24, { ...P.sube, tuck: 0.6, wing: 0.7 }],
+      [0.42, P.cae, 'in'],
+      [0.6, P.cae],
+      [1.1, {}],
+    ]);
     this.boom(p, 3.6, 1.2);
     this.area({ shape: 'circle', pos: p, r: 3.6, dmg: 52 });
     this.wave(p, { r0: 3.4, r1: 11, speed: 9, dmg: 24 });
@@ -323,11 +562,17 @@ export class Jepri extends God {
     }
 
     this.air = 0;
+    this.flying = false;
     this.pose('');
     yield 0.8;
   }
   *enjambre() {
-    this.pose('abre', 1.4);
+    this.act3.play([
+      [0.3, P.agacha],
+      [0.55, P.abre, 'out'],
+      [1.4, P.abre],
+      [1.9, {}],
+    ]);
     this.sfx('enemy_wind', this.pos, { pitch: 1.6 });
     this.say('Aplasta a sus crías antes de que lleguen a él: lo curan');
 
@@ -340,7 +585,12 @@ export class Jepri extends God {
     yield 0.6;
   }
   *lluvia() {
-    this.pose('abre', 2.4);
+    this.act3.play([
+      [0.3, P.agacha],
+      [0.55, P.abre, 'out'],
+      [2.6, P.abre],
+      [3.1, {}],
+    ]);
     this.sfx('charge_boss', this.pos, { pitch: 1.4 });
 
     for (let i = 0; i < 7 + this.phase * 2; i++) {
@@ -361,11 +611,15 @@ export class Jepri extends God {
     this.ward = true;
     this.ball?.quit();
     this.ball = null;
-    this.pose('vuela');
-    yield* this.moveTo(V(0, 0, -9), 1, 3);
+    yield* this.glide(V(0, 0, -9));
     this.ry = 0;
-    this.pose('alza');
-    this.cine.title('Amanecer', 'Pon un obelisco entre el sol y tú');
+    this.act3.play(
+      [
+        [0.4, P.cae, 'out'],
+        [0.9, P.sube],
+      ],
+      { hold: true },
+    );
     const sun = plasma(2.2, SOL);
     sun.position.set(0, 6.2, -9);
     this.scene.add(sun);
@@ -384,6 +638,7 @@ export class Jepri extends God {
       this.scene.add(w);
       this.extra.push(w);
       p.shade = w;
+      p.n = OBEL.findIndex((o) => o[0] === x && o[1] === z);
       return p;
     });
     let t = 0;
@@ -399,8 +654,21 @@ export class Jepri extends God {
       yield;
     }
 
+    // la sombra más cercana queda marcada; si estás dentro, la tarjeta lo dice
+    const spot = (p) => {
+      const a = Math.atan2(p.pos.x, p.pos.z + 9);
+      return V(p.pos.x + Math.sin(a) * 3.4, 0, p.pos.z + Math.cos(a) * 3.4);
+    };
+    const order = 'Escóndete detrás de un obelisco, en su sombra azul';
+    const novice = !guide.known('jepri1');
+    let burned = 0;
+    L.forEach((p, i) =>
+      guide.point('sombra' + i, spot(p), { kind: 'ir', r: 1.2, label: 'Sombra' }),
+    );
+    yield* this.brief('jepri1', 'Amanecer', order, 'El sol estalla tres veces');
+
     for (let n = 0; n < 3; n++) {
-      const T = [5, 4, 3.4][n];
+      const T = [5, 4, 3.4][n] + (novice ? 0.9 : 0);
       t = 0;
       let k = 0.6;
 
@@ -408,6 +676,12 @@ export class Jepri extends God {
         t += this.dt;
         sun.userData.tick(this.dt * (1 + (t / T) * 4));
         sun.scale.setScalar(1 + 0.5 * (t / T) + 0.04 * Math.sin(t * 20));
+        const safe = L.some((p) => p.c && this.shaded(p));
+        this.ask(
+          safe ? 'A salvo: no salgas de la sombra' : order,
+          `Estallido ${n + 1} de 3`,
+          safe ? 'bien' : '',
+        );
         this.enc.set('sol', {
           label: 'El sol estalla',
           frac: 1 - t / T,
@@ -431,7 +705,9 @@ export class Jepri extends God {
       this.ctx.shake(1);
 
       if (!ok) {
-        this.smite(0.62);
+        burned++;
+        this.smite(novice ? 0.26 : 0.55);
+        this.ask('Te alcanzó la luz: ponte donde el obelisco tape el sol', '', 'mal');
       }
 
       // cada estallido se lleva un obelisco, y nunca el mismo rincón
@@ -451,8 +727,37 @@ export class Jepri extends God {
     sun.removeFromParent();
     this.ward = false;
     this.fast = 0.92;
-    this.win('El sol se apaga un instante');
-    yield* this.open(5.5, 'Quedó sin sol: golpea');
+
+    if (burned < 3) {
+      this.win(
+        burned ? 'El sol se apagó: ¡golpéalo ahora!' : 'Ni un rayo te tocó: ¡golpéalo ahora!',
+      );
+      yield* this.open(burned ? 5 : 6.5);
+    } else {
+      this.verdict(false, 'La luz te alcanzó las tres veces: la sombra cae detrás del obelisco');
+      this.act3.play([[0.6, {}]]);
+      yield 0.8;
+    }
+  }
+  /** vuela hasta `p` y se posa */
+  *glide(p) {
+    yield* this.rise(2.6, 0.3);
+    const a = this.pos.clone();
+    let t = 0;
+
+    while (t < 0.75) {
+      t += this.dt;
+      const u = Math.min(1, t / 0.75);
+      this.pos.lerpVectors(a, p, ease(u)).setY(0);
+      this.air = 2.6 * (1 - u ** 3);
+      yield;
+    }
+
+    this.air = 0;
+    this.flying = false;
+    this.act3.kick('y', -3);
+    this.ctx.fx.burst('dust', this.pos, null, 1.8);
+    this.sfx('slam', this.pos, { pitch: 0.8, vol: 0.7 });
   }
   shaded(p) {
     const a = V(p.pos.x, 0, p.pos.z + 9);
@@ -475,6 +780,7 @@ export class Jepri extends God {
 
     p.c = null;
     p.shade.removeFromParent();
+    guide.unpoint('sombra' + p.n);
     this.ctx.fx.burst('rocks', p.pos.clone().setY(1.4), UP, 1.4);
     this.sfx('rocks', p.pos);
     p.quit();
@@ -484,16 +790,28 @@ export class Jepri extends God {
     this.ward = true;
     this.ball?.quit();
     this.ball = null;
-    this.pose('vuela');
-    yield* this.moveTo(V(0, 0, 0), 0.9, 3);
-    this.pose('abre', 30);
-    this.cine.title('Las doce horas', 'Tócalas antes de que lleguen a él');
+    yield* this.glide(V());
+    this.act3.play(
+      [
+        [0.3, P.cae, 'out'],
+        [0.8, P.abre],
+      ],
+      { hold: true },
+    );
+    const order = 'Toca los soles pequeños antes de que lleguen a Jepri';
+    yield* this.brief(
+      'jepri2',
+      'Las doce horas',
+      order,
+      'Basta con pasar por encima. Si traga cinco, estalla',
+    );
     let eaten = 0;
     let left = 12;
     const mk = (i) => {
       const a = i * 2.399;
       const s = plasma(0.62, 0xffc040);
-      new Prop(this, s, V(Math.sin(a) * 13, 0.9, Math.cos(a) * 13), {
+      const id = 'hora' + i;
+      const q = new Prop(this, s, V(Math.sin(a) * 13, 0.9, Math.cos(a) * 13), {
         off: true,
         tick: (p, dt) => {
           s.userData.tick(dt);
@@ -506,16 +824,21 @@ export class Jepri extends God {
             this.sfx('soul_in', p.pos);
             this.ctx.fx.nova(p.pos.clone().setY(0.05), { element: 'luz', r: 2, dur: 0.3 });
             left--;
+            guide.unpoint(id);
             p.quit();
           } else if (l < 2) {
             eaten++;
             left--;
+            guide.unpoint(id);
+            this.act3.kick('y', 3);
+            this.act3.kick('wing', 5);
             this.sfx('level_up', this.pos, { pitch: 0.6 });
             this.ctx.fx.nova(V(0, 0.05, 0), { element: 'fuego', r: 4, dur: 0.4 });
             p.quit();
           }
         },
       });
+      guide.point(id, () => q.pos, { kind: 'toma', r: 1.1, h: 2.2, label: 'Tócalo' });
     };
 
     let i = 0;
@@ -552,6 +875,7 @@ export class Jepri extends God {
         );
       }
 
+      this.ask(order, `Faltan ${left}`);
       this.enc.set('soles', {
         label: 'Horas que alcanzó',
         n: eaten,
@@ -577,23 +901,34 @@ export class Jepri extends God {
     this.fast = 0.84;
 
     if (eaten >= 5) {
-      this.cine.note('Se tragó las horas');
       this.ctx.fx.nova(V(0, 0.05, 0), { element: 'fuego', r: 24, dur: 0.8 });
-      this.smite(0.6);
+      this.fail(0.6, 'Tragó cinco soles: corta el paso al más cercano a él');
       this.hp = Math.min(this.maxHp * 0.6, this.hp + this.maxHp * 0.04);
       yield 1;
     } else {
-      this.win('Las horas son tuyas');
-      yield* this.open(eaten ? 5 : 7, 'Tiene hambre: golpea');
+      this.win('Las horas son tuyas: ¡golpéalo ahora!');
+      yield* this.open(eaten ? 5 : 7);
     }
   }
   /** estrella blanca: se enrosca sobre el último sol */
   *gate3() {
     this.ball?.quit();
     this.ball = null;
-    this.pose('vuela');
-    yield* this.moveTo(V(0, 0, 0), 0.9, 3);
-    this.pose('alza');
+    yield* this.glide(V());
+    this.act3.play(
+      [
+        [0.3, P.cae, 'out'],
+        [0.9, P.sube],
+      ],
+      { hold: true },
+    );
+    yield* this.brief(
+      'jepri3',
+      'El último sol',
+      'Golpéalo sin parar hasta romper su barra blanca',
+      'Las olas de fuego tienen huecos: crúzalas por ahí o esquivando',
+    );
+    guide.point('jepri', () => this.pos, { kind: 'golpea', r: 2.2, h: 4 });
     const s = plasma(1.5, 0xfff0c0);
     s.position.set(0, 4.6, 0);
     this.scene.add(s);
@@ -620,14 +955,15 @@ export class Jepri extends God {
       },
     });
     s.removeFromParent();
+    guide.unpoint('jepri');
 
     if (!ok) {
       this.ctx.fx.nova(V(0, 0.05, 0), { element: 'fuego', r: 26, dur: 0.9 });
       this.sfx('explosion', V(), { pitch: 0.5 });
-      this.smite(0.85);
+      this.fail(0.85, 'No rompiste su barra blanca a tiempo');
       yield 0.8;
     } else {
-      yield* this.open(6.5, 'Se partió el último sol');
+      yield* this.open(6.5);
     }
 
     this.fast = 0.76;
@@ -646,83 +982,264 @@ export class Jepri extends God {
     this.onRa();
   }
 
+  hit(h = {}) {
+    const r = super.hit(h);
+
+    if (h.stagger !== 0 && !this.dead) {
+      const k = h.heavy ? 1 : 0.45;
+      this.act3.kick('roll', sgn() * 1.6 * k);
+      this.act3.kick('y', -1.4 * k);
+      this.act3.kick('head', 2.4 * k);
+    }
+
+    return r;
+  }
+
   // ---------------- cuerpo
   pose(n, T = 0) {
-    this.po = n;
-    this.poT = 0;
-    this.poD = T;
+    const A = this.act3;
+
+    if (n === 'caido') {
+      // sale despedido, gira en el aire y queda pataleando boca arriba; al final se balancea y se voltea
+      A.play([
+        [0.12, P.golpe, 'out'],
+        [0.34, { ...P.golpe, y: 1, flip: 0.45 }, 'out'],
+        [0.62, { flip: 1, wing: 0.15 }, 'in'],
+        [T - 0.75, { flip: 1, wing: 0.12 }],
+        [T - 0.55, { flip: 0.9, wing: 0.4 }],
+        [T - 0.32, { flip: 1.1, wing: 0.7 }],
+        [T - 0.05, { flip: 0, y: 0.7, wing: 0.5 }, 'in'],
+        [T + 0.2, P.cae],
+        [T + 0.6, {}],
+      ]);
+      this.run(
+        (function* (g) {
+          yield 0.62;
+          g.sfx('slam', g.pos, { pitch: 0.6 });
+          g.ctx.shake(0.35);
+          g.ctx.fx.burst('dust', g.pos, null, 2);
+        })(this),
+        'eco',
+      );
+    } else if (n === 'cambio') {
+      A.play([
+        [0.12, P.golpe, 'out'],
+        [0.5, P.golpe],
+        [0.95, P.agacha],
+        [1.3, { ...P.agacha, y: -0.5, wing: 0 }],
+        [1.5, { ...P.sube, wing: 1 }, 'out'],
+        [2.4, { ...P.sube, wing: 1 }],
+        [2.9, {}],
+      ]);
+      this.run(
+        (function* (g) {
+          yield 1.42;
+          g.sfx('brute_roar', g.pos, { pitch: 1.25, vol: 0.9 });
+          g.sfx('explosion', g.pos, { pitch: 0.7, vol: 0.7 });
+          g.ctx.shake(0.7);
+          g.ctx.fx.nova(g.pos.clone().setY(0.05), { element: 'fuego', r: 8, dur: 0.6 });
+
+          for (let i = 0; i < 5; i++) {
+            g.ctx.fx.burst('embers', g.pos.clone().setY(1.6), UP, 2);
+            yield 0.16;
+          }
+        })(this),
+        'eco',
+      );
+    } else if (n === 'muerte') {
+      A.play(
+        [
+          [0.14, P.golpe, 'out'],
+          [0.5, { ...P.sube, wing: 0.9 }],
+          [0.95, { ...P.golpe, y: 0.8, flip: 0.45 }],
+          [1.3, { flip: 1, wing: 0.5 }, 'in'],
+          [3.4, { flip: 1, wing: 0.25, curl: 1 }],
+        ],
+        { hold: true },
+      );
+    } else if (!n && A.busy && this.mode !== 'combate') {
+      A.play([[Math.max(0.3, T), {}]]);
+    }
+  }
+  onStop() {
+    this.under = this.ward = this.flying = false;
+
+    if (this.state !== 'spawn') {
+      this.act3.play([[0.35, {}]]);
+    }
+
+    for (let i = 0; i < 12; i++) {
+      guide.unpoint('hora' + i);
+    }
+
+    guide.unpoint('jepri');
   }
   animate(dt) {
     const { B } = this;
-    this.poT += dt;
+    const A = this.act3;
 
     if (this.state === 'spawn') {
-      this.air = Math.min(0, -4 + this.stateT * 2.4);
+      // rompe el suelo empujando con la frente, se sacude y abre las alas
+      const u = clamp((this.stateT - 0.25) / 0.75, 0, 1);
+      this.air =
+        u < 1
+          ? -4 + 4.7 * (1 - (1 - u) ** 2.2)
+          : 0.7 * (1 - clamp((this.stateT - 1) / 0.18, 0, 1) ** 2);
 
-      if (this.air < 0 && Math.random() < dt * 14) {
-        this.ctx.fx.burst('dust', this.pos, null, 1.8);
+      if (!this.born) {
+        this.born = true;
+        this.sfx('quake', this.pos);
+        A.play([
+          [0.02, P.sube],
+          [0.95, { ...P.sube, tuck: 0.5 }],
+          [1.18, P.cae, 'in'],
+          [1.45, P.cae],
+          [1.7, { roll: 0.2, wing: 0.3 }],
+          [1.85, { roll: -0.2, wing: 0.3 }],
+          [2.0, { roll: 0.12, wing: 0.4 }],
+          [2.3, { ...P.abre, wing: 1 }, 'out'],
+          [3.2, { ...P.abre, wing: 1 }],
+          [3.7, {}],
+        ]);
       }
 
-      if (this.mode === 'intro' && this.stateT > 2.2 && this.ctx.ai !== false) {
+      if (!this.fell1 && this.stateT > 1.18) {
+        this.fell1 = true;
+        this.boom(this.pos, 3, 0.7);
+      }
+
+      if (!this.said && this.stateT > 2.25) {
+        this.said = true;
+        this.sfx('brute_roar', this.pos, { pitch: 1.3, vol: 0.8 });
+      }
+
+      if (this.air < 0 && Math.random() < dt * 18) {
+        this.ctx.fx.burst('dust', this.pos, null, 1.8);
+        this.ctx.fx.burst('stone', this.pos, null, 0.6);
+      }
+
+      if (this.mode === 'intro' && this.stateT > 3.5 && this.ctx.ai !== false) {
         this.state = 'move';
       }
+    } else if (this.dead) {
+      this.air = Math.max(0, this.air - dt * 9);
+    } else if (!this.flying) {
+      this.air -= clamp(this.air, -dt * 9, dt * 9);
     }
 
-    const n = this.po;
-    const to = (k, v, r = 8) => {
-      this[k] += (v - this[k]) * (1 - Math.exp(-dt * r));
-    };
-    to('flip', n === 'caido' || n === 'muerte' ? 1 : 0, n === 'caido' ? 7 : 5);
-    to('wing', n === 'vuela' ? 1 : n === 'abre' ? 0.75 : 0, 7);
-    to(
-      'lift',
-      n === 'alza' ? 1 : n === 'sube' ? 1.25 : n === 'clava' ? -0.3 : n === 'empuja' ? 0.3 : 0,
-      n === 'clava' ? 26 : 9,
-    );
-    const f = ease(clamp(this.flip, 0, 1));
-    const bd = this.body;
+    A.update(dt);
+    const v = A.v;
+    // la inercia del cuerpo: al arrancar se recuesta, al frenar se vence hacia delante
+    const g1 = this.vel3;
+    const k = 1 - Math.exp(-dt * 7);
+    const vx = dt > 0 ? (this.pos.x - this.prev.x) / dt : 0;
+    const vz = dt > 0 ? (this.pos.z - this.prev.z) / dt : 0;
+    this.prev.copy(this.pos);
+    const cs = Math.cos(this.ry);
+    const sn = Math.sin(this.ry);
+    const f = clamp(vx * sn + vz * cs, -14, 14);
+    const r = clamp(vx * cs - vz * sn, -14, 14);
+    const ax = f - g1.z;
+    const ar = r - g1.x;
+    g1.z += ax * k;
+    g1.x += ar * k;
+    const fly = clamp(this.air / 1.2, 0, 1);
+    this.tilt.x += (-ax * 0.035 + fly * g1.z * 0.035 - this.tilt.x) * k;
+    this.tilt.z += (ar * 0.03 - fly * g1.x * 0.04 - this.tilt.z) * k;
+    const flip = v.flip;
+    const up = 1 - clamp(flip, 0, 1);
     const S = D.scale;
-    bd.rotation.set(-this.lift * 0.24 * (1 - f), 0, f * Math.PI);
-    bd.position.y = f * 1.62 * S + Math.sin(f * Math.PI) * 1.3 + this.lift * 0.2;
-    const walk = this.speed + (this.air > 0.5 ? 0 : 0);
-    this.gait += dt * (walk ? walk * 0.42 : 0);
-    const amp = clamp(walk / 3, 0, 1);
-    const kick = f > 0.3 && !this.dead ? 1 : 0;
-    const fly = this.air > 0.6 ? 1 : 0;
+    const breath = Math.sin(this.t * 1.9);
+    const bd = this.body;
+    const rock = flip > 0.8 && !this.dead ? Math.sin(this.t * 5.2) * 0.11 : 0;
+    bd.rotation.set(
+      (v.pitch + this.tilt.x) * up + breath * 0.012,
+      v.yaw,
+      v.roll + this.tilt.z + flip * Math.PI + rock,
+      'YXZ',
+    );
+    const arc = Math.sin(clamp(flip, 0, 1) * Math.PI);
+    bd.position.set(
+      0,
+      (v.y + breath * 0.025) * S +
+        clamp(flip, 0, 1.1) * 1.62 * S +
+        arc * 1.1 +
+        fly * Math.sin(this.t * 6) * 0.1,
+      v.z * S * up,
+    );
 
-    for (const l of this.legs) {
-      const w = (this.gait + l.ph) * TAU;
-      const front = l.i === 0 ? this.lift : 0;
-      const up =
-        Math.max(0, Math.sin(w)) * 0.32 * amp + front * 0.62 + fly * 0.3 + (this.dead ? 0.7 : 0);
-      const sw = Math.cos(w) * 0.34 * amp - front * l.g * 0 - fly * 0.4;
+    // patas: pisan de verdad mientras está en pie; en el aire se recogen y boca arriba patalean
+    const kick = flip > 0.45 && !this.dead ? 1 : 0;
+    const tuck = Math.max(v.tuck, fly);
+    const curl = v.curl;
+
+    for (const [i, l] of this.legs.legs.entries()) {
+      const { side: g } = l;
+      const n = i % 3;
+      const front = n ? 0 : g < 0 ? v.frontR : v.frontL;
+      const q = this.t * (11 + n * 1.3) + n * 2.1 + g;
+      const w = kick * (0.55 + 0.45 * Math.sin(this.t * 1.7 + n));
       l.f.rotation.set(
-        -front * 0.55,
-        -l.g * (sw - front * 0.35) + kick * Math.sin(this.t * 13 + l.i * 2 + l.g) * 0.28,
-        l.g * (up + kick * Math.sin(this.t * 11 + l.i * 1.7) * 0.22),
+        -front * 0.6 + (n ? 0 : v.reach * 0.35),
+        g *
+          (front * 0.35 -
+            v.reach * (n ? 0 : 0.45) +
+            tuck * (n - 0.6) * 0.42 +
+            curl * (n - 1) * -0.3) +
+          Math.sin(q) * 0.3 * w,
+        g * (front * 0.66 + tuck * 0.2 + curl * 0.75 + Math.sin(q * 0.9 + 1) * 0.26 * w),
       );
-      l.t.rotation.z = -l.g * (up * 0.8 + fly * 0.5 + (this.dead ? 1.1 : 0));
+      l.t.rotation.set(
+        0,
+        0,
+        -g * (front * 0.5 + tuck * 0.75 + curl * 1.5 + Math.max(0, Math.sin(q + 0.8)) * 0.5 * w),
+      );
     }
 
-    const buzz = this.wing > 0.5 && n === 'vuela' ? Math.sin(this.t * 74) * 0.55 : 0;
+    this.root.updateMatrixWorld(true);
+    this.legs.update(
+      dt,
+      { pos: this.pos, ry: this.ry + v.yaw * 0.4 },
+      {
+        hold: clamp(1 - flip * 3, 0, 1) * (this.air < -0.4 ? 0 : 1 - clamp(this.air / 0.5, 0, 1)),
+        lift: [
+          clamp(v.frontR * 1.6 + v.reach * 0.5, 0, 1),
+          0,
+          0,
+          clamp(v.frontL * 1.6 + v.reach * 0.5, 0, 1),
+          0,
+          0,
+        ],
+      },
+    );
+
+    // élitros y alas: vibran al volar y tiemblan cuando respira
+    const wing = clamp(v.wing, -0.05, 1.25);
+    const fast = clamp((fly + (wing > 0.85 ? 0.5 : 0)) * wing, 0, 1);
+    const buzz = Math.sin(this.t * 74) * 0.55 * fast;
 
     for (const [s, g] of [
       ['R', -1],
       ['L', 1],
     ]) {
-      const e = B['eli' + s];
+      const m = wing + breath * 0.012;
+      B['eli' + s].rotation.set(-m * 0.55, g * m * 0.75, g * m * 0.42);
       const a = B['ala' + s];
-      e.rotation.set(-this.wing * 0.55, g * this.wing * 0.75, g * this.wing * 0.42);
-      a.scale.setScalar(lerp(0.62, 1.55, this.wing));
-      a.rotation.set(-this.wing * 0.15, g * this.wing * 1.15, g * (this.wing * 0.3 + buzz));
-      B['ant' + s].rotation.set(Math.sin(this.t * 2.3 + g) * 0.16, 0, 0);
+      a.scale.setScalar(lerp(0.62, 1.55, clamp(wing, 0, 1)));
+      a.rotation.set(-wing * 0.15, g * wing * 1.15, g * (wing * 0.3 + buzz));
+      B['ant' + s].rotation.set(
+        Math.sin(this.t * 2.3 + g) * 0.16 - v.head * 0.7 - this.tilt.x * 2,
+        g * Math.sin(this.t * 1.7 + g * 2) * 0.12,
+        0,
+      );
     }
 
-    B.head.rotation.x = Math.sin(this.t * 1.7) * 0.05 - this.lift * 0.25;
-    B.torax.rotation.x = -this.lift * 0.16;
     const lk = wrap(Math.atan2(player.pos.x - this.pos.x, player.pos.z - this.pos.z) - this.ry);
-    B.head.rotation.y = clamp(lk, -0.35, 0.35) * (1 - f);
-    this.glow = 0.9 + this.wing * 0.6 + this.lift * 0.3;
+    this.look =
+      (this.look || 0) + (clamp(lk, -0.4, 0.4) * up - (this.look || 0)) * (1 - Math.exp(-dt * 6));
+    B.head.rotation.set(v.head + Math.sin(this.t * 1.7) * 0.05, this.look, 0);
+    B.torax.rotation.set(v.thorax, this.look * 0.35, 0);
+    this.glow = 0.9 + wing * 0.6 + Math.max(0, v.frontR + v.frontL) * 0.15;
   }
 }
 

@@ -173,11 +173,28 @@ export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
     if (fling) {
       const q = pts[pts.length - 1];
       fling.t += dt;
-      q.p.lerpVectors(fling.a, fling.b, fling.d > 0 ? Math.min(1, fling.t / fling.d) : 1);
-      q.o.copy(q.p);
+      const u = fling.d > 0 ? Math.min(1, fling.t / fling.d) : 1;
+      // sale con el tirón del brazo y cae cada vez más rápido
+      q.p.lerpVectors(fling.a, fling.b, u ** 1.6);
 
-      for (let i = 1; i < pts.length - 1; i++) {
-        pts[i].p.lerpVectors(pts[0].p, q.p, i / (pts.length - 1));
+      if (fling.d > 0) {
+        q.p.y += Math.sin(u * Math.PI) * 0.18 * fling.a.distanceTo(fling.b);
+      }
+
+      q.o.copy(q.p);
+      const n = pts.length - 1;
+      let long = 0;
+
+      for (let i = 1; i <= n; i++) {
+        long += rest[links[i]].length() * scale;
+      }
+
+      // lo que sobra de cadena cuelga
+      const sag = Math.max(0, long - pts[0].p.distanceTo(q.p)) * 0.4;
+
+      for (let i = 1; i < n; i++) {
+        pts[i].p.lerpVectors(pts[0].p, q.p, i / n);
+        pts[i].p.y -= Math.sin((i / n) * Math.PI) * sag;
         pts[i].o.copy(pts[i].p);
       }
     }
@@ -217,6 +234,8 @@ export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
     }
   }
 
+  const fingers = { R: [0.5, 0.5, 0.5, 0.5], L: [0.5, 0.5, 0.5, 0.5] };
+  let step = 0.016;
   const shards = Object.keys(B).filter((n) => /^esq/.test(n));
 
   /** paso: las cuatro extremidades se plantan y empujan; al galope van por pares */
@@ -245,7 +264,7 @@ export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
     loco.tr += amp * (1 - run) * 0.07 * Math.sin(w);
     loco.hr -= amp * (1 - run) * 0.05 * Math.sin(w);
     loco.tw += amp * (1 - run) * 0.09 * Math.sin(w) + turn * 0.12;
-    const step = (T * st * s) / 2;
+    const stride = (T * st * s) / 2;
 
     for (const [k, ph, gr] of [
       ['mr', 0, 'gr'],
@@ -265,7 +284,7 @@ export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
         y = Math.sin(u * Math.PI) ** 1.2;
       }
 
-      loco[k + 'z'] += z * step * amp;
+      loco[k + 'z'] += z * stride * amp;
       loco[k + 'y'] += y * (gr ? 0.24 + run * 0.16 : 0.17 + run * 0.12) * amp;
 
       if (gr) {
@@ -303,11 +322,15 @@ export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
       settle(L[k], g > 0 ? g * 0.35 : g * 1.5, s * 0.25, s * g * 0.15);
     }
 
-    // los dedos se cierran al apoyar y se abren en garra
+    // los dedos se cierran al apoyar y se abren en garra; el índice va primero y el resto lo sigue
     for (const s of ['R', 'L']) {
-      const g = p[s === 'R' ? 'gr' : 'gl'];
+      const to = p[s === 'R' ? 'gr' : 'gl'];
 
       for (let i = 0; i < 4; i++) {
+        const F = fingers[s];
+        F[i] += (to - F[i]) * (1 - Math.exp(-step * (13 - i * 2.6)));
+        const g = F[i] + 0.05 * Math.sin(life * 1.3 + i * 0.9 + (s === 'R' ? 0 : 2));
+
         for (let j = 0; j < 3; j++) {
           const f = B[`f${s}${i}${j}`];
 
@@ -344,6 +367,7 @@ export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
     /** coloca el cuerpo en una postura exacta, sin paso ni guion */
     pose(p, dt, camera) {
       life += dt;
+      step = dt;
       Object.assign(cur, CROUCH, p);
       apply();
       drift();
@@ -377,6 +401,7 @@ export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
       return !!act;
     },
     update(dt, { v = 0, turn = 0, look = 0, camera } = {}) {
+      step = dt;
       walk(dt, v, turn);
 
       if (act) {

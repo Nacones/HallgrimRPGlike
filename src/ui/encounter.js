@@ -15,11 +15,63 @@ const mk = (c, p) => {
 export function createEncounter(root) {
   const el = mk('enc', root);
   const fav = mk('fav', root);
+  const card = mk('enc-m', el);
+  card.hidden = true;
+  const tags = {};
   const rows = {};
   let sq = null;
+  let mk0 = '';
   let fk = '';
 
   const api = {
+    /** lo que hay que hacer ahora. `o`: {title, todo, step, done, tone} o null para quitarla */
+    mission(o) {
+      const key = o ? `${o.title}|${o.todo}|${o.tone || ''}` : '';
+
+      if (key !== mk0) {
+        const fresh = o && key.split('|')[1] !== mk0.split('|')[1];
+        mk0 = key;
+        card.hidden = !o;
+
+        if (o) {
+          card.className = 'enc-m ' + (o.tone || '');
+          card.innerHTML = `<small>${o.title}</small><b>${o.todo}</b><p></p>`;
+
+          if (fresh) {
+            void card.offsetWidth;
+            card.classList.add('nueva');
+          }
+        }
+      }
+
+      if (o) {
+        card.lastChild.textContent = o.step || '';
+        card.lastChild.hidden = !o.step;
+      }
+    },
+    /** rótulo pegado a un punto de la sala */
+    tag(id, text, x, y, color) {
+      let e = tags[id];
+
+      if (!text) {
+        e?.remove();
+        delete tags[id];
+        return;
+      }
+
+      if (!e) {
+        e = tags[id] = mk('enc-t', root);
+      }
+
+      if (e.textContent !== text) {
+        e.textContent = text;
+        e.style.color = color;
+      }
+
+      const w = innerWidth;
+      const h = innerHeight;
+      e.style.transform = `translate(-50%, -100%) translate(${Math.max(70, Math.min(w - 70, x)).toFixed(0)}px, ${Math.max(150, Math.min(h - 210, y)).toFixed(0)}px)`;
+    },
     /** `o`: {label, frac, color, tone} para una barra, o {label, n, max, color} para marcas sueltas */
     set(id, o) {
       let r = rows[id];
@@ -61,6 +113,12 @@ export function createEncounter(root) {
       }
 
       if (!id) {
+        api.mission(null);
+
+        for (const k in tags) {
+          api.tag(k, null);
+        }
+
         api.seq(null);
       }
     },

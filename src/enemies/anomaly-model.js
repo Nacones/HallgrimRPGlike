@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 /** carpeta de los modelos; el visor la cambia porque vive un nivel más abajo */
 export const source = { base: `${import.meta.env?.BASE_URL ?? './'}anomalias/` };
-const VERSION = '2';
+const VERSION = '3';
 const loads = {};
 
 const NOISE = `float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
