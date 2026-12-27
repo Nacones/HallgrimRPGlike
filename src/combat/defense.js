@@ -11,8 +11,9 @@ import { damageEnemy } from './damage.js';
 import { MAX_FURY, MAX_POISON, addRune, reduceCooldowns } from './passives.js';
 import { favors } from './favors.js';
 import { fireProjectile } from './projectiles.js';
-import { addPulse, damageShell, hasRelic } from './pulse.js';
+import { addPulse, damageShell, grantPulse, hasRelic } from './pulse.js';
 import { CUERPO, PULSO } from './resources.js';
+import { VIGIL, kindle } from './vigil.js';
 import { PARRY } from './skills.js';
 import { applyStatus } from './statuses.js';
 import { directionTo, enemiesNear } from './targeting.js';
@@ -202,6 +203,7 @@ export function perfectDodge() {
   player.sta = Math.min(player.staMax, player.sta + CUERPO[game.heroId].dash * 0.9);
   player.staT = 0;
   addPulse(PULSO.perfecta);
+  kindle(VIGIL.dodge, 'esquiva');
   favors.add(8);
   reduceCooldowns(0.7);
 
@@ -232,7 +234,11 @@ function parryHit(dir, src, shot, heavy) {
   player.sta = Math.min(player.staMax, player.sta + 30);
   player.staT = 0;
   player.paradas = (player.paradas || 0) + 1;
-  addPulse(PULSO.parada + (hasRelic('espejo') ? 15 : 0));
+  addPulse(PULSO.parada);
+
+  if (hasRelic('espejo')) {
+    grantPulse(15);
+  }
 
   if (src && src.costra > 0) {
     damageShell(src, hasRelic('espejo') ? 999 : 45);

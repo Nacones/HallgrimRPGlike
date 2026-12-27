@@ -7,6 +7,7 @@ import { endTrails } from '../combat/actions.js';
 import { prepareClones } from '../combat/clones.js';
 import { CUERPO } from '../combat/resources.js';
 import { BASIC } from '../combat/skills.js';
+import { resetResource } from '../combat/vigil.js';
 import { sfx } from '../core/feedback.js';
 import { paintSlots } from '../core/systems.js';
 import { ui } from '../ui/interface.js';
@@ -30,6 +31,12 @@ export function setHero(id) {
   game.basic = BASIC[id];
   player.staMax = CUERPO[id].sta;
   player.sta = Math.min(player.sta, player.staMax);
+
+  if (!game.run?.active) {
+    player.pulsoMax = 100;
+    resetResource();
+  }
+
   setTimeout(() => {
     if (game.run) {
       paintSlots();

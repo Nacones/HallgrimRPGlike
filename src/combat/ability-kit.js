@@ -12,7 +12,7 @@ import {
   tasks,
 } from '../core/state.js';
 import { dirT, tmp } from '../core/scratch.js';
-import { fx, room, scene } from '../core/engine.js';
+import { fx, openDoor, room, scene } from '../core/engine.js';
 import { createZone, damageArea, heal, lightningBolt, runAfter } from './areas.js';
 import { danceOfShadows } from './clones.js';
 import { damageEnemy } from './damage.js';
@@ -20,9 +20,10 @@ import { meleeStrike } from './melee.js';
 import { MAX_BARRIER, MAX_FURY, reduceCooldowns } from './passives.js';
 import { fireProjectile } from './projectiles.js';
 import { applyStatus } from './statuses.js';
+import { kindle } from './vigil.js';
 import { directionTo, distanceToLine, enemiesNear, nearestToAim } from './targeting.js';
 import { bodyCenter, elementColor, hitStop, sfx, shake } from '../core/feedback.js';
-import { hiddenPlayer } from '../enemies/enemy-context.js';
+import { enemyContext, hiddenPlayer } from '../enemies/enemy-context.js';
 import { addAfterimage } from '../player/afterimages.js';
 import { collide } from '../player/movement.js';
 
@@ -256,6 +257,61 @@ export const abilityKit = {
         damageEnemy(e, o.dmg, { ...o, dir: d.clone() });
       }
     }
+  },
+  /** arrastra a un enemigo hacia un punto; a los grandes, mucho menos */
+  pull(e, p, k) {
+    const d = directionTo(e, p);
+    const far = Math.hypot(e.pos.x - p.x, e.pos.z - p.z);
+    const f = (e.tier >= 5 ? 0.08 : e.tier >= 3 ? 0.4 : 1) * k * Math.min(1, far / 2.5);
+    e.vel.x -= d.x * f;
+    e.vel.z -= d.z * f;
+  },
+  kindle: (n) => kindle(n, 'don'),
+  /** la puerta de la definitiva: { night(), dawn() } */
+  door(p, ry, k) {
+    const h = openDoor.open(p, ry, k);
+    room.pulseLight(p.clone().setY(1.6), 0x7a3cff, 14, 0.6);
+    fx.burst('stone', p.clone().setY(0.1), null, 1.6);
+    fx.ring(p.clone().setY(0.05), { color: 0x9a5cff, r0: 0.6, r1: 4.5 * k + 1.5, dur: 0.5 });
+    return {
+      night() {
+        h.night();
+        enemyContext.gloom(k < 1 ? 0.7 : 0.52);
+        room.pulseLight(p.clone().setY(1.8), 0x7a3cff, 26, 1.2);
+      },
+      dawn() {
+        h.dawn();
+        enemyContext.gloom(1);
+      },
+    };
+  },
+  /** el alba sale de golpe por la puerta */
+  dawn(p, r, k) {
+    if (player.act) {
+      player.act.lock = false;
+    }
+
+    fx.nova(p, { element: 'luz', r, dur: 0.7 });
+    fx.nova(p, { element: 'luz', r: r * 0.55, dur: 0.4 });
+    fx.pillar(player.pos.clone().setY(0.03), { color: 0xffd27a, h: 9 * k + 3, dur: 0.8, w: 1.4 });
+
+    for (let i = 0; i < (k < 1 ? 4 : 9); i++) {
+      runAfter(0.06 + i * 0.045, () => {
+        const a = i * 2.4;
+        fx.strike(p.clone().add(vec3(Math.sin(a) * r * 0.62, 0, Math.cos(a) * r * 0.62)), {
+          element: 'luz',
+          scale: 0.7,
+        });
+      });
+    }
+
+    room.pulseLight(player.pos.clone().setY(2.2), 0xffc060, k < 1 ? 34 : 60, 0.9);
+    game.flash = options.destellos ? 0.04 : k < 1 ? 0.08 : 0.15;
+    game.slowMotionT = game.slowMotionMax = k < 1 ? 0.2 : 0.4;
+    hitStop(0.09);
+    sfx('explosion', player.pos, { vol: 0.8, pitch: 0.8 });
+    sfx('fury_max', player.pos, { pitch: 0.8 });
+    sfx('thunder', player.pos, { vol: 0.6, pitch: 0.7 });
   },
   wave(o) {
     const hit = new Set();

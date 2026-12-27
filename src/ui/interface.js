@@ -1,8 +1,8 @@
 // Crea la interfaz y conecta sus botones con el juego.
-import { HERO_IDS, HERO_LABELS, SLOT_KEYS, options } from '../core/config.js';
+import { HERO_IDS, HERO_LABELS, options, slotKey, slotsOf } from '../core/config.js';
 import { game, menuState } from '../core/state.js';
 import { audio } from '../core/engine.js';
-import { ELS, REACTIONS } from '../combat/elements.js';
+import { REACTIONS } from '../combat/elements.js';
 import { BASIC, PARRY, PASSIVE, SKILLS } from '../combat/skills.js';
 import { applyOption } from '../core/quality.js';
 import { restartGame, returnToMenu, startGame } from '../core/session.js';
@@ -63,13 +63,18 @@ ui.defineClasses(
     passive: PASSIVE[id],
     arma: BASIC[id].arma,
     stat: BASIC[id].stat,
-    skills: ELS.map((e) => ({
+    skills: slotsOf(id).map((e) => ({
       id: e,
       element: e,
-      key: SLOT_KEYS[e],
+      key: slotKey(id, e),
       name: SKILLS[id][e].name,
       desc: SKILLS[id][e].desc,
       cd: SKILLS[id][e].cd,
+      tag: SKILLS[id][e].ult
+        ? 'Definitiva'
+        : SKILLS[id][e].vigil
+          ? `${SKILLS[id][e].vigil / 10} velas`
+          : '',
     })),
   })),
 );

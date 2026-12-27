@@ -72,6 +72,10 @@ export const player = {
   jadeo: 0,
   pulso: 100,
   pulsoMax: 100,
+  /** sobre el santuario de Osvald: el escudo de fe no se deshace */
+  holyT: 0,
+  /** última llama encendida en su Vigilia, para la interfaz */
+  kindled: null,
   ultEl: null,
   serie: [],
   carcaj: CARCAJ,

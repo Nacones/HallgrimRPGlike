@@ -2,6 +2,17 @@
 
 ## 0.19.0
 
+### Osvald, rehecho
+
+- **Vigilia en lugar de pulso.** Doce velas que solo encienden sus golpes y la esquiva perfecta. No se llenan solas ni por parar.
+- **Cuatro dones y una definitiva**, todos desde el principio. Martillo del Cielo (Q) y Santuario de Piedra (E) son libres: solo esperan su recarga. Sagrario de Hielo (R) quema cuatro velas e Himno (F), tres.
+- Todos giran alrededor del escudo de fe: el Martillo lo da por cada enemigo alcanzado, el Santuario lo duplica y no deja que se deshaga, el Sagrario sale con 60 y el Himno lo convierte en daño.
+- **La Puerta Abierta (V)**, de sombra y luz. La noche arrastra a todos hacia la puerta y el alba sale de golpe. Con doce velas, entera; con seis, un 70 % más débil. La puerta está modelada en Blender y el gesto, animado en Blender.
+- **Interfaz propia**: un altar con las doce velas, la puerta que se abre según arden, cuatro vidrieras y el escudo de fe sobre la vida. Los demás campeones conservan la suya.
+- Rama de talentos nueva para la definitiva. En partidas guardadas, los puntos del Incensario vuelven a la bolsa.
+
+### Animaciones
+
 - **Osvald, el sacerdote, animado por completo en Blender.** 33 movimientos hechos clave por clave sobre un esqueleto de control, exportados en glTF (`.glb`) y reproducidos tal cual por el juego.
 - Andar y correr: los pies pisan con IK y no patinan, la cadera dibuja un 8 y los brazos van 4 cuadros por detrás de las piernas.
 - Golpes con poses claras: la carga llega rápido y se sostiene, el golpe cruza en dos o tres cuadros con la maza estirada, y la pose final se aguanta antes de volver a la guardia.

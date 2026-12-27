@@ -1,0 +1,721 @@
+/* El altar de Osvald. Solo lo lleva el sacerdote: doce velas, la puerta y cuatro vidrieras. */
+.es-altar .hg-meter,
+.es-altar .hg-pas,
+.es-altar .hg-skills {
+  display: none;
+}
+.es-altar .hg-vitals {
+  row-gap: 0;
+}
+.es-altar .hg-who {
+  grid-row: 3;
+}
+
+.vg {
+  --c-noche: #a274ff;
+  --c-alba: #ffcf73;
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  width: 640px;
+  height: 178px;
+  transform: translateX(-50%) scale(var(--hs));
+  transform-origin: 50% 100%;
+}
+/* sombra bajo el altar: se lee sobre cualquier suelo */
+.vg::before {
+  content: '';
+  position: absolute;
+  inset: -34px -70px -40px;
+  background: radial-gradient(
+    ellipse 50% 58% at 50% 68%,
+    rgba(6, 4, 9, 0.82),
+    rgba(6, 4, 9, 0.42) 55%,
+    transparent
+  );
+}
+.hg-menu-open .vg {
+  opacity: 0;
+}
+
+/* ── velas ── */
+.vg-velas {
+  position: absolute;
+  top: 0;
+  height: 46px;
+  width: 156px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.vg-velas.noche {
+  right: calc(50% + 78px);
+  --llama: var(--c-noche);
+  --nucleo: #efe4ff;
+}
+.vg-velas.alba {
+  left: calc(50% + 78px);
+  --llama: var(--c-alba);
+  --nucleo: #fffbe6;
+}
+/* repisa de piedra */
+.vg-velas::after {
+  content: '';
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  bottom: -5px;
+  height: 5px;
+  background: linear-gradient(#7d7466, #2c2730);
+  clip-path: polygon(0 0, 100% 0, 98% 100%, 2% 100%);
+}
+.vg-vela {
+  --p: 0;
+  position: relative;
+  width: 11px;
+  height: var(--cera);
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(90deg, #8d8370, #e8dcc0 38%, #cabd9f 60%, #6d6452);
+  box-shadow: inset 0 6px 7px -4px
+    color-mix(in srgb, var(--llama) calc(var(--p) * 100%), transparent);
+}
+.vg-vela:not(.on) {
+  background: linear-gradient(90deg, #45403a, #7f7767 38%, #696254 60%, #36322c);
+}
+.vg-vela::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: -4px;
+  width: 1.5px;
+  height: 5px;
+  background: #1a1512;
+}
+.vg-vela i {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 1px);
+  width: 9px;
+  height: 17px;
+  margin-left: -4.5px;
+  border-radius: 50% 50% 48% 48% / 68% 68% 34% 34%;
+  background: radial-gradient(
+    ellipse at 50% 78%,
+    var(--nucleo) 18%,
+    var(--llama) 52%,
+    transparent 76%
+  );
+  transform: scale(var(--p));
+  transform-origin: 50% 100%;
+  transition: transform 0.22s cubic-bezier(0.2, 1.7, 0.4, 1);
+}
+.vg-vela.on i {
+  animation: vg-llama 1.15s ease-in-out var(--d) infinite alternate;
+  box-shadow: 0 0 12px 3px color-mix(in srgb, var(--llama) 55%, transparent);
+}
+.vg-vela u {
+  position: absolute;
+  left: -9px;
+  bottom: calc(100% - 6px);
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--nucleo), var(--llama) 35%, transparent 70%);
+  opacity: 0;
+}
+.vg-vela.pide::before {
+  background: #ff6a4c;
+  box-shadow: 0 0 7px 3px #ff4a2c;
+}
+@keyframes vg-llama {
+  0% {
+    transform: scale(0.94, 1.02) rotate(-3deg);
+  }
+  45% {
+    transform: scale(1.05, 0.93) rotate(2deg);
+  }
+  100% {
+    transform: scale(0.95, 1.1) rotate(-1deg);
+  }
+}
+
+/* ── puerta ── */
+.vg-puerta {
+  --abre: 0;
+  position: absolute;
+  left: 50%;
+  top: -24px;
+  width: 136px;
+  height: 150px;
+  margin-left: -68px;
+}
+.vg-hojas svg {
+  position: relative;
+  width: 136px;
+  height: 150px;
+  display: block;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.8));
+}
+.vg-hoja {
+  transform-box: fill-box;
+  transition: transform 0.5s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+.vg-hoja.i {
+  transform-origin: 0 50%;
+  transform: scaleX(calc(1 - var(--abre) * 0.8)) skewY(calc(var(--abre) * 9deg));
+}
+.vg-hoja.d {
+  transform-origin: 100% 50%;
+  transform: scaleX(calc(1 - var(--abre) * 0.8)) skewY(calc(var(--abre) * -9deg));
+}
+.vg-fondo .n {
+  opacity: var(--noche);
+  transition: opacity 0.4s;
+}
+.vg-fondo .a {
+  opacity: var(--alba);
+  transition: opacity 0.35s;
+}
+.vg-halo,
+.vg-rayos {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.vg-halo {
+  width: 250px;
+  height: 250px;
+  margin: -125px;
+  background: radial-gradient(
+    circle,
+    rgba(140, 84, 255, 0.62),
+    rgba(110, 60, 230, 0.2) 42%,
+    transparent 68%
+  );
+}
+.vg-rayos {
+  width: 330px;
+  height: 330px;
+  margin: -165px;
+  background: repeating-conic-gradient(
+    rgba(255, 206, 110, 0.5) 0 4deg,
+    transparent 9deg 17deg,
+    rgba(255, 224, 160, 0.3) 20deg 22deg,
+    transparent 26deg 30deg
+  );
+  -webkit-mask: radial-gradient(circle, #000 18%, transparent 66%);
+  mask: radial-gradient(circle, #000 18%, transparent 66%);
+}
+[data-puerta='1'] .vg-halo {
+  opacity: 0.8;
+}
+[data-puerta='2'] .vg-halo {
+  opacity: 1;
+  background: radial-gradient(
+    circle,
+    rgba(255, 200, 100, 0.75),
+    rgba(255, 160, 60, 0.24) 42%,
+    transparent 68%
+  );
+}
+[data-puerta='2'] .vg-rayos {
+  opacity: 1;
+  animation: vg-gira 24s linear infinite;
+}
+@keyframes vg-gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.vg-puerta kbd {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  z-index: 2;
+  font-size: 14px;
+  opacity: 0.5;
+}
+[data-puerta='1'] .vg-puerta kbd,
+[data-puerta='2'] .vg-puerta kbd {
+  opacity: 1;
+}
+.vg-lema {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 1px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 600 19px/1 var(--lapida);
+  color: #d9c6ff;
+  text-shadow:
+    0 0 12px #6a35e0,
+    0 1px 3px #000;
+}
+[data-puerta='2'] .vg-lema {
+  color: #ffe9bd;
+  text-shadow:
+    0 0 14px #ff9a2c,
+    0 1px 3px #000;
+}
+/* al lanzarla se abre de golpe: primero la noche y después el alba */
+.vg-puerta.suelta .vg-hoja.i {
+  animation: vg-abre-i 2.2s both;
+}
+.vg-puerta.suelta .vg-hoja.d {
+  animation: vg-abre-d 2.2s both;
+}
+.vg-puerta.suelta .vg-fondo .n {
+  animation: vg-sale-n 2.2s both;
+}
+.vg-puerta.suelta .vg-fondo .a {
+  animation: vg-sale-a 2.2s both;
+}
+@keyframes vg-abre-i {
+  0%,
+  30% {
+    transform: scaleX(0.9) skewY(1deg);
+  }
+  78% {
+    transform: scaleX(0.7) skewY(3deg);
+  }
+  84%,
+  94% {
+    transform: scaleX(0.14) skewY(10deg);
+  }
+  100% {
+    transform: scaleX(calc(1 - var(--abre) * 0.8)) skewY(calc(var(--abre) * 9deg));
+  }
+}
+@keyframes vg-abre-d {
+  0%,
+  30% {
+    transform: scaleX(0.9) skewY(-1deg);
+  }
+  78% {
+    transform: scaleX(0.7) skewY(-3deg);
+  }
+  84%,
+  94% {
+    transform: scaleX(0.14) skewY(-10deg);
+  }
+  100% {
+    transform: scaleX(calc(1 - var(--abre) * 0.8)) skewY(calc(var(--abre) * -9deg));
+  }
+}
+@keyframes vg-sale-n {
+  0%,
+  78% {
+    opacity: 1;
+  }
+  84%,
+  100% {
+    opacity: var(--noche);
+  }
+}
+@keyframes vg-sale-a {
+  0%,
+  78% {
+    opacity: 0;
+  }
+  84%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: var(--alba);
+  }
+}
+
+/* ── vidrieras ── */
+.vg-dones {
+  position: absolute;
+  top: 55px;
+  display: flex;
+  gap: 14px;
+}
+.vg-dones.libres {
+  right: calc(50% + 82px);
+}
+.vg-dones.velados {
+  left: calc(50% + 82px);
+}
+.vg-don {
+  --f: 0;
+  position: relative;
+  width: 64px;
+  height: 78px;
+}
+.vg-don svg {
+  position: absolute;
+  inset: 0;
+  width: 64px;
+  height: 80px;
+}
+.vg-don .vidrio .c {
+  fill: color-mix(in srgb, var(--el) 62%, #1a0f1c);
+}
+.vg-don .vidrio .cl {
+  fill: color-mix(in srgb, var(--el) 88%, #fff);
+}
+.vg-don .vidrio .os {
+  fill: color-mix(in srgb, var(--el) 38%, #1c0c22);
+}
+.vg-don .vidrio {
+  filter: saturate(1.3);
+}
+.vg-don .vidrio .h {
+  fill: url(#vgL);
+}
+.vg-don .vidrio .p {
+  fill: none;
+  stroke: #0b080d;
+  stroke-width: 2.2;
+}
+.vg-don .marco path {
+  fill: none;
+  stroke: #8f867a;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+.velados .marco path {
+  stroke: #d9a850;
+  stroke-width: 3.2;
+}
+.vg-ico {
+  position: absolute;
+  left: 50%;
+  top: 43px;
+  width: 36px;
+  height: 36px;
+  margin: -18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(8, 5, 10, 0.88) 52%,
+    rgba(8, 5, 10, 0.35) 78%,
+    transparent
+  );
+}
+.vg-ico svg {
+  position: static;
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--el) 70%, transparent));
+}
+/* lista: la luz entra por el cristal */
+.vg-don:not(.espera, .falta) .vidrio {
+  filter: saturate(1.35) drop-shadow(0 0 7px color-mix(in srgb, var(--el) 55%, transparent));
+}
+/* la recarga: la luz vuelve a subir por el cristal */
+.vg-velo {
+  position: absolute;
+  inset: 1px 3px 2px;
+  clip-path: path('M1 77V33C1 15 14 5 29 1C44 5 57 15 57 33V77Z');
+  background: linear-gradient(rgba(7, 5, 10, 0.9), rgba(7, 5, 10, 0.78));
+  transform: scaleY(1);
+  opacity: 0;
+}
+.vg-don.espera .vg-velo {
+  opacity: 1;
+  -webkit-mask: linear-gradient(
+    #000 calc(var(--f) * 100%),
+    transparent calc(var(--f) * 100% + 3px)
+  );
+  mask: linear-gradient(#000 calc(var(--f) * 100%), transparent calc(var(--f) * 100% + 3px));
+}
+.vg-don.espera .marco path {
+  stroke: #5b555a;
+}
+.vg-seg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 32px;
+  text-align: center;
+  font: 700 22px/1 var(--texto);
+  color: #fff;
+  text-shadow:
+    0 0 6px #000,
+    0 1px 3px #000;
+}
+.vg-don.espera .vg-ico svg {
+  opacity: 0.28;
+}
+.vg-luz {
+  position: absolute;
+  inset: 0;
+  clip-path: path('M4 78V34C4 16 17 6 32 2C47 6 60 16 60 34V78Z');
+  background: linear-gradient(#fff, color-mix(in srgb, var(--el) 70%, #fff));
+  opacity: 0;
+}
+.vg-don kbd {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+.vg-don.falta .vidrio,
+.vg-don.falta .vg-ico svg {
+  filter: grayscale(0.85) brightness(0.5);
+}
+.vg-don.falta .marco path {
+  stroke: #6e5730;
+}
+/* velas que quema */
+.vg-coste {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 11px;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+.vg-coste i {
+  width: 5px;
+  height: 10px;
+  border-radius: 50% 50% 48% 48% / 68% 68% 34% 34%;
+  background: radial-gradient(ellipse at 50% 80%, #fffbe6 22%, #ffcf73 70%);
+  box-shadow: 0 0 3px #000;
+}
+.vg-don.falta .vg-coste i {
+  background: #ff7a5a;
+}
+
+/* ── vida, escudo de fe y aliento ── */
+.vg-vida {
+  position: absolute;
+  left: 82px;
+  right: 82px;
+  bottom: 9px;
+  height: 20px;
+}
+.vg-carril {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: rgba(10, 7, 11, 0.94);
+  clip-path: polygon(0 50%, 9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%);
+}
+.vg-carril > * {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+}
+.vg-carril s {
+  background: #e7cfa4;
+  opacity: 0.75;
+  transition: transform 0.6s cubic-bezier(0.6, 0, 0.8, 0.4);
+}
+.vg-carril i {
+  background: linear-gradient(#dd5a42, #a92619 52%, #64100a);
+  transition: transform 0.08s linear;
+}
+/* el escudo cubre la vida como una lámina de oro labrado */
+.vg-carril u {
+  inset: 0 0 46% 0;
+  transform: scaleX(0);
+  background:
+    repeating-linear-gradient(100deg, rgba(255, 255, 255, 0.28) 0 1px, transparent 1px 13px),
+    linear-gradient(#fff0c0, #e2ad4c);
+  transition: transform 0.16s;
+}
+.vg-vida::before {
+  content: '';
+  position: absolute;
+  inset: -3px -4px;
+  background: linear-gradient(#a89a80, #4a4038);
+  clip-path: polygon(
+    0 50%,
+    11px 0,
+    calc(100% - 11px) 0,
+    100% 50%,
+    calc(100% - 11px) 100%,
+    11px 100%
+  );
+}
+.vg-vida.fe::before {
+  background: linear-gradient(#ffe0a0, #a06a20);
+}
+.vg-vida.plena::before {
+  box-shadow: none;
+  filter: drop-shadow(0 0 6px #ffb84a) brightness(1.2);
+}
+.vg-vida.santa .vg-carril u {
+  background:
+    repeating-linear-gradient(100deg, rgba(255, 255, 255, 0.4) 0 1px, transparent 1px 13px),
+    linear-gradient(#f4ffd0, #b8c45a);
+}
+.vg-vida.grave .vg-carril i {
+  animation: vg-late 0.7s ease-in-out infinite alternate;
+}
+@keyframes vg-late {
+  to {
+    filter: brightness(1.7);
+  }
+}
+.vg-num,
+.vg-fe {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 700 15px/1 var(--texto);
+  color: #fff6ea;
+  text-shadow:
+    0 0 4px #000,
+    0 1px 2px #000;
+}
+.vg-num {
+  right: 16px;
+}
+.vg-fe {
+  left: 16px;
+  color: #ffe6a8;
+  text-shadow:
+    0 0 3px #1c0f02,
+    0 0 3px #1c0f02,
+    0 1px 2px #000;
+}
+.vg-aliento {
+  position: absolute;
+  left: 150px;
+  right: 150px;
+  bottom: 0;
+  height: 4px;
+  background: rgba(10, 7, 11, 0.9);
+}
+.vg-aliento i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #7f8794, #d5d9e0 50%, #7f8794);
+}
+.vg-aliento.corto i {
+  background: #c4654a;
+}
+.vg-esquiva {
+  --f: 0;
+  position: absolute;
+  right: 12px;
+  bottom: 2px;
+  width: 56px;
+  text-align: center;
+}
+.vg-esquiva span {
+  display: block;
+  height: 24px;
+  opacity: calc(1 - var(--f) * 0.65);
+}
+.vg-esquiva svg {
+  width: 22px;
+  height: 22px;
+  fill: #e6dcc6;
+  filter: drop-shadow(0 1px 2px #000);
+}
+.vg-esquiva kbd {
+  font-size: 10px;
+}
+
+/* ── llamas que vuelan del golpe a la vela ── */
+.vg-aire {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.vg-aire i {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(
+    circle,
+    #fffbe6 12%,
+    #ffcf73 34%,
+    rgba(255, 150, 40, 0.35) 55%,
+    transparent 72%
+  );
+}
+.vg-aire i.n {
+  background: radial-gradient(
+    circle,
+    #f3eaff 12%,
+    #a274ff 34%,
+    rgba(110, 60, 230, 0.35) 55%,
+    transparent 72%
+  );
+}
+.vg-aire i.e {
+  width: 22px;
+  height: 22px;
+  background: radial-gradient(
+    circle,
+    #fff 14%,
+    #9fdcff 36%,
+    rgba(80, 160, 255, 0.35) 56%,
+    transparent 72%
+  );
+}
+
+/* lo que en los demás va abajo en el centro sube por encima del altar */
+.es-altar .hg-boss {
+  /* arriba: abajo está el altar */
+  width: min(680px, 46vw) !important;
+  top: 20px;
+  bottom: auto;
+}
+.es-altar .nr,
+.es-altar .hgp-ruido {
+  bottom: calc(236px * var(--hs));
+  margin-bottom: 0 !important;
+}
+.es-altar .hg-toast,
+.es-altar .hg-has-boss .hg-toast,
+.es-altar.hg-has-boss .hg-toast {
+  bottom: calc(60px + 232px * var(--hs));
+}
+
+/* rama de la definitiva en el árbol */
+.tl-b:has(> .ult) {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.mn-det li em {
+  margin-left: 6px;
+  font: 600 13px/1 var(--texto);
+  color: var(--oro2, #ffd27a);
+}
+
+@media (max-width: 1100px) {
+  .vg {
+    transform: translateX(-50%) scale(min(var(--hs), 0.86));
+  }
+}
+@media (max-width: 760px) {
+  .vg {
+    transform: translateX(-50%) scale(min(var(--hs), 0.62));
+  }
+}
+
+/* el nombre del jefe entra más arriba y más pequeño, para no tapar las velas */
+.es-altar .hc-title {
+  top: auto;
+  bottom: calc(232px * var(--hs));
+}
+.es-altar .hc-title h2 {
+  font-size: clamp(40px, 6vw, 92px);
+}
+.es-altar .hc-title.lg h2 {
+  font-size: clamp(30px, 3.7vw, 58px);
+}
+.es-altar .hc-title p {
+  font-size: clamp(16px, 1.4vw, 21px);
+}

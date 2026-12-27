@@ -6,14 +6,23 @@ import { tmp } from '../core/scratch.js';
 import { fx } from '../core/engine.js';
 import { PULSO, coste } from './resources.js';
 import { SKILLS } from './skills.js';
+import { doorCost, keepsVigil, kindle } from './vigil.js';
 import { bodyCenter, elementColor, sfx, shake, toScreen } from '../core/feedback.js';
 import { ui } from '../ui/interface.js';
 
 export const hasRelic = (id) => !!(game.run?.active && game.run.rel?.[id]);
 
 export const addPulse = (n) => {
+  // Osvald no tiene pulso: sus velas solo las encienden los golpes y la esquiva perfecta
+  if (keepsVigil()) {
+    return;
+  }
+
   player.pulso = clamp(player.pulso + n, 0, player.pulsoMax);
 };
+
+/** lo que regalan reliquias y pociones: vale para cualquier recurso */
+export const grantPulse = (n) => (keepsVigil() ? kindle(n, 'don') : addPulse(n));
 
 export const spendStamina = (n) => {
   if (options.noCooldown) {
@@ -30,16 +39,26 @@ export const spendStamina = (n) => {
   }
 };
 
-export const pulseCost = (sl, el) => {
-  let c = coste(SKILLS[game.heroId][sl]);
+/** la reliquia deja gratis el tercer elemento distinto */
+export const braided = (el) => {
+  const a = player.serie;
+  return hasRelic('trenza') && a.length >= 2 && a[0] !== a[1] && el !== a[0] && el !== a[1];
+};
 
-  if (player.ultEl === el) {
+export const pulseCost = (sl, el) => {
+  const s = SKILLS[game.heroId][sl];
+
+  if (s.ult) {
+    return doorCost();
+  }
+
+  let c = keepsVigil() ? s.vigil || 0 : coste(s);
+
+  if (player.ultEl === el && !keepsVigil()) {
     c *= PULSO.repetir;
   }
 
-  const a = player.serie;
-
-  if (hasRelic('trenza') && a.length >= 2 && a[0] !== a[1] && el !== a[0] && el !== a[1]) {
+  if (braided(el)) {
     c = 0;
   }
 

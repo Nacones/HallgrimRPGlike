@@ -1,6 +1,6 @@
 // Montaje de los sistemas: salas, jefe gigante, narrador, paneles y partida.
 import { vec3 } from './math.js';
-import { CFG, HERO_LABELS, options } from './config.js';
+import { CFG, HERO_LABELS, options, slotsOf } from './config.js';
 import {
   cameraTarget,
   cooldowns,
@@ -20,7 +20,8 @@ import { createZone, damageArea, heal, runAfter } from '../combat/areas.js';
 import { damageEnemy } from '../combat/damage.js';
 import { loseHealth, receiveHit } from '../combat/defense.js';
 import { EL, ELS } from '../combat/elements.js';
-import { addPulse, damageShell } from '../combat/pulse.js';
+import { addPulse, damageShell, grantPulse } from '../combat/pulse.js';
+import { resetResource } from '../combat/vigil.js';
 import { CARCAJ } from '../combat/resources.js';
 import { skillName } from '../combat/skill-names.js';
 import { BASIC, PARRY, SKILLS } from '../combat/skills.js';
@@ -41,7 +42,7 @@ import { createStage } from '../world/stage.js';
 /** Dibuja en la barra el elemento, el bloqueo y la variante de cada habilidad. */
 export function paintSlots() {
   const names = {};
-  for (const e of ELS) {
+  for (const e of slotsOf(game.heroId)) {
     ui.slotState?.(e, {
       el: talents[game.heroId][e].el,
       locked: !!game.run?.locked?.(game.heroId, e),
@@ -178,6 +179,7 @@ export function createSystems() {
     fighters,
     rompe: damageShell,
     pulso: addPulse,
+    regalaPulso: grantPulse,
     EL,
     limpiaDones() {
       for (const e of ELS) {
@@ -223,7 +225,8 @@ export function createSystems() {
       game.dashCooldown = 0;
       player.sta = player.staMax;
       player.staT = player.jadeo = 0;
-      player.pulso = player.pulsoMax;
+      player.holyT = 0;
+      resetResource();
       player.carcaj = CARCAJ;
       player.ultEl = null;
       player.serie.length = 0;

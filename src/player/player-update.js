@@ -443,7 +443,7 @@ export function updatePlayer(dt, rdt) {
       game.hero.weapon.setArrows(player.carcaj);
     }
 
-    if (game.heroId === 'sacerdote' && player.barrier > 0 && lucha) {
+    if (game.heroId === 'sacerdote' && player.barrier > 0 && lucha && !(player.holyT > game.time)) {
       player.barrier = Math.max(0, player.barrier - 2.4 * dt);
     }
   }

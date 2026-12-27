@@ -42,7 +42,9 @@ test.describe('las habilidades funcionan con cada variante y elemento', () => {
           return front;
         };
 
-        ELEMENTS.forEach((slot, index) => {
+        const slots = ELEMENTS.filter((slot) => g.SKILLS[hero][slot]);
+
+        slots.forEach((slot, index) => {
           for (let variant = 0; variant < 3; variant++) {
             const elements = variant ? [slot, ELEMENTS[(index + 1 + variant) % 6]] : ELEMENTS;
 
@@ -68,11 +70,12 @@ test.describe('las habilidades funcionan con cada variante y elemento', () => {
           g.TAL[hero][slot] = { v: 0, el: slot };
         });
 
-        return { cast, failures };
+        return { cast, failures, slots: slots.length };
       }, heroId);
 
       expect(result.failures).toEqual([]);
-      expect(result.cast).toBe(60);
+      expect(result.slots).toBe(heroId === 'sacerdote' ? 5 : 6);
+      expect(result.cast).toBe(result.slots * 10);
       game.expectNoErrors();
     });
   }

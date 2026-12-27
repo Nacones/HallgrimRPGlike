@@ -1,14 +1,8 @@
 // La primera lección, en La Víspera: el cuerpo recuerda cómo se pelea. Un inacabado se levanta y espera. Se puede dejar cruzando la reja o con L.
+import { VIGIL, keepsVigil } from '../combat/vigil.js';
+import { slotKey } from '../core/config.js';
 import { both } from '../ui/glyphs.js';
 
-const KEYN = {
-  fuego: 'Q',
-  hielo: 'E',
-  rayo: 'R',
-  tierra: 'F',
-  sombra: 'C',
-  luz: 'V',
-};
 const LS = 'hallgrim_aprendido';
 
 export const aprendido = () => {
@@ -43,6 +37,8 @@ export function createLeccion(X, R) {
     const c = getCls();
     const s = R.sig(c);
     const o = Object.keys(R.owned).find((e) => e !== s) || s;
+    const key = (e) => slotKey(c, e);
+    const vigil = keepsVigil(c);
     return [
       {
         t: 'Camina',
@@ -55,7 +51,9 @@ export function createLeccion(X, R) {
         d:
           c === 'cazador'
             ? 'Llevas cinco flechas. De cerca, el mismo gesto gira las cuchillas y te las devuelve.'
-            : 'Cada golpe que acierta te devuelve pulso, la barra violeta.',
+            : vigil
+              ? 'Cada golpe que acierta te da escudo y enciende tu Vigilia: las doce velas de abajo.'
+              : 'Cada golpe que acierta te devuelve pulso, la barra violeta.',
         k: 'Clic',
         foe: 1,
         ini: () => {
@@ -78,7 +76,9 @@ export function createLeccion(X, R) {
       },
       {
         t: 'Esquiva',
-        d: 'Cuesta un tercio del aliento. Si lo agotas, jadeas. En el último instante es una esquiva perfecta y te lo devuelve.',
+        d: vigil
+          ? 'Cuesta un tercio del aliento. En el último instante es una esquiva perfecta: te lo devuelve y enciende dos velas.'
+          : 'Cuesta un tercio del aliento. Si lo agotas, jadeas. En el último instante es una esquiva perfecta y te lo devuelve.',
         k: 'Espacio',
         foe: 1,
         ataca: true,
@@ -89,7 +89,9 @@ export function createLeccion(X, R) {
       },
       {
         t: 'Para un golpe',
-        d: 'Pulsa justo cuando baje el arma. Es la defensa más barata y la que más pulso da.',
+        d: vigil
+          ? 'Pulsa justo cuando baje el arma. Te cura, ciega a los de alrededor y te da 40 de escudo.'
+          : 'Pulsa justo cuando baje el arma. Es la defensa más barata y la que más pulso da.',
         k: 'Mayús',
         foe: 1,
         ataca: true,
@@ -100,8 +102,10 @@ export function createLeccion(X, R) {
       },
       {
         t: 'Usa tu don',
-        d: 'El número de la esquina es el pulso que cuesta. Deja al enemigo marcado con su elemento.',
-        k: KEYN[s],
+        d: vigil
+          ? 'El Himno quema tres velas y todo tu escudo. Martillo y Santuario no gastan nada: solo esperan su recarga.'
+          : 'El número de la esquina es el pulso que cuesta. Deja al enemigo marcado con su elemento.',
+        k: key(s),
         foe: 1,
         ini: () => {
           P.pulso = P.pulsoMax;
@@ -112,8 +116,8 @@ export function createLeccion(X, R) {
       },
       {
         t: 'Combina',
-        d: `Primero ${EL[s].label}, luego ${EL[o].label}. Dos elementos distintos sobre el mismo enemigo estallan, te devuelven pulso y parten las costras.`,
-        k: `${KEYN[s]} y ${KEYN[o]}`,
+        d: `Primero ${EL[s].label}, luego ${EL[o].label}. Dos elementos distintos sobre el mismo enemigo estallan${vigil ? '' : ', te devuelven pulso'} y parten las costras.`,
+        k: `${key(s)} y ${key(o)}`,
         foe: 1,
         ini: () => {
           P.pulso = P.pulsoMax;
@@ -128,6 +132,22 @@ export function createLeccion(X, R) {
           return P.reac > b.r;
         },
       },
+      ...(vigil
+        ? [
+            {
+              t: 'Abre la puerta',
+              d: 'Tu definitiva. Con seis velas se entreabre; con las doce se abre entera. La noche los arrastra y el alba los barre.',
+              k: key('sombra'),
+              foe: 1,
+              ini: () => {
+                P.pulso = VIGIL.max;
+                X.limpiaDones();
+                b.u = P.puertas || 0;
+              },
+              ok: () => (P.puertas || 0) > b.u,
+            },
+          ]
+        : []),
     ];
   };
 
@@ -182,7 +202,7 @@ export function createLeccion(X, R) {
         localStorage.setItem(LS, '1');
       } catch {}
 
-      P.pulso = P.pulsoMax;
+      P.pulso = keepsVigil(getCls()) ? 0 : P.pulsoMax;
 
       if (ok) {
         ui.cine.note('El cuerpo recuerda', 'Nadie te ha enseñado esto. ¿O sí?');

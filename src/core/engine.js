@@ -7,6 +7,7 @@ import { createFighter } from '../characters/fighter.js';
 import { loadChampion } from '../characters/champion-assets.js';
 import { HEROES } from '../characters/heroes/index.js';
 import { createFX } from '../effects/effects.js';
+import { createOpenDoor } from '../effects/open-door.js';
 import { loadLegend } from '../enemies/nameless.js';
 import { createLamps } from '../world/lamps.js';
 import { createPost, createRoom } from '../world/room.js';
@@ -59,6 +60,7 @@ export const fighters = {};
 
 // Se piden todos a la vez y se montan en orden.
 const models = HERO_IDS.map(loadChampion);
+const door = createOpenDoor(scene);
 
 for (let i = 0; i < HERO_IDS.length; i++) {
   const id = HERO_IDS[i];
@@ -87,6 +89,9 @@ await loadLegend(scene);
 await showProgress(0.88, 'Soplando la ceniza de los cuernos…');
 
 await Promise.all(painting);
+
+/** la puerta de la definitiva de Osvald */
+export const openDoor = await door;
 
 export const post = createPost(renderer, scene, camera);
 

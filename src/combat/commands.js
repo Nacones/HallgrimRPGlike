@@ -15,6 +15,7 @@ import { addPulse, hasRelic, spendStamina } from './pulse.js';
 import { triggerReaction } from './reactions.js';
 import { addArrows, feedPitch, hasArrow, spendArrow, warnEmpty } from './quiver.js';
 import { CUERPO, PULSO } from './resources.js';
+import { VIGIL, kindle } from './vigil.js';
 import { setMark } from './statuses.js';
 import { aimAssist, faceAim, nearestToAim } from './targeting.js';
 import { sfx, shake } from '../core/feedback.js';
@@ -185,6 +186,7 @@ export const commands = {
 
           if (!j) {
             addPulse(PULSO.golpe / k.spd);
+            kindle(k.big ? VIGIL.finisher : VIGIL.light);
             addRune();
           }
         }
@@ -283,6 +285,7 @@ export const commands = {
         ) {
           reduceCooldowns(0.6);
           addPulse(PULSO.fuerte * (0.7 + c * 0.5));
+          kindle(VIGIL.heavy[0] + VIGIL.heavy[1] * c);
           addRune(c > 0.8 ? 2 : 1);
 
           if (hasRelic('raiz') && player.ultEl) {

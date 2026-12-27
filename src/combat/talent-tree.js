@@ -53,6 +53,13 @@ const IC = {
   m: 'M12 0l3 8 9 1-7 5 3 10-8-6-8 6 3-10-7-5 9-1z',
 };
 
+const ic = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+
+/** la definitiva de Osvald: media luna y medio sol */
+const PUERTA = ic(
+  'M11 2A10 10 0 0 0 11 22V18.500A6.500 6.500 0 0 1 11 5.500zM13 6.500A5.500 5.500 0 0 1 13 17.500zM14 1l2 .5-1 3.500-1-.2zM20.500 5l1.300 1.700-3 2-.8-1zM23.500 11v2h-3.500v-2zM21.800 17.300 20.500 19l-2.500-2.700.8-1zM16 22.500l-2 .5v-3.800l1-.2z',
+);
+
 /** sigilo propio de cada variante, sacado de su nombre */
 export function sigilo(n) {
   let h = 7;
@@ -81,11 +88,9 @@ export function sigilo(n) {
   return `<svg viewBox="0 0 24 24" class="sg"><path d="${d}"/></svg>`;
 }
 
-const ic = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
-
-/** pinta el árbol dentro de box. o: { R, TAL, SKILLS, ELS, EL, KEYS, cls, nombre, emblema, svg, hex, sfx, refresh, volver, tabs } */
+/** pinta el árbol dentro de box. o: { R, TAL, SKILLS, ELS, SLOTS, EL, key, cls, nombre, emblema, svg, hex, sfx, refresh, volver, tabs } */
 export function pintarArbol(box, o) {
-  const { R, TAL, SKILLS, ELS, EL, KEYS, cls: c, svg, hex } = o;
+  const { R, TAL, SKILLS, ELS, SLOTS, EL, key, cls: c, svg, hex } = o;
 
   const h = (t, k, p, x) => {
     const e = document.createElement(t);
@@ -156,7 +161,7 @@ export function pintarArbol(box, o) {
     if (k === 's') {
       T = nom(s);
       d = des(s);
-      sub = `${keyLabel(KEYS[s])} · recarga ${cd(rank(s, 'r'))} latidos`;
+      sub = `${keyLabel(key(s))} · ${S.ult ? 'definitiva' : `${S.vigil ? `${S.vigil / 10} velas · ` : ''}recarga ${cd(rank(s, 'r'))} latidos`}`;
       uso = t.v ? `${CLIC}: volver a la forma original` : 'Forma original activa';
     } else if (isVariant(k)) {
       T = nom(s, Number(k));
@@ -167,6 +172,16 @@ export function pintarArbol(box, o) {
           ? `Activa. ${CLIC}: volver a la original`
           : `${CLIC}: usar esta variante`
         : '';
+    } else if (S.nodes?.[k]) {
+      const [t0, d0] = S.nodes[k];
+      const say = (x) => (typeof d0 === 'function' ? d0(x) : d0);
+      T = t0;
+      d = say(n || 1);
+      sub = k === 'm' ? 'Remate de la rama' : '';
+
+      if (n && n < tope(k)) {
+        next = `Siguiente rango: ${say(n + 1)}`;
+      }
     } else if (k === 'el') {
       T = 'Infusión';
       d = `Cambia el elemento de ${nom(s)} por cualquiera de los seis.`;
@@ -247,7 +262,7 @@ export function pintarArbol(box, o) {
         t.v = +k;
         ok = true;
       }
-    } else if (k === 'el') {
+    } else if (k === 'el' && !SKILLS[c][s].nodes) {
       if (rank(s, k)) {
         abierto = abierto === s ? null : s;
         ok = true;
@@ -296,7 +311,7 @@ export function pintarArbol(box, o) {
 
   function pinta() {
     const fight = R.inCombat();
-    const sp = ELS.reduce((a, s) => a + gastado(U(), s), 0);
+    const sp = SLOTS.reduce((a, s) => a + gastado(U(), s), 0);
     tt.lastChild.innerHTML = act
       ? fight
         ? '<em>En combate no se puede cambiar nada.</em>'
@@ -305,13 +320,13 @@ export function pintarArbol(box, o) {
     body.textContent = '';
     body.classList.toggle('pelea', fight);
 
-    for (const s of ELS) {
+    for (const s of SLOTS) {
       const S = SKILLS[c][s];
       const t = TAL[c][s];
       const lock = R.locked(c, s);
-      const col = h('section', 'tl-r' + (lock ? ' lock' : ''), body);
+      const col = h('section', 'tl-r' + (lock ? ' lock' : '') + (S.ult ? ' ult' : ''), body);
       col.style.setProperty('--el', hex(EL[t.el].color));
-      h('div', 'tl-bg', col, svg(t.el, EL));
+      h('div', 'tl-bg', col, S.ult ? PUERTA : svg(t.el, EL));
       h('h3', '', col, nom(s, t.v || 0));
       const cv = h('div', 'tl-c', col);
       const on = (k) => (k === 's' ? !lock : rank(s, k) > 0);
@@ -333,7 +348,7 @@ export function pintarArbol(box, o) {
           'button',
           `tl-n k-${k === '1' || k === '2' ? 'v' : k} e-${e}${sel ? ' sel' : ''}`,
           cv,
-          `<span><u>${k === 's' || k === 'el' ? svg(k === 's' ? s : t.el, EL) : k === '1' || k === '2' ? sigilo(S.v[k - 1][0]) : ic(IC[k])}</u></span>${k === 's' ? (S.sig ? '' : lock ? '<em>sin comprar</em>' : '') : `<i>${n}/${tope(k)}</i>`}`,
+          `<span><u>${k === 's' || (k === 'el' && !S.nodes) ? (S.ult ? PUERTA : svg(k === 's' ? s : t.el, EL)) : k === 'el' ? svg('luz', EL) : k === '1' || k === '2' ? sigilo(S.v[k - 1][0]) : ic(IC[k])}</u></span>${k === 's' ? (S.sig ? '' : lock ? '<em>sin comprar</em>' : '') : `<i>${n}/${tope(k)}</i>`}`,
         );
         b.type = 'button';
         b.dataset.k = s + k;
@@ -344,13 +359,15 @@ export function pintarArbol(box, o) {
             ? nom(s)
             : k === '1' || k === '2'
               ? nom(s, Number(k))
-              : k === 'el'
-                ? 'Infusión'
-                : k === 'p'
-                  ? 'Filo'
-                  : k === 'r'
-                    ? 'Cuerda'
-                    : REMATE[t.el][0];
+              : S.nodes?.[k]
+                ? S.nodes[k][0]
+                : k === 'el'
+                  ? 'Infusión'
+                  : k === 'p'
+                    ? 'Filo'
+                    : k === 'r'
+                      ? 'Cuerda'
+                      : REMATE[t.el][0];
         b.setAttribute('aria-label', `${nm}${k === 's' ? '' : `, rango ${n} de ${tope(k)}`}`);
 
         if (k !== 's') {

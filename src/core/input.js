@@ -1,5 +1,5 @@
 // Teclado, mouse y control. Traduce la entrada a órdenes.
-import { CFG, HERO_IDS, SLOT_BY_CODE, options } from './config.js';
+import { CFG, HERO_IDS, options, slotByCode } from './config.js';
 import { aim, aimPoint, game, keys, menuState, mouse, player } from './state.js';
 import { vec3 } from './math.js';
 import { ndc, plane, ray, tmpS } from './scratch.js';
@@ -341,15 +341,15 @@ export function pollGamepad(rdt) {
 
   if (!player.cine) {
     if (pr(2)) {
-      requestCommand(L ? 'tierra' : 'fuego');
+      requestCommand(slotByCode(game.heroId, L ? 'KeyF' : 'KeyQ'));
     }
 
     if (pr(3)) {
-      requestCommand(L ? 'sombra' : 'hielo');
+      requestCommand(slotByCode(game.heroId, L ? 'KeyC' : 'KeyE'));
     }
 
     if (pr(1)) {
-      requestCommand(L ? 'luz' : 'rayo');
+      requestCommand(slotByCode(game.heroId, L ? 'KeyV' : 'KeyR'));
     }
   }
 
@@ -545,7 +545,9 @@ addEventListener('keydown', (e) => {
     return;
   }
 
-  if (SLOT_BY_CODE[e.code]) {
+  const slot = slotByCode(game.heroId, e.code);
+
+  if (slot) {
     if (e.code === 'KeyR' && !player.alive) {
       if (game.deathDelay <= 0) {
         restartGame();
@@ -554,7 +556,7 @@ addEventListener('keydown', (e) => {
       return;
     }
 
-    return requestCommand(SLOT_BY_CODE[e.code]);
+    return requestCommand(slot);
   }
 
   const d = /^Digit(\d)$/.exec(e.code)?.[1];

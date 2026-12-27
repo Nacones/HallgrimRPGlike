@@ -16,6 +16,7 @@ import './core/input.js';
 import './ui/styles/base.css';
 import './ui/styles/hud.css';
 import './ui/styles/theme.css';
+import './ui/styles/altar.css';
 
 await showProgress(0.93, 'Templando el acero…');
 

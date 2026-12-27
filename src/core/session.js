@@ -5,6 +5,7 @@ import { audio, canvas } from './engine.js';
 import { startAction } from '../combat/actions.js';
 import { ELS } from '../combat/elements.js';
 import { CARCAJ } from '../combat/resources.js';
+import { resetResource } from '../combat/vigil.js';
 import { cameraDirector } from './camera.js';
 import { clearAll, spawnGroup } from '../enemies/spawner.js';
 import { setHero } from '../player/hero-switch.js';
@@ -95,7 +96,7 @@ export function restartGame() {
   clearAll();
   player.hp = player.maxHp;
   player.sta = player.staMax;
-  player.pulso = player.pulsoMax;
+  resetResource();
   player.carcaj = CARCAJ;
   player.alive = true;
   player.act = null;

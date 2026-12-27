@@ -503,6 +503,54 @@ def sk_luz():
     return g
 
 
+def puerta():
+    """LA PUERTA ABIERTA (definitiva). Golpea el suelo y la puerta se alza; agarra las dos hojas, tira de ellas con todo el cuerpo y las abre de par en par"""
+    g = Gesto("puerta", 3.3, IDLE, hits=[0.46, 0.92, 2.06], end=2.55, free=2.85)
+    # alza la maza y la golpea contra la losa
+    g.p(0.14, 0.8, hip=[0.01, -0.2, -0.05], cad=[0.12, -0.3, 0], esp=[0.08, 0.04, 0], pec=[0.1, 0.06, 0], cab=[0.12, 0.05, 0], hR=[-0.44, 1.1, 0.3], dR=[-0.2, 0.95, 0.2], hL=[0.3, 1.06, 0.38])
+    alto = dict(hip=[0, 0.02, 0.0], cad=[-0.08, -0.12, 0], esp=[-0.1, 0, 0], pec=[-0.2, -0.02, 0], cab=[-0.12, 0, 0], sR=[0, 0, -0.26], hR=[-0.4, 1.66, 0.36], dR=[-0.05, 1, 0.02], eR=[-0.9, -0.6, -0.1],
+        hL=[0.42, 1.36, 0.34], dL=[-0.2, 0.7, 0.6], eL=[0.8, -0.7, -0.4])
+    g.p(0.32, 0.8, **alto)
+    g.p(0.39, 1, **mas(alto, hip=[0, 0.015, 0], hR=[0, 0.03, -0.01], pec=[-0.03, 0, 0]))
+    clava = dict(hip=[0, -0.27, 0.03], cad=[0.24, -0.06, 0], esp=[0.2, 0, 0], pec=[0.24, 0, 0], cab=[0.16, 0, 0], sR=[0, -0.05, 0.12], hR=[-0.36, 0.98, 0.42], dR=[-0.03, 1, 0.02], eR=[-1, -0.1, -0.5],
+        hL=[0.36, 1.02, 0.36], dL=[-0.3, 0.8, 0.5], eL=[0.9, -0.3, -0.5])
+    g.p(0.46, 0.7, **clava)
+    g.p(0.52, 0.6, **mas(clava, hip=[0, -0.045, 0], pec=[0.08, 0, 0], cab=[0.08, 0, 0]))
+    g.p(0.68, 0.8, **mas(clava, hip=[0, 0.03, 0], cab=[-0.25, 0, 0], pec=[-0.06, 0, 0]))
+    # las manos se juntan ante el pecho: ya tienen agarradas las dos hojas
+    agarra = dict(hip=[0, -0.2, 0.05], cad=[0.16, 0, 0], esp=[0.16, 0, 0], pec=[0.2, 0, 0], cab=[0.18, 0, 0], sR=[0, 0.26, 0.02], sL=[0, -0.26, -0.02],
+        hR=[-0.1, 1.36, 0.56], dR=[0.05, 1, 0.05], eR=[-1, -0.25, -0.1], hL=[0.1, 1.36, 0.56], dL=[-0.05, 1, 0.05], eL=[1, -0.25, -0.1])
+    g.p(0.9, 0.8, **agarra)
+    g.p(1.02, 0.8, **mas(agarra, hip=[0, -0.05, -0.02], pec=[0.04, 0, 0]))
+    # tira: el peso baja, los codos salen, la puerta cede a tirones
+    e1 = mas(agarra, hip=[0, -0.1, -0.05], cad=[0.06, 0, 0], esp=[0.04, 0, 0], pec=[0.03, 0, 0], cab=[0.1, 0, 0], sR=[0, -0.14, 0], sL=[0, 0.14, 0], hR=[-0.09, -0.04, -0.07], hL=[0.09, -0.04, -0.07])
+    e2 = mas(agarra, hip=[0.015, -0.085, -0.06], cad=[0.05, 0.05, 0.02], esp=[0.02, 0, 0], pec=[-0.03, 0.04, 0.02], cab=[0.05, -0.03, 0], sR=[0, -0.26, 0], sL=[0, 0.26, 0], hR=[-0.17, -0.02, -0.12], hL=[0.17, -0.03, -0.12])
+    e3 = mas(agarra, hip=[-0.012, -0.12, -0.08], cad=[0.06, -0.05, -0.02], esp=[0.0, 0, 0], pec=[-0.05, -0.04, -0.02], cab=[0.12, 0.03, 0], sR=[0, -0.36, 0], sL=[0, 0.36, 0], hR=[-0.27, -0.03, -0.17], hL=[0.27, -0.02, -0.17])
+    g.p(1.24, 0.8, **e1)
+    g.p(1.34, 0.6, **mas(e1, hip=[0, 0.012, 0.012], hR=[0.02, 0.0, 0.015], hL=[-0.02, 0.0, 0.015], pec=[0.03, 0, 0]))
+    g.p(1.5, 0.8, **e2)
+    g.p(1.6, 0.6, **mas(e2, hip=[0, 0.012, 0.012], hR=[0.02, 0.0, 0.015], hL=[-0.02, 0.0, 0.015], pec=[0.03, 0, 0]))
+    g.p(1.78, 0.8, **e3)
+    # toma aire un instante y la abre del todo
+    g.p(1.94, 0.8, **mas(e3, hip=[0, -0.05, 0.03], esp=[0.08, 0, 0], pec=[0.16, 0, 0], cab=[0.12, 0, 0], hR=[0.1, -0.02, 0.06], hL=[-0.1, -0.02, 0.06]))
+    abre = dict(hip=[0, 0.02, 0.07], cad=[-0.12, 0, 0], esp=[-0.2, 0, 0], pec=[-0.36, 0, 0], cab=[-0.42, 0, 0], sR=[0, -0.2, -0.24], sL=[0, 0.2, 0.24],
+        hR=[-0.8, 1.6, 0.08], dR=[-0.32, 0.95, 0.04], eR=[-0.5, -0.9, -0.3], hL=[0.8, 1.6, 0.08], dL=[0.1, 0.35, -0.9], eL=[0.5, -0.9, -0.3])
+    g.p(2.06, 0.9, **abre)
+    g.p(2.16, 0.8, **mas(abre, hip=[0, 0.012, 0.01], pec=[-0.05, 0, 0], hR=[-0.02, 0.05, -0.05], hL=[0.02, 0.05, -0.05]))
+    g.p(2.56, 1, **mas(abre, hip=[0, -0.03, 0], pec=[0.06, 0, 0], cab=[0.08, 0, 0], hR=[0.03, -0.05, 0.0], hL=[-0.03, -0.06, 0.0]))
+    g.p(0.4, 0, est=[1]).p(0.45, 0, est=[1.2]).p(0.5, 0, est=[1]).p(1.96, 0, est=[1]).p(2.04, 0, est=[1.25]).p(2.1, 0, est=[0.97]).p(2.2, 0, est=[1])
+    g.p(0, 0, gL="relajada").p(0.3, 0, gL="abierta").p(0.74, 0, gL="abierta").p(0.9, 0, gL="puno").p(1.96, 0, gL="puno").p(2.06, 0, gL="abierta").p(2.6, 0, gL="abierta").p(2.9, 0, gL="relajada")
+    g.paso("L", 0.26, 0.44, (0.15, 0.2), (0.25, 0.24), (0.12, 0.3), alto=0.09, talon=0.1)
+    g.p(0.7, 0, fR=[-0.21, 0, -0.2], aR=[0.0, -0.72])
+    g.paso("R", 0.72, 0.9, (-0.21, -0.2), (-0.28, -0.14), (-0.72, -0.55), alto=0.05, talon=0.0)
+    g.p(1.95, 0, fR=[-0.28, 0, -0.14], aR=[0, -0.55], fL=[0.25, 0, 0.24], aL=[0, 0.3])
+    g.p(2.08, 0, fR=[-0.28, 0, -0.14], aR=[0.4, -0.5], fL=[0.25, 0, 0.24], aL=[0.2, 0.3])
+    g.p(2.5, 0, fR=[-0.28, 0, -0.14], aR=[0.15, -0.52], fL=[0.25, 0, 0.24], aL=[0.05, 0.3])
+    regreso(g, 2.56, 0, (-0.28, -0.14), (0.25, 0.24), (-0.55, 0.3), d=0.2)
+    asienta(g, 2.95)
+    return g
+
+
 # ---------------------------------------------------------------- defensa
 GUARDIA2 = dict(hip=IDLE["hip"], cad=[0.08, -0.3, 0], esp=[0.1, 0.06, 0], pec=[0.12, 0.12, 0], cab=[0.12, 0.0, 0], sR=[0, -0.08, -0.1], sL=[0, 0.08, 0.1],
     hR=[-0.22, 1.08, 0.42], dR=[0.62, 0.78, 0.1], eR=[-1, -0.5, -0.2], hL=[0.06, 1.36, 0.42], dL=[0.62, 0.78, 0.1], eL=[1, -0.5, -0.2], gR="puno", gL="puno")
@@ -809,7 +857,7 @@ def reposo_maza():
 
 GESTOS = [
     guardia, caminar, correr, atras, lambda: lateral("r"), lambda: lateral("l"), reposo_mira, reposo_maza,
-    light1, light2, light3, heavy_charge, heavy, sk_fuego, sk_hielo, sk_rayo, sk_tierra, sk_sombra, sk_luz,
+    light1, light2, light3, heavy_charge, heavy, sk_fuego, sk_hielo, sk_rayo, sk_tierra, sk_sombra, sk_luz, puerta,
     block, parry, dash, hurt, lambda: freno("r"), lambda: freno("l"), lambda: giro("r"), lambda: giro("l"), swap,
     getup_back, getup_front, knock, death, intro,
 ]

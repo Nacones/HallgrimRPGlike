@@ -639,62 +639,11 @@ export const SKILLS = {
     },
   },
   sacerdote: {
-    fuego: {
-      name: 'Incensario',
-      cd: 14,
-      cost: 120,
-      desc: 'Un anillo de brasas gira a tu alrededor 6 latidos.',
-      v: [
-        ['Humo Bendito', 'El anillo pega menos, pero te cura 5 por latido.'],
-        ['Rueda de Fuego', 'Anillo más ancho y rápido durante 4 latidos.'],
-      ],
-      run(G, i, S) {
-        G.orbit({
-          r: S.v === 2 ? 3.7 : 2.6,
-          dur: S.v === 2 ? 4 : 6,
-          el: 'fuego',
-          dmg: S.v === 1 ? 8 : S.v ? 18 : 14,
-          every: S.v === 2 ? 0.3 : 0.45,
-        });
-
-        if (S.v === 1) {
-          G.tick(6, 1, () => G.heal(5));
-        }
-      },
-    },
-    hielo: {
-      name: 'Sagrario de Hielo',
-      cd: 22,
-      cost: 180,
-      desc: 'Te encierras 1.2 latidos: invulnerable, te curas 35 y estallas congelando.',
-      v: [
-        ['Letargo', '2.2 latidos encerrado, pero te curas 80.'],
-        ['Estallido Gélido', 'Medio latido, cura mínima y el doble de daño.'],
-      ],
-      run(G, i, S) {
-        G.sfx('iceblock');
-        G.iceblock(S.v === 1 ? 2.2 : S.v ? 0.5 : 1.2, () => {
-          const p = G.pos().setY(0.05);
-          G.heal(S.v === 1 ? 80 : S.v ? 10 : 35);
-          G.fx.nova(p, { element: 'hielo', r: 5.5, dur: 0.5 });
-          G.wave({
-            pos: p,
-            r: 5.5,
-            dur: 0.25,
-            dmg: S.v === 2 ? 104 : 48,
-            el: 'hielo',
-            heavy: true,
-            status: ['freeze', 2.4],
-          });
-          G.shake(0.6);
-        });
-      },
-    },
     rayo: {
       name: 'Martillo del Cielo',
-      cd: 14,
+      cd: 9,
       cost: 160,
-      desc: 'Tres martillazos de rayo, cada uno mayor que el anterior.',
+      desc: 'Tres martillazos de rayo, cada uno mayor que el anterior. Cada enemigo al que alcanzan te da 6 de escudo.',
       v: [
         ['Sentencia Única', 'Un solo martillo colosal que aturde 2 latidos.'],
         ['Tormenta de Martillos', 'Nueve martillos pequeños caen alrededor del objetivo.'],
@@ -713,7 +662,7 @@ export const SKILLS = {
           });
           G.after(0.16, () => {
             G.fx.strike(p, { element: 'rayo', scale: k });
-            G.area({
+            const n = G.area({
               pos: p,
               r: 1.3 + k,
               dmg,
@@ -723,6 +672,11 @@ export const SKILLS = {
               stagger: 0.6,
               status: big ? ['stun', S.v === 1 ? 2 : 1.2] : undefined,
             });
+
+            if (n) {
+              G.barrier(n * (S.v === 1 ? 14 : S.v ? 3 : 6));
+            }
+
             G.sfx('thunder', p, { pitch: 1.3 - k * 0.25 });
             G.shake(0.2 + k * 0.25);
           });
@@ -730,7 +684,7 @@ export const SKILLS = {
 
         if (S.v === 1) {
           if (i === 2) {
-            fall(c, 2.4, 190, true);
+            fall(c, 2.4, 170, true);
           }
 
           return;
@@ -739,21 +693,21 @@ export const SKILLS = {
         if (S.v === 2) {
           for (let k = 0; k < 3; k++) {
             G.after(k * 0.09, () =>
-              fall(c.clone().add(dirA(rnd(0, TAU)).multiplyScalar(rnd(0, 2.8))), 0.7, 30, false),
+              fall(c.clone().add(dirA(rnd(0, TAU)).multiplyScalar(rnd(0, 2.8))), 0.7, 26, false),
             );
           }
 
           return;
         }
 
-        fall(c, [0.7, 1, 1.7][i] ?? 1, [26, 40, 88][i] ?? 40, i === 2);
+        fall(c, [0.7, 1, 1.7][i] ?? 1, [24, 36, 78][i] ?? 36, i === 2);
       },
     },
     tierra: {
       name: 'Santuario de Piedra',
-      cd: 19,
+      cd: 16,
       cost: 170,
-      desc: 'Círculo que te cura y frena a los enemigos 6 latidos.',
+      desc: 'Un círculo de 6 latidos que te cura y frena a los demás. Dentro, tus golpes dan el doble de escudo y el escudo no se deshace.',
       v: [
         ['Tierra Quemada', 'No cura: castiga con fuerza a quien lo pise.'],
         ['Refugio', 'Cura más y ninguna saeta entra.'],
@@ -766,62 +720,54 @@ export const SKILLS = {
           el: 'tierra',
           dps: S.v === 1 ? 34 : 8,
           slow: true,
-          heal: S.v === 1 ? 0 : S.v ? 14 : 10,
+          heal: S.v === 1 ? 0 : S.v ? 10 : 6,
           block: S.v === 2,
+        });
+        G.tick(6, 0.1, () => {
+          if (G.pos().setY(0.03).distanceTo(p) < 4) {
+            G.P.holyT = G.time() + 0.25;
+          }
         });
         G.area({ pos: p, r: 4, dmg: 18, el: 'tierra', knock: 8 });
         G.shake(0.3);
       },
     },
-    sombra: {
-      name: 'Penitencia',
-      cd: 15,
-      cost: 140,
-      desc: 'Maldice a un grupo: lo que sufre uno lo sufren todos.',
+    hielo: {
+      name: 'Sagrario de Hielo',
+      cd: 9,
+      vigil: 40,
+      cost: 180,
+      desc: 'Te encierras 1.2 latidos: nada te toca, te curas 35, sales con 60 de escudo y estallas congelando.',
       v: [
-        ['Confesión', 'La maldición también frena y deja expuestos a un golpe certero.'],
-        ['Flagelo', 'Sin maldición larga: daño inmediato, mayor cuanta más vida te falte.'],
+        ['Letargo', '2.2 latidos encerrado, pero te curas 80.'],
+        ['Estallido Gélido', 'Medio latido, cura mínima y el doble de daño.'],
       ],
       run(G, i, S) {
-        const c = G.aimPoint(12);
-        const lost = 1 - G.P.hp / G.P.maxHp;
-        G.fx.nova(c, { element: 'sombra', r: 4.2, dur: 0.6 });
-        G.zone('curse', c, { r: 4.2, dur: 1, el: 'sombra', dps: 0 });
-
-        if (S.v === 2) {
-          G.area({
-            pos: c,
-            r: 4.2,
-            dmg: 58 + 130 * lost,
-            el: 'sombra',
+        G.sfx('iceblock');
+        G.iceblock(S.v === 1 ? 2.2 : S.v ? 0.5 : 1.2, () => {
+          const p = G.pos().setY(0.05);
+          G.heal(S.v === 1 ? 80 : S.v ? 10 : 35);
+          G.barrier(S.v === 2 ? 30 : 60);
+          G.fx.nova(p, { element: 'hielo', r: 5.5, dur: 0.5 });
+          G.wave({
+            pos: p,
+            r: 5.5,
+            dur: 0.25,
+            dmg: S.v === 2 ? 120 : 60,
+            el: 'hielo',
             heavy: true,
-            status: ['curse', 1.5],
+            status: ['freeze', 2.4],
           });
-          G.shake(0.4);
-          return;
-        }
-
-        G.area({
-          pos: c,
-          r: 4.2,
-          dmg: 16,
-          el: 'sombra',
-          status: ['curse', 6],
-          expose: S.v ? 6 : 0,
+          G.shake(0.6);
         });
-
-        if (S.v) {
-          for (const e of G.near(c, 4.2)) {
-            G.status(e, 'slow', 5);
-          }
-        }
       },
     },
     luz: {
       name: 'Himno',
-      cd: 11,
+      cd: 6,
+      vigil: 30,
       sig: true,
-      desc: 'Consume tu escudo de fe y lo convierte en un estallido de luz. Te cura 30.',
+      desc: 'Consume tu escudo de fe y lo convierte en un estallido de luz: cuanto más escudo, más daño. Te cura 30.',
       v: [
         ['Coro', 'No gasta el escudo, pero el estallido es más débil.'],
         ['Castigo', 'El escudo se convierte en columnas de luz sobre los 6 enemigos más cercanos.'],
@@ -850,7 +796,7 @@ export const SKILLS = {
                   element: 'luz',
                   scale: 1,
                 });
-                G.hurt(e, 42 + b * 1.2, {
+                G.hurt(e, 46 + b * 1.35, {
                   el: 'luz',
                   heavy: true,
                   stagger: 0.7,
@@ -875,13 +821,115 @@ export const SKILLS = {
           pos: p,
           r,
           dur: 0.4,
-          dmg: (34 + b * 1.3) * (S.v ? 0.55 : 1),
+          dmg: (40 + b * 1.5) * (S.v ? 0.55 : 1),
           el: 'luz',
           heavy: b > 40,
           knock: 8,
           status: ['blind', 2],
         });
         G.shake(0.3 + b * 0.005);
+      },
+    },
+    /** la definitiva: noche y alba. S.k = 1 con las doce velas, 0.3 con seis */
+    sombra: {
+      name: 'La Puerta Abierta',
+      cd: 3,
+      ult: true,
+      clip: 'puerta',
+      cost: 0,
+      desc: 'Una vez cerró una puerta y nunca se lo perdonó. Esta la abre: la noche arrastra hacia ella a todos y, de golpe, sale el alba, que hiere, te cura y te cubre de escudo. Pide las doce velas; con seis se abre un 70 % más débil.',
+      v: [
+        [
+          'Medianoche',
+          'La noche hiere el doble y arrastra más lejos. El alba sale con la mitad de fuerza.',
+        ],
+        [
+          'Mediodía',
+          'La noche arrastra sin herir. El alba cura el doble y te llena el escudo entero.',
+        ],
+      ],
+      nodes: {
+        el: [
+          'Rescoldo',
+          'Al cerrarse la puerta te quedan dos velas encendidas.',
+          'Tras la definitiva',
+        ],
+        r: [
+          'Yesca',
+          (n) => `Cada golpe y cada esquiva perfecta encienden un ${n * 6} % más de Vigilia.`,
+        ],
+        m: ['Los de fuera', 'Cada enemigo que la noche arrastra te da 12 de escudo.'],
+      },
+      run(G, i, S) {
+        if (i === 0) {
+          G.iframes(2.5);
+          S.at = G.at(-1.7);
+          S.front = G.at(0.9);
+          S.door = G.door(S.at, G.ry(), S.k);
+          G.sfx('slam_huge', undefined, { pitch: 0.7 });
+          G.area({ pos: G.at(0.4), r: 3, dmg: 20 * S.k, el: 'sombra', knock: 0 });
+          G.shake(0.5);
+        } else if (i === 1) {
+          // la noche: todos hacia la puerta
+          const r = (S.v === 1 ? 10 : 8) * (S.k < 1 ? 0.8 : 1);
+          const dmg = (S.v === 1 ? 36 : S.v ? 0 : 18) * S.k;
+          const seen = new Set();
+          S.door.night();
+          G.sfx('cast_sombra', undefined, { pitch: 0.6 });
+          G.zone('curse', S.front, { r: r * 0.6, dur: 1.15, el: 'sombra', dps: 0 });
+          G.tick(1.1, 0.18, () => {
+            if (S.day) {
+              return;
+            }
+
+            for (const e of G.near(S.front, r)) {
+              if (!seen.has(e)) {
+                seen.add(e);
+                G.status(e, 'slow', 3);
+
+                if (S.rank('m')) {
+                  G.barrier(12);
+                }
+              }
+
+              G.pull(e, S.front, 15);
+
+              if (dmg) {
+                G.hurt(e, dmg, { el: 'sombra', knock: 0, stagger: 0.25, noReact: true });
+              }
+            }
+
+            G.shake(0.12);
+          });
+        } else {
+          // el alba
+          const p = S.front.clone().setY(0.05);
+          const r = S.k < 1 ? 7 : 10;
+          S.day = true;
+          S.door.dawn();
+          G.dawn(p, r, S.k);
+          G.wave({
+            pos: p,
+            r,
+            dur: 0.35,
+            dmg: 270 * S.k * (S.v === 1 ? 0.5 : 1),
+            el: 'luz',
+            heavy: true,
+            launch: S.k < 1 ? 4 : 8,
+            knock: 10,
+            stagger: 1,
+            // la noche ya los marcó: sin esto cada enemigo dispararía su propio eclipse sobre todos los demás
+            noReact: true,
+            status: ['blind', 3],
+          });
+          G.heal((S.v === 2 ? 110 : 55) * S.k);
+          G.barrier((S.v === 2 ? 120 : 60) * S.k);
+          G.shake(S.k < 1 ? 0.5 : 1);
+
+          if (S.rank('el')) {
+            G.after(0.7, () => G.kindle(20));
+          }
+        }
       },
     },
   },
@@ -1963,7 +2011,7 @@ export const PASSIVE = {
   },
   sacerdote: {
     name: 'Escudo de fe',
-    desc: 'Tus golpes básicos te dan escudo: 25 % del daño causado. En la pelea se deshace poco a poco.',
+    desc: 'Tus golpes básicos te dan escudo: 25 % del daño causado. En la pelea se deshace poco a poco. Cada golpe y cada esquiva perfecta encienden además tu Vigilia: doce velas que pagan dos de tus dones y la definitiva.',
   },
   brujo: {
     name: 'Sed de vida',

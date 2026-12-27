@@ -30,7 +30,12 @@ export function applyPassive(e, dmg, o, dir) {
     fx.burst('poison', tmp2, dir, 0.6);
     sfx('poison', e.pos, { vol: 0.35 });
   } else if (game.heroId === 'sacerdote' && o.basic) {
-    player.barrier = Math.min(MAX_BARRIER, player.barrier + Math.max(3, dmg * 0.25));
+    // sobre su santuario la fe vale el doble
+    const k = player.holyT > game.time ? 0.5 : 0.25;
+    player.barrier = Math.max(
+      player.barrier,
+      Math.min(MAX_BARRIER, player.barrier + Math.max(3, dmg * k)),
+    );
     sfx('barrier_gain', player.pos, { vol: 0.5 });
   } else if (game.heroId === 'brujo' && o.basic) {
     const h = Math.min(player.maxHp - player.hp, dmg * 0.15);

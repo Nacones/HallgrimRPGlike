@@ -14,6 +14,7 @@ import { createEncounter } from './encounter.js';
 import { keyLabel } from './glyphs.js';
 import { createMenu } from './menu.js';
 import { medalla, pintarGrietas } from './broken-clock.js';
+import { createVigil } from './vigil-hud.js';
 
 const STORE = 'hallgrim.opciones';
 const CLASS_STORE = 'hallgrim.clase';
@@ -1234,8 +1235,20 @@ export function createUI(opts = {}, cb = {}) {
 
   makeSlot('dash', 'Espacio', 'Dash', DASH_ICON);
 
+  // Osvald tiene su propia interfaz: el altar con las doce velas
+  const vigil = createVigil(hud, {
+    icon: elSvg,
+    color: (id) => EL[id].color,
+    dashIcon: DASH_ICON,
+  });
+  const altar = () => classId === 'sacerdote';
+
   // frac = parte de la recarga que FALTA (1 recién usada, 0 lista); secs = segundos restantes
   function setCooldown(id, frac, secs) {
+    if (altar()) {
+      return vigil.setCooldown(id, frac, secs);
+    }
+
     const s = slots[ALIAS[id] || id];
 
     if (!s) {
@@ -1263,6 +1276,10 @@ export function createUI(opts = {}, cb = {}) {
 
   /** pulso que pide la habilidad y si alcanza */
   function coste(id, n, ok) {
+    if (altar()) {
+      return vigil.cost(id, n, ok);
+    }
+
     const s = slots[id];
 
     if (!s || (s.cst === n && s.ok === ok)) {
@@ -1283,6 +1300,10 @@ export function createUI(opts = {}, cb = {}) {
 
   /** elemento actual, bloqueo y variante de una ranura */
   function slotState(id, d) {
+    if (altar()) {
+      return vigil.state(id, d);
+    }
+
     const s = slots[id];
 
     if (!s) {
@@ -1300,6 +1321,10 @@ export function createUI(opts = {}, cb = {}) {
   }
 
   function flashSkill(id) {
+    if (altar()) {
+      return vigil.flash(id);
+    }
+
     const s = slots[ALIAS[id] || id];
     s?.flash.animate([{ opacity: 0.95 }, { opacity: 0 }], {
       duration: 320,
@@ -1926,6 +1951,8 @@ export function createUI(opts = {}, cb = {}) {
 
   function paintClass() {
     const c = current();
+    document.documentElement.classList.toggle('es-altar', altar());
+    vigil.show(altar());
 
     for (const b of pickEls) {
       b.setAttribute('aria-pressed', String(b.dataset.cls === c.id));
@@ -2001,10 +2028,9 @@ export function createUI(opts = {}, cb = {}) {
       return {
         ...old,
         ...c,
-        skills: ELEMENTS.map((e, i) => ({
-          ...old?.skills[i],
-          ...c.skills?.find((s) => s.id === e.id),
-          id: e.id,
+        skills: (c.skills || ELEMENTS).map((s) => ({
+          ...old?.skills.find((q) => q.id === s.id),
+          ...s,
         })),
       };
     });
@@ -2097,6 +2123,10 @@ export function createUI(opts = {}, cb = {}) {
     [
       'Pulso, la barra violeta',
       'Lo gastan los dones: el número de cada uno es lo que cuesta. En plena pelea casi no vuelve solo. Se gana golpeando, parando, esquivando en el último instante y, sobre todo, combinando dos elementos.',
+    ],
+    [
+      'La Vigilia de Osvald',
+      'El sacerdote no usa pulso. Lleva doce velas, y solo las encienden sus golpes y la esquiva perfecta. Martillo y Santuario no gastan ninguna; Sagrario quema cuatro, Himno tres. La Puerta Abierta pide las doce, o seis si aceptas que salga un 70 % más débil.',
     ],
     ['Repetir cansa', 'Usar dos veces seguidas el mismo elemento cuesta la mitad más. Alterna.'],
     [
@@ -2379,6 +2409,7 @@ export function createUI(opts = {}, cb = {}) {
     reaction,
     boss,
     setBarrier,
+    vigil,
     warn,
     passive,
     get classId() {

@@ -32,6 +32,27 @@ export const PULSO = {
   repetir: 1.5,
   recarga: 1.12,
 };
+/** la Vigilia de Osvald, en lugar de pulso: doce velas que encienden los golpes y la esquiva perfecta */
+export const VIGIL = {
+  candle: 10,
+  max: 120,
+  /** media Vigilia: la definitiva ya se puede abrir, un 70 % más débil */
+  half: 60,
+  weak: 0.3,
+  light: 5,
+  finisher: 8,
+  heavy: [9, 6],
+  dodge: 20,
+};
+
+/** los textos comunes que hablan de pulso, con sus velas */
+export const vigilWords = (text) =>
+  text
+    .replace(/\+(\d+) de pulso máximo/g, 'tus golpes encienden un $1 % más de Vigilia')
+    .replace('te llenan el pulso', 'te encienden cinco velas')
+    .replace(/(\d+) de pulso/g, '$1 de Vigilia')
+    .replace(/no cuesta pulso/g, 'no gasta velas')
+    .replace(/\bpulso\b/g, 'Vigilia');
 export const CARCAJ = 5;
 export const coste = (s) => (s.sig ? 24 : Math.round(Math.min(50, Math.max(28, 19 + s.cd * 1.35))));
 /** Reliquias: cada una cambia cómo se juega */

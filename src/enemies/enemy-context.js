@@ -188,11 +188,35 @@ enemyContext.dim = (k) => {
   dimTo = k;
 };
 
+const applyDim = () => post.set('exposure', (0.72 + 0.56 * options.brillo) * dimNow * gloomNow);
+
 enemyContext.dimStep = (dt) => {
   if (Math.abs(dimNow - dimTo) < 0.004) {
     return;
   }
 
   dimNow += (dimTo - dimNow) * (1 - Math.exp(-dt * 2.5));
-  post.set('exposure', (0.72 + 0.56 * options.brillo) * dimNow);
+  applyDim();
+};
+
+// la noche de la definitiva de Osvald: va encima de lo que haya apagado el jefe
+let gloomTo = 1;
+let gloomNow = 1;
+
+enemyContext.gloom = (k) => {
+  gloomTo = k;
+};
+
+enemyContext.gloomStep = (dt) => {
+  if (gloomNow === gloomTo) {
+    return;
+  }
+
+  gloomNow += (gloomTo - gloomNow) * (1 - Math.exp(-dt * (gloomTo < 1 ? 5 : 14)));
+
+  if (Math.abs(gloomNow - gloomTo) < 0.004) {
+    gloomNow = gloomTo;
+  }
+
+  applyDim();
 };

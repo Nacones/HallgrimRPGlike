@@ -1,5 +1,5 @@
 // Paneles de la mazmorra: talentos (T), tienda (X), mapa (M), estado de la partida, avisos, fundido y victoria. El juego se pausa con un panel abierto.
-import { ECOS } from '../core/config.js';
+import { ECOS, slotKey, slotsOf } from '../core/config.js';
 import { itemIcon } from './item-icons.js';
 import {
   GEAR_ORDER,
@@ -15,6 +15,7 @@ import { ROOMS, UPG } from '../run/run.js';
 import { pintarArbol } from '../combat/talent-tree.js';
 import { HISTORIA, CANTO, PARTES } from '../story/verses.js';
 import { REL } from '../combat/resources.js';
+import { inHisWords } from '../combat/vigil.js';
 import { QUIEN, JARRA } from '../story/dialogues.js';
 import { glyph, keyLabel } from './glyphs.js';
 import { createPanelFocus } from './panel-focus.js';
@@ -30,14 +31,6 @@ const ICON = {
   tierra: 'M1 22 8 9l4 7 3-4 8 10zM9 1h6l3 3-3 4H9L6 4z',
   sombra: 'M15 2C8 3 3 7 3 13s5 10 11 10c3 0 6-2 7-5-5 2-11-1-11-7 0-4 2-7 5-9z',
   luz: 'M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM12 0l2 5h-4zM12 24l-2-5h4zM0 12l5-2v4zM24 12l-5 2v-4z',
-};
-const KEYS = {
-  fuego: 'Q',
-  hielo: 'E',
-  rayo: 'R',
-  tierra: 'F',
-  sombra: 'C',
-  luz: 'V',
 };
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
@@ -281,8 +274,9 @@ export function createPanels({
       TAL,
       SKILLS,
       ELS,
+      SLOTS: slotsOf(getCls()),
       EL,
-      KEYS,
+      key: (s) => slotKey(getCls(), s),
       cls: getCls(),
       nombre: LABEL[getCls()][1],
       svg,
@@ -388,7 +382,7 @@ export function createPanels({
         ico: itemIcon(pieza, 'ropa'),
         tipo: `Pieza · ${GEAR_SLOT[pieza]}`,
         nombre: SETS[c][R.conj].pieces[pieza],
-        efecto: cap(describe(pieceEffect(c, R.conj, pieza))),
+        efecto: cap(inHisWords(describe(pieceEffect(c, R.conj, pieza)))),
         pie: `Llevas ${R.ropa.length} de 6 piezas`,
         precio: gearPrice(R.ropa),
         compra: () => R.buy('ropa', pieza),
@@ -402,7 +396,7 @@ export function createPanels({
         ico: itemIcon('torso', 'conjunto'),
         tipo: 'Conjunto completo',
         nombre: s.name,
-        efecto: `Con las seis piezas: ${describe(s.full)}.`,
+        efecto: `Con las seis piezas: ${inHisWords(describe(s.full))}.`,
         pie: 'Los jefes también lo sueltan',
         precio: setPrice(n),
         compra: () => R.buy('conjunto', n),
@@ -431,7 +425,7 @@ export function createPanels({
     }
 
     // ---- habilidades
-    const faltan = ELS.filter((s) => !SKILLS[c][s].sig && !R.owned[s]);
+    const faltan = slotsOf(c).filter((s) => !SKILLS[c][s].sig && !R.owned[s]);
 
     if (faltan.length) {
       seccion('Habilidades', 'Cada una queda en su tecla en cuanto la aprendes.');
@@ -441,7 +435,7 @@ export function createPanels({
       const k = SKILLS[c][s];
       ficha({
         ico: svg(s, EL),
-        tipo: `${EL[s].label} · tecla <kbd>${keyLabel(KEYS[s])}</kbd>`,
+        tipo: `${EL[s].label} · tecla <kbd>${keyLabel(slotKey(c, s))}</kbd>`,
         nombre: k.name,
         efecto: k.desc,
         pie: `Recarga ${k.cd} latidos`,
@@ -459,7 +453,8 @@ export function createPanels({
     }
 
     for (const id of rel) {
-      const [n, d] = REL[id];
+      const n = REL[id][0];
+      const d = inHisWords(REL[id][1]);
       ficha({
         k: 'rel',
         ico: itemIcon(id, 'reliquia'),
@@ -512,7 +507,8 @@ export function createPanels({
     const R = getRun();
     const b = frame('El recuerdo de ' + QUIEN[jar.h], JARRA.replace('{q}', QUIEN[jar.h]), false);
     const g = h('div', 'hgp-jar', b);
-    const [n, d] = REL[jar.rel];
+    const n = REL[jar.rel][0];
+    const d = inHisWords(REL[jar.rel][1]);
     const A = h(
       'article',
       'beber',
@@ -595,7 +591,7 @@ export function createPanels({
         const mio = R.conjs.includes(n);
         const q = B(
           cj,
-          `${itemIcon(['cabeza', 'torso', 'manto'][n], 'conjunto')}<b>${s.name}</b><span>${mio ? cap(describe(s.full)) + ' con las seis piezas' : 'Véncelo a un jefe o cómpralo al usurero'}</span><small>${n === R.conj ? 'Puesto' : mio ? 'Vestir' : 'Sin conseguir'}</small>`,
+          `${itemIcon(['cabeza', 'torso', 'manto'][n], 'conjunto')}<b>${s.name}</b><span>${mio ? cap(inHisWords(describe(s.full))) + ' con las seis piezas' : 'Véncelo a un jefe o cómpralo al usurero'}</span><small>${n === R.conj ? 'Puesto' : mio ? 'Vestir' : 'Sin conseguir'}</small>`,
           () => {
             R.wearSet(n);
             redibuja(map);
@@ -612,7 +608,7 @@ export function createPanels({
         const q = B(
           eq,
           on
-            ? `<small>${GEAR_SLOT[s]}</small><b>${SETS[getCls()][R.conj].pieces[s]}</b><span>${cap(describe(pieceEffect(getCls(), R.conj, s)))}${R.oculta.includes(s) ? ' · oculta' : ''}</span>`
+            ? `<small>${GEAR_SLOT[s]}</small><b>${SETS[getCls()][R.conj].pieces[s]}</b><span>${cap(inHisWords(describe(pieceEffect(getCls(), R.conj, s))))}${R.oculta.includes(s) ? ' · oculta' : ''}</span>`
             : `<small>${GEAR_SLOT[s]}</small><b>Sin hallar</b><span>Vence otra sala</span>`,
           () => {
             R.toggleGear(s);
@@ -629,7 +625,7 @@ export function createPanels({
         'div',
         'hgp-lleva',
         b,
-        `${L.length ? '<h3>Reliquias</h3>' + L.map((i) => `<p><b>${REL[i][0]}</b> ${REL[i][1]}</p>`).join('') : ''}${R.vinc.length ? `<p><b>Te recuerdan:</b> ${R.vinc.map((i) => QUIEN[i]).join(', ')}</p>` : ''}${R.bebi.length ? `<p><b>Te han olvidado:</b> ${R.bebi.map((i) => QUIEN[i]).join(', ')}</p>` : ''}${Object.keys(R.piedras).length ? `<p><b>Piedras:</b> ${Object.values(R.piedras).join(', ')}</p>` : ''}`,
+        `${L.length ? '<h3>Reliquias</h3>' + L.map((i) => `<p><b>${REL[i][0]}</b> ${inHisWords(REL[i][1])}</p>`).join('') : ''}${R.vinc.length ? `<p><b>Te recuerdan:</b> ${R.vinc.map((i) => QUIEN[i]).join(', ')}</p>` : ''}${R.bebi.length ? `<p><b>Te han olvidado:</b> ${R.bebi.map((i) => QUIEN[i]).join(', ')}</p>` : ''}${Object.keys(R.piedras).length ? `<p><b>Piedras:</b> ${Object.values(R.piedras).join(', ')}</p>` : ''}`,
       );
     }
 

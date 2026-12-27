@@ -1,6 +1,6 @@
 // Bucle principal: simulación por paso, interfaz de cada fotograma y ajuste automático de resolución.
 import { clamp } from './math.js';
-import { CFG, options } from './config.js';
+import { CFG, options, slotsOf } from './config.js';
 import {
   aim,
   cameraTarget,
@@ -16,12 +16,13 @@ import {
   timers,
 } from './state.js';
 import { tmp, tmp2 } from './scratch.js';
-import { audio, camera, fx, post, room, scene } from './engine.js';
+import { audio, camera, fx, openDoor, post, room, scene } from './engine.js';
 import { buffs } from '../combat/ability-kit.js';
 import { updateZones } from '../combat/areas.js';
 import { damageEnemy } from '../combat/damage.js';
-import { EL, ELS } from '../combat/elements.js';
+import { EL } from '../combat/elements.js';
 import { CRIT_PER_FURY, MAX_BARRIER, MAX_FURY } from '../combat/passives.js';
+import { doorPower, keepsVigil } from '../combat/vigil.js';
 import { updateProjectiles } from '../combat/projectiles.js';
 import { pulseCost } from '../combat/pulse.js';
 import { CARCAJ, PULSO, createCostras } from '../combat/resources.js';
@@ -165,6 +166,8 @@ export function step(rdt) {
   updateProjectiles(dt);
   updateAfterimages(dt);
   fx.update(dt, rdt);
+  openDoor.update(dt);
+  enemyContext.gloomStep(rdt);
   room.update(game.time, dt, player.pos);
 
   if (
@@ -298,7 +301,7 @@ export function step(rdt) {
   ui.setPulso(player.pulso, player.pulsoMax);
   ui.setBarrier?.(player.barrier, MAX_BARRIER);
 
-  for (const e of ELS) {
+  for (const e of slotsOf(game.heroId)) {
     const s = SKILLS[game.heroId][e];
     const out = s.needShield && !player.shield;
     ui.setCooldown(
@@ -312,6 +315,23 @@ export function step(rdt) {
       ce,
       player.pulso >= ce || (game.heroId === 'brujo' && player.hp > (ce - player.pulso) * 0.9 + 8),
     );
+  }
+
+  if (keepsVigil()) {
+    ui.vigil?.update({
+      v: player.pulso,
+      max: player.pulsoMax,
+      hp: player.hp,
+      hpMax: player.maxHp,
+      sta: player.sta,
+      staMax: player.staMax,
+      shield: player.barrier,
+      shieldMax: MAX_BARRIER,
+      holy: player.holyT > game.time,
+      kindled: player.kindled,
+      power: doorPower(),
+      from: () => toScreen(tmp.copy(player.pos).setY(1.4)),
+    });
   }
 
   ui.setCooldown('dash', game.dashCooldown / CFG.dash.cd, game.dashCooldown);

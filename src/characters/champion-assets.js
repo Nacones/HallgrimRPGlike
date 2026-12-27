@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 const BASE = `${import.meta.env?.BASE_URL ?? './'}campeones/`;
-const VERSION = '15';
+const VERSION = '16';
 /** objetos con malla y texturas propias, comunes a los tres conjuntos de un campeón */
 const EXTRA = { cazador: 'arco' };
 

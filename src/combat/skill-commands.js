@@ -8,10 +8,10 @@ import { denyCommand, startAction } from './actions.js';
 import { heal } from './areas.js';
 import { commands } from './commands.js';
 import { EL, ELS } from './elements.js';
-import { hasRelic, pulseCost } from './pulse.js';
+import { braided, hasRelic, pulseCost } from './pulse.js';
 import { PULSO } from './resources.js';
 import { SKILLS } from './skills.js';
-
+import { doorPower, keepsVigil } from './vigil.js';
 import { PASO } from './talent-tree.js';
 import { faceAim } from './targeting.js';
 import { elementColor, sfx } from '../core/feedback.js';
@@ -107,9 +107,15 @@ const finishers = {
 for (const sl of ELS) {
   commands[sl] = () => {
     const s = SKILLS[game.heroId][sl];
+
+    if (!s) {
+      return;
+    }
+
     const c = cooldowns[game.heroId];
     const T = talents[game.heroId][sl];
-    const el = T.el;
+    // la puerta siempre es de sombra y de luz
+    const el = s.ult ? sl : T.el;
 
     if (game.run?.locked?.(game.heroId, sl)) {
       ui.toast('Aún no conoces ' + s.name + '. La guarda el usurero');
@@ -131,6 +137,22 @@ for (const sl of ELS) {
     }
 
     const pu = options.noCooldown ? 0 : pulseCost(sl, el);
+    const power = s.ult ? doorPower() : 1;
+
+    if (keepsVigil() && player.pulso < pu) {
+      if (!(player._av > game.realTime)) {
+        player._av = game.realTime + 2.5;
+        ui.toast(
+          s.ult
+            ? 'La puerta pide seis velas; con doce se abre del todo'
+            : `Faltan velas para ${s.name}: golpea, o esquiva en el último instante`,
+        );
+      }
+
+      ui.vigil?.deny(sl);
+      sfx('ui_click');
+      return denyCommand(sl);
+    }
 
     if (player.pulso < pu) {
       const f = pu - player.pulso;
@@ -155,13 +177,14 @@ for (const sl of ELS) {
       player.pulso -= pu;
     }
 
+    const freed = braided(el);
     player.serie.push(el);
 
     if (player.serie.length > 2) {
       player.serie.shift();
     }
 
-    if (!pu && hasRelic('trenza')) {
+    if (!pu && hasRelic('trenza') && (!keepsVigil() || freed)) {
       player.serie.length = 0;
     }
 
@@ -177,7 +200,7 @@ for (const sl of ELS) {
         (1 - player.gear.cd) *
         (1 - PASO.r * rk('r'));
 
-    if (rk('m')) {
+    if (rk('m') && !s.ult) {
       finishers[sl]();
     }
 
@@ -193,7 +216,13 @@ for (const sl of ELS) {
     game.heat = 1;
     const fz = 1 + PASO.p * rk('p');
     const X = infuseKit(sl, el, fz);
-    const S = { v: T.v, emp: game.heroId === 'mago' && player.runes >= 3, el };
+    const S = {
+      v: T.v || 0,
+      emp: game.heroId === 'mago' && player.runes >= 3,
+      el,
+      k: power,
+      rank: rk,
+    };
 
     if (S.emp) {
       player.runes = 0;
@@ -232,8 +261,15 @@ for (const sl of ELS) {
       return;
     }
 
+    if (s.ult) {
+      ui.vigil?.cast(power);
+      player.puertas = (player.puertas || 0) + 1;
+    }
+
     const id = game.heroId;
-    startAction('sk_' + sl, {
+    startAction(s.clip || 'sk_' + sl, {
+      // nada la corta hasta que sale el alba
+      ...(s.ult && { lock: true, speed: power < 1 ? 1.15 : 1 }),
       skill: el,
       // el molino corta durante todas sus vueltas
       ...(game.basic.bow && sl === 'hielo' && { lt: 0.72 }),
@@ -241,6 +277,7 @@ for (const sl of ELS) {
         (game.basic.bow && sl !== 'hielo' && sl !== 'sombra') ||
         id === 'brujo' ||
         id === 'mago' ||
+        s.ult ||
         (id === 'guerrero' && (sl === 'rayo' || sl === 'tierra'))
           ? 0
           : elementColor(el),

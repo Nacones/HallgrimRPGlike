@@ -1,11 +1,11 @@
 // Partida de mazmorra: mapa, encuentros, niveles, oro, talentos, tienda, puntos de control y mecánicas de los jefes con la sala.
 import { resetBond } from '../combat/summons.js';
-import { ECOS } from '../core/config.js';
+import { ECOS, slotsOf } from '../core/config.js';
 import { markEnemy } from '../enemies/marked.js';
 import { godReady, loadEgypt, loadGod } from '../enemies/egypt.js';
 import { createScenes } from './scenes.js';
 import { LEMA } from '../ui/broken-clock.js';
-import { RANGO, gastado, valida, pide } from '../combat/talent-tree.js';
+import { RANGO, gastado, nudos, pide, valida } from '../combat/talent-tree.js';
 import { ROOMS } from '../world/dungeon-rooms.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -15,6 +15,7 @@ import { createPruebas } from './trials.js';
 import { HISTORIA, CANTO, PARTES } from '../story/verses.js';
 import { createEcos } from './echoes.js';
 import { CUERPO, PAREJA, REL } from '../combat/resources.js';
+import { VIGIL, inHisWords, keepsVigil } from '../combat/vigil.js';
 import {
   GEAR_ORDER,
   SETS,
@@ -168,7 +169,7 @@ export function createRun(X) {
     getCls,
   } = X;
   const scenes = createScenes({ ...X, scene });
-  const sig = (c) => ELS.find((e) => SKILLS[c][e].sig);
+  const sig = (c) => slotsOf(c).find((e) => SKILLS[c][e].sig);
   const t1 = V();
   const R = {
     active: false,
@@ -1384,7 +1385,7 @@ export function createRun(X) {
       Math.round((185 + (R.lvl - 1) * 9 + (R.upg.malla || 0) * 14) * CUERPO[getCls()].hp) +
       (R.devueltas ? Object.keys(R.piedras).length * 6 : 0) +
       gb.hp;
-    P.pulsoMax = (R.nueve ? 125 : 100) + gb.pulse;
+    P.pulsoMax = keepsVigil(getCls()) ? VIGIL.max : (R.nueve ? 125 : 100) + gb.pulse;
     P.staMax = CUERPO[getCls()].sta + gb.sta;
     P.pow = (1 + (R.lvl - 1) * 0.04) * (1 + (R.upg.filo || 0) * 0.08) * (1 + gb.pow);
     P.armor = (1 - (R.upg.malla || 0) * 0.04) * (1 - gb.armor);
@@ -1400,7 +1401,10 @@ export function createRun(X) {
   /** las seis piezas juntas: el conjunto da su don */
   function despierta() {
     const s = SETS[getCls()][R.conj];
-    X.after(1.2, () => R.active && ui.cine.note(s.name, 'Conjunto completo: ' + describe(s.full)));
+    X.after(
+      1.2,
+      () => R.active && ui.cine.note(s.name, 'Conjunto completo: ' + inHisWords(describe(s.full))),
+    );
   }
 
   /** cambia de conjunto entre los que ya son suyos */
@@ -1445,7 +1449,7 @@ export function createRun(X) {
     fx.pillar?.(P.pos.clone().setY(0.03), { color: 0xffd9a0, h: 3.2, dur: 0.8 });
     getHero().flash(0xffd9a0, 0.7);
     sfx('barrier_gain');
-    const e = describe(pieceEffect(getCls(), R.conj, slot));
+    const e = inHisWords(describe(pieceEffect(getCls(), R.conj, slot)));
     ui.toast(`${SETS[getCls()][R.conj].pieces[slot]}: ${e}`);
 
     if (R.ropa.length === GEAR_ORDER.length) {
@@ -2337,12 +2341,30 @@ export function createRun(X) {
           }
         }
 
+        // el Osvald de antes tenía seis dones: lo aprendido en el que perdió vuelve a la bolsa
+        for (const e of ELS) {
+          if (!slotsOf(c).includes(e)) {
+            R.pts += gastado(R.vup, e);
+
+            for (const k of nudos) {
+              delete R.vup[e + k];
+            }
+          } else if (SKILLS[c][e].ult) {
+            TAL[c][e].el = e;
+          }
+        }
+
         R.pot = R.potMax;
 
         // partidas guardadas antes de que hubiera ítems
         if (!s.ropa) {
           R.ropa = s.trialOn ? [...GEAR_ORDER] : GEAR_ORDER.slice(0, (s.visited?.length || 1) - 1);
         }
+      }
+
+      // sus cuatro dones y la definitiva son suyos desde el principio
+      if (keepsVigil(c)) {
+        R.owned = Object.fromEntries(slotsOf(c).map((e) => [e, true]));
       }
 
       wearSet(c, R.conj, viste);
@@ -2390,7 +2412,7 @@ export function createRun(X) {
       shopG.visible = false;
       stage.toArena();
       P.maxHp = CFG.hp;
-      P.pulsoMax = 100;
+      P.pulsoMax = keepsVigil(getCls()) ? VIGIL.max : 100;
       P.pow = P.armor = 1;
       P.hp = P.maxHp;
 
@@ -2615,7 +2637,12 @@ export function createRun(X) {
         ui.cine.note('El Rey sin Nombre ha caído', 'Dos dones y su tributo son tuyos');
       }
 
-      X.pulso((e.add ? 4 : 6) + (R.rel.hambre ? 10 : 0));
+      X.pulso(e.add ? 4 : 6);
+
+      if (R.rel.hambre) {
+        X.regalaPulso(10);
+      }
+
       const T = e.tier || 1;
       const k = (ROOMS[R.id].gold || 1) * (e.add ? 0.3 : 1) * (e.marked ? 2.5 : 1);
       const g = Math.max(1, Math.round(GOLD[T] * k * rnd(0.85, 1.2)));
@@ -2680,7 +2707,7 @@ export function createRun(X) {
       G.heal(P.maxHp * 0.36);
 
       if (R.rel.brasa) {
-        X.pulso(100);
+        X.regalaPulso(keepsVigil(getCls()) ? 50 : 100);
       }
 
       sfx('heal');
@@ -2775,7 +2802,7 @@ export function createRun(X) {
           dur: 1,
         });
         sfx('heal', P.pos, { pitch: 0.6 });
-        ui.cine.note(REL[q.rel][0], REL[q.rel][1]);
+        ui.cine.note(REL[q.rel][0], inHisWords(REL[q.rel][1]));
       } else {
         R.vinc.push(q.h);
         sfx('barrier_gain');

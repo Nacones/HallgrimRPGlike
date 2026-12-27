@@ -1,6 +1,6 @@
 // Constantes del juego y opciones que cambia el jugador.
 
-export const IS_TEST = location.search.includes('test');
+export const IS_TEST = !!globalThis.location?.search.includes('test');
 
 export const CFG = {
   bounds: 19.3,
@@ -23,16 +23,7 @@ export const CFG = {
 
 export const HERO_IDS = ['guerrero', 'cazador', 'sacerdote', 'brujo', 'picaro', 'mago'];
 
-export const SLOT_KEYS = {
-  fuego: 'Q',
-  hielo: 'E',
-  rayo: 'R',
-  tierra: 'F',
-  sombra: 'C',
-  luz: 'V',
-};
-
-export const SLOT_BY_CODE = {
+const SLOT_BY_CODE = {
   KeyQ: 'fuego',
   KeyE: 'hielo',
   KeyR: 'rayo',
@@ -40,6 +31,30 @@ export const SLOT_BY_CODE = {
   KeyC: 'sombra',
   KeyV: 'luz',
 };
+
+/** Barra propia de un campeón: tecla → ranura. El sacerdote lleva cuatro dones y una definitiva. */
+const KITS = {
+  sacerdote: {
+    KeyQ: 'rayo',
+    KeyE: 'tierra',
+    KeyR: 'hielo',
+    KeyF: 'luz',
+    KeyV: 'sombra',
+    KeyC: 'sombra',
+  },
+};
+
+/** ranura que dispara una tecla con el campeón actual */
+export const slotByCode = (hero, code) => (KITS[hero] || SLOT_BY_CODE)[code];
+
+/** ranuras que usa un campeón, en el orden de su barra */
+export const slotsOf = (hero) => [...new Set(Object.values(KITS[hero] || SLOT_BY_CODE))];
+
+/** tecla que se enseña para una ranura */
+export const slotKey = (hero, slot) =>
+  Object.entries(KITS[hero] || SLOT_BY_CODE)
+    .find(([, s]) => s === slot)?.[0]
+    .slice(3) ?? '';
 
 export const HERO_LABELS = {
   guerrero: ['Guerrero', 'Hallgrim'],
