@@ -1,5 +1,4 @@
 // Paneles de la mazmorra: talentos (T), tienda (X), mapa (M), estado de la partida, avisos, fundido y victoria. El juego se pausa con un panel abierto.
-import { stageOf } from '../run/progress.js';
 import { ECOS, slotKey, slotsOf } from '../core/config.js';
 import { itemIcon } from './item-icons.js';
 import {
@@ -12,8 +11,10 @@ import {
   pieceEffect,
   setPrice,
 } from '../run/gear.js';
-import { ROOMS, UPG } from '../run/run.js';
-import { pintarArbol } from '../combat/talent-tree.js';
+import { UPG } from '../run/run.js';
+import { pintarArbol } from './gifts.js';
+import { drawRoute } from './route-map.js';
+import { counterArt } from './counter-art.js';
 import { HISTORIA, CANTO, PARTES } from '../story/verses.js';
 import { REL } from '../combat/resources.js';
 import { inHisWords } from '../combat/vigil.js';
@@ -33,6 +34,7 @@ const ICON = {
   sombra: 'M15 2C8 3 3 7 3 13s5 10 11 10c3 0 6-2 7-5-5 2-11-1-11-7 0-4 2-7 5-9z',
   luz: 'M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM12 0l2 5h-4zM12 24l-2-5h4zM0 12l5-2v4zM24 12l-5 2v-4z',
 };
+const RETRATOS = `${import.meta.env?.BASE_URL ?? './'}retratos/`;
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const svg = (e, EL) =>
@@ -234,7 +236,7 @@ export function createPanels({
     return [
       ['t', 'Dones', 'T'],
       ...(R.active ? [['m', 'Mapa', 'M'], ...(ECOS ? [['h', 'Libro de Horas', 'H']] : [])] : []),
-      ...(R.canShop() ? [['x', 'Usurero', 'X']] : []),
+      ...(R.canShop() ? [['x', R.id === 'antesala' ? 'Ebbe' : 'Usurero', 'X']] : []),
     ];
   };
 
@@ -280,6 +282,7 @@ export function createPanels({
       key: (s) => slotKey(getCls(), s),
       cls: getCls(),
       nombre: LABEL[getCls()][1],
+      cara: () => (getRun().active ? getRun().cara : 0),
       svg,
       hex,
       sfx,
@@ -320,12 +323,20 @@ export function createPanels({
     const ebbe = R.id === 'antesala';
     const b = frame(
       ebbe ? 'Ebbe, el pastor' : 'El Usurero de Instantes',
-      `${dicho(ebbe ? EBBE : USURERO)} Tus pociones se rellenan aquí.`,
+      'Tus pociones se rellenan aquí.',
     );
+    b.classList.add('tienda');
+    const puesto = h(
+      'aside',
+      'hgp-puesto',
+      b,
+      `${counterArt(ebbe, Object.keys(R.piedras || {}).length)}<blockquote>${dicho(ebbe ? EBBE : USURERO)}</blockquote>`,
+    );
+    const repisas = h('div', 'hgp-repisas', b);
     h(
       'div',
       'hgp-bolsa',
-      b,
+      puesto,
       `${MONEDA}<span>Tu oro</span><b>${R.gold}</b>${gasto ? `<em>−${gasto}</em>` : ''}<small></small>`,
     );
     gasto = 0;
@@ -333,7 +344,7 @@ export function createPanels({
     let cur = null;
 
     const seccion = (t, sub) => {
-      const e = h('section', 'hgp-sec', b, `<h3>${t}</h3><p>${sub}</p>`);
+      const e = h('section', 'hgp-sec', repisas, `<h3>${t}</h3><p>${sub}</p>`);
       cur = h('div', 'hgp-shop', e);
     };
 
@@ -546,95 +557,73 @@ export function createPanels({
 
   function map() {
     const R = getRun();
+    const c = getCls();
     const b = frame(
       'Las horas rotas',
-      R.active
-        ? `Nivel ${R.lvl} · esta tierra llega hasta el ${stageOf(R.id).to} · ${R.kills} bajas · ${R.deaths} ${R.deaths === 1 ? 'muerte' : 'muertes'}`
-        : '',
+      `${R.kills} ${R.kills === 1 ? 'baja' : 'bajas'} · ${R.deaths} ${R.deaths === 1 ? 'muerte' : 'muertes'}`,
     );
-    const X = (i) => 40 + i[1] * 86;
-    const Y = (i) => 190 + (i[0] - 3) * 84;
-    let L = '';
-    let N = '';
-
-    const acto = ROOMS[R.id]?.act ?? 1;
-
-    for (const id in ROOMS) {
-      const r = ROOMS[id];
-
-      if ((r.act ?? 1) !== acto) {
-        continue;
-      }
-
-      const a = acto === 1 ? r.at : [r.at[0], r.at[1] * 1.08];
-
-      for (const s in r.next) {
-        const n = ROOMS[r.next[s]].at;
-        const q = acto === 1 ? n : [n[0], n[1] * 1.08];
-        const on = R.visited.includes(id) && R.visited.includes(r.next[s]);
-        L += `<path d="M${X(a)} ${Y(a)}L${X(q)} ${Y(q)}" stroke="${on ? '#d9cfb8' : '#3a3e46'}" stroke-width="${on ? 3 : 2}" stroke-dasharray="${on ? '' : '4 5'}"/>`;
-      }
-
-      const v = R.visited.includes(id);
-      const cur = R.id === id;
-      const rr = r.boss ? 21 : r.shop ? 13 : 15;
-      N += `<g transform="translate(${X(a)} ${Y(a)})" opacity="${v || r.boss ? 1 : 0.62}"><rect x="${-rr}" y="${-rr}" width="${rr * 2}" height="${rr * 2}" transform="rotate(45) scale(.8)" fill="${cur ? '#b79bff' : v ? '#4a3d34' : '#131216'}" stroke="${r.boss ? '#c23a28' : r.shop ? '#e6c49a' : '#857c6c'}" stroke-width="2"/><text x="0" y="${acto === 2 ? (a[0] < 3 ? -30 : [-30, 42, -56, 68][r.at[1] % 4]) : a[0] < 3 || (a[0] === 3 && r.at[1] % 2) ? -30 : 42}" text-anchor="middle" fill="${cur ? '#d3c2ff' : '#cfc6b0'}" font-size="15">${r.name}</text></g>`;
-    }
-
+    b.classList.add('mapa');
+    const nota = MARGEN[c]?.[R.id];
+    h('div', 'hgp-map', b, drawRoute(R, nota && [nota, `${LABEL[c][1]}, al margen`]));
+    const lado = h('div', 'hgp-lado', b);
+    const set = SETS[c][R.conj];
     h(
       'div',
-      'hgp-map',
-      b,
-      `<svg viewBox="-40 20 1330 340" role="img" aria-label="Mapa de salas">${L}${N}</svg><ul><li><i style="border-color:#e6c49a"></i>Usurero</li><li><i style="border-color:#857c6c"></i>Combate</li><li><i style="border-color:#c23a28"></i>Jefes</li></ul>`,
+      'hgp-yo',
+      lado,
+      `<i><img src="${RETRATOS}${c}_${R.cara}.webp" alt=""></i><div><h3>${LABEL[c][1]}</h3><p>${LABEL[c][0]} · nivel ${R.lvl}</p><p>${set.name}, ${R.ropa.length} de 6 piezas</p></div>`,
     );
 
-    if (R.active) {
-      const cj = h('div', 'hgp-conj', b, '<h3>Conjuntos</h3>');
-      SETS[getCls()].forEach((s, n) => {
-        const mio = R.conjs.includes(n);
-        const q = B(
-          cj,
-          `${itemIcon(['cabeza', 'torso', 'manto'][n], 'conjunto')}<b>${s.name}</b><span>${mio ? cap(inHisWords(describe(s.full))) + ' con las seis piezas' : 'Véncelo a un jefe o cómpralo al usurero'}</span><small>${n === R.conj ? 'Puesto' : mio ? 'Vestir' : 'Sin conseguir'}</small>`,
-          () => {
-            R.wearSet(n);
-            redibuja(map);
-          },
-          n === R.conj ? 'on' : '',
-        );
-        cierra(q, !mio);
-      });
+    const cj = h('div', 'hgp-conj', lado, '<h3>Conjuntos</h3>');
+    SETS[c].forEach((s, n) => {
+      const mio = R.conjs.includes(n);
+      const q = B(
+        cj,
+        `${itemIcon(['cabeza', 'torso', 'manto'][n], 'conjunto')}<b>${s.name}</b><small>${n === R.conj ? 'Puesto' : mio ? 'Vestir' : 'Sin conseguir'}</small>${mio ? `<span>Con las seis piezas: ${inHisWords(describe(s.full))}</span>` : ''}`,
+        () => {
+          R.wearSet(n);
+          redibuja(map);
+        },
+        n === R.conj ? 'on' : '',
+      );
+      cierra(q, !mio);
+      q.title = mio ? '' : 'Lo sueltan los jefes y lo vende el usurero';
+    });
 
-      const eq = h('div', 'hgp-equipo', b, '<h3>Piezas</h3>');
+    const eq = h('div', 'hgp-equipo', lado, '<h3>Piezas</h3>');
 
-      for (const s of GEAR_ORDER) {
-        const on = R.ropa.includes(s);
-        const q = B(
-          eq,
-          on
-            ? `<small>${GEAR_SLOT[s]}</small><b>${SETS[getCls()][R.conj].pieces[s]}</b><span>${cap(inHisWords(describe(pieceEffect(getCls(), R.conj, s))))}${R.oculta.includes(s) ? ' · oculta' : ''}</span>`
-            : `<small>${GEAR_SLOT[s]}</small><b>Sin hallar</b><span>Vence otra sala</span>`,
-          () => {
-            R.toggleGear(s);
-            redibuja(map);
-          },
-          on ? (R.oculta.includes(s) ? 'off' : 'on') : '',
-        );
-        cierra(q, !on);
-        q.title = on ? 'Mostrar u ocultar' : '';
-      }
+    for (const s of GEAR_ORDER) {
+      const on = R.ropa.includes(s);
+      const q = B(
+        eq,
+        `${itemIcon(s, 'ropa')}<b>${on ? set.pieces[s] : GEAR_SLOT[s]}</b><span>${on ? cap(inHisWords(describe(pieceEffect(c, R.conj, s)))) + (R.oculta.includes(s) ? ' · oculta' : '') : 'Sin hallar'}</span>`,
+        () => {
+          R.toggleGear(s);
+          redibuja(map);
+        },
+        on ? (R.oculta.includes(s) ? 'off' : 'on') : '',
+      );
+      cierra(q, !on);
+      q.title = on ? 'Mostrar u ocultar' : 'Vence otra sala';
+    }
 
-      const L = Object.keys(R.rel || {});
+    const L = Object.keys(R.rel || {});
+    const gente = (t, G) =>
+      G.length ? `<p><b>${t}</b> ${G.map((i) => QUIEN[i]).join(', ')}</p>` : '';
+    const piedras = Object.values(R.piedras);
+
+    if (L.length || R.vinc.length || R.bebi.length || piedras.length) {
       h(
         'div',
         'hgp-lleva',
-        b,
-        `${L.length ? '<h3>Reliquias</h3>' + L.map((i) => `<p><b>${REL[i][0]}</b> ${inHisWords(REL[i][1])}</p>`).join('') : ''}${R.vinc.length ? `<p><b>Te recuerdan:</b> ${R.vinc.map((i) => QUIEN[i]).join(', ')}</p>` : ''}${R.bebi.length ? `<p><b>Te han olvidado:</b> ${R.bebi.map((i) => QUIEN[i]).join(', ')}</p>` : ''}${Object.keys(R.piedras).length ? `<p><b>Piedras:</b> ${Object.values(R.piedras).join(', ')}</p>` : ''}`,
+        lado,
+        `<h3>Llevas</h3>${L.map((i) => `<p class="re">${itemIcon(i, 'reliquia')}<span><b>${REL[i][0]}</b> ${inHisWords(REL[i][1])}</span></p>`).join('')}${gente('Te recuerdan:', R.vinc)}${gente('Te han olvidado:', R.bebi)}${piedras.length ? `<p><b>Piedras de Ebbe:</b> ${piedras.join(', ')}</p>` : ''}`,
       );
     }
 
     if (R.active) {
       twice(
-        B(b, 'Salir al menú principal', () => {}, 'quit'),
+        B(lado, 'Salir al menú principal', () => {}, 'quit'),
         '¿Salir? El avance queda en la última sala.',
         () => {
           close();

@@ -12,7 +12,8 @@ import { braided, hasRelic, pulseCost } from './pulse.js';
 import { PULSO } from './resources.js';
 import { SKILLS } from './skills.js';
 import { doorPower, keepsVigil } from './vigil.js';
-import { PASO } from './talent-tree.js';
+import { MAESTRIA, PASO } from './talent-tree.js';
+import { oficio } from './craft.js';
 import { faceAim } from './targeting.js';
 import { elementColor, sfx } from '../core/feedback.js';
 import { ui } from '../ui/interface.js';
@@ -89,7 +90,7 @@ const finishers = {
   rayo() {
     for (const e of ELS) {
       if (e !== 'rayo') {
-        cooldowns[game.heroId][e] = Math.max(0, cooldowns[game.heroId][e] - 1.5);
+        cooldowns[game.heroId][e] = Math.max(0, cooldowns[game.heroId][e] - 1);
       }
     }
   },
@@ -101,6 +102,7 @@ const finishers = {
   },
   luz() {
     player.sta = player.staMax;
+    heal(player.maxHp * 0.05);
   },
 };
 
@@ -156,9 +158,10 @@ for (const sl of ELS) {
 
     if (player.pulso < pu) {
       const f = pu - player.pulso;
+      const blood = f * (oficio('m') ? 0.675 : 0.9);
 
-      if (game.heroId === 'brujo' && player.hp > f * 0.9 + 8) {
-        abilityKit.blood(f * 0.9);
+      if (game.heroId === 'brujo' && player.hp > blood + 8) {
+        abilityKit.blood(blood);
         player.pulso = 0;
       } else {
         if (!(player._av > game.realTime)) {
@@ -214,11 +217,14 @@ for (const sl of ELS) {
     }
 
     game.heat = 1;
-    const fz = 1 + PASO.p * rk('p');
-    const X = infuseKit(sl, el, fz);
+    const charged = game.heroId === 'mago' && player.runes >= 3;
+    const fz =
+      (1 + PASO.p * rk('p') + (rk('1') && rk('2') ? MAESTRIA : 0)) *
+      (charged ? 1 + 0.06 * oficio('c') : 1);
+    const X = infuseKit(sl, el, +fz.toFixed(4));
     const S = {
       v: T.v || 0,
-      emp: game.heroId === 'mago' && player.runes >= 3,
+      emp: charged,
       el,
       k: power,
       rank: rk,

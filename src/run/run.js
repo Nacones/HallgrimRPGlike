@@ -5,7 +5,7 @@ import { markEnemy } from '../enemies/marked.js';
 import { godReady, loadEgypt, loadGod } from '../enemies/egypt.js';
 import { createScenes } from './scenes.js';
 import { LEMA } from '../ui/broken-clock.js';
-import { RANGO, gastado, nudos, pide, valida } from '../combat/talent-tree.js';
+import { OFICIO, PASO, gastado, nudos, traba, valida } from '../combat/talent-tree.js';
 import { ROOMS } from '../world/dungeon-rooms.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -26,7 +26,18 @@ import {
   pieceEffect,
   setPrice,
 } from './gear.js';
-import { SPANS, advanceByClear, advanceByKill, giftsAt, stageOf, vigorOf } from './progress.js';
+import {
+  CROSSING_GIFT,
+  GUARDIAN_GIFT,
+  KING_GIFT,
+  SPANS,
+  advanceByClear,
+  advanceByKill,
+  giftsAt,
+  stageOf,
+  throneGift,
+  vigorOf,
+} from './progress.js';
 import { ENEMY_TYPES } from '../enemies/enemy.js';
 import { preloadSet, wearSet } from '../player/wardrobe.js';
 import { createFuego } from './campfire.js';
@@ -601,7 +612,7 @@ export function createRun(X) {
 
       R.pot = R.potMax;
       P.hp = P.maxHp;
-      R.pts++;
+      R.pts += CROSSING_GIFT;
       R.act2 = true;
       enter('orilla');
 
@@ -1384,7 +1395,11 @@ export function createRun(X) {
     const gb = gearBonus(getCls(), R.conj, R.ropa);
     P.gear = gb;
     P.maxHp =
-      Math.round((185 + (vigor - 1) * 9 + (R.upg.malla || 0) * 14) * CUERPO[getCls()].hp) +
+      Math.round(
+        (185 + (vigor - 1) * 9 + (R.upg.malla || 0) * 14) *
+          CUERPO[getCls()].hp *
+          (1 + PASO.v * (+R.vup[OFICIO + 'v'] || 0)),
+      ) +
       (R.devueltas ? Object.keys(R.piedras).length * 6 : 0) +
       gb.hp;
     P.pulsoMax = keepsVigil(getCls()) ? VIGIL.max : (R.nueve ? 125 : 100) + gb.pulse;
@@ -1924,7 +1939,7 @@ export function createRun(X) {
     ctx.dim(1);
     ctx.slowmo(1);
     shake(0.9);
-    R.pts++;
+    R.pts += GUARDIAN_GIFT;
     R.pot = Math.min(R.potMax, R.pot + 1);
     G.heal(P.maxHp * 0.4);
     R.cleared = true;
@@ -2291,6 +2306,14 @@ export function createRun(X) {
   };
 
   const SB = {};
+  /** el oficio cambia la vida: se vuelve a contar, sin curar de regalo */
+  const cuerpo = (s) => {
+    if (s === OFICIO && R.active) {
+      const share = P.hp / P.maxHp;
+      stats();
+      P.hp = Math.max(1, Math.round(P.maxHp * share));
+    }
+  };
   const API = {
     sig,
     saved() {
@@ -2664,9 +2687,9 @@ export function createRun(X) {
 
       if (e.type === 'faraon') {
         audio.setBoss?.(false);
-        R.pts += 2;
+        R.pts += KING_GIFT;
         gain(320);
-        ui.cine.note('El Rey sin Nombre ha caído', 'Dos dones y su tributo son tuyos');
+        ui.cine.note('El Rey sin Nombre ha caído', 'Un don y su tributo son tuyos');
       }
 
       X.pulso(e.add ? 4 : 6);
@@ -2712,7 +2735,7 @@ export function createRun(X) {
         shake(1);
         G.heal(P.maxHp * 0.35);
         R.pot = Math.min(R.potMax, R.pot + 1);
-        R.pts++;
+        R.pts += throneGift(R.bossI);
         audio.setBoss?.(false);
         save();
 
@@ -2882,6 +2905,10 @@ export function createRun(X) {
       return R.active ? R.vinc.length : 0;
     },
     /** fuerza del campeón, la que usan daño y aliados */
+    /** qué retrato le toca: con lo que lleva en la cabeza, o sin nada */
+    get cara() {
+      return face();
+    },
     get vigor() {
       return R.active ? vigorOf(R.lvl) : 6;
     },
@@ -2920,9 +2947,8 @@ export function createRun(X) {
       const n = +u[s + k] || 0;
 
       if (
-        n >= (RANGO[k] || 1) ||
-        API.locked(c, s) ||
-        gastado(u, s) < pide[k] ||
+        (s !== OFICIO && API.locked(c, s)) ||
+        traba(u, s, k, R.active ? R.lvl : undefined) ||
         (R.active && R.pts <= 0)
       ) {
         return false;
@@ -2933,6 +2959,7 @@ export function createRun(X) {
       }
 
       u[s + k] = n + 1;
+      cuerpo(s);
       return true;
     },
     devolver(c, s, k) {
@@ -2959,12 +2986,13 @@ export function createRun(X) {
         R.pts++;
       }
 
+      cuerpo(s);
       return true;
     },
     reiniciar(c) {
       const u = API.puntos(c);
 
-      for (const s of ELS) {
+      for (const s of [...ELS, OFICIO]) {
         if (R.active) {
           R.pts += gastado(u, s);
         }
@@ -2973,6 +3001,8 @@ export function createRun(X) {
       for (const k in u) {
         delete u[k];
       }
+
+      cuerpo(OFICIO);
     },
     interactuar() {
       if (!R.active || ent) {

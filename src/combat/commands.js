@@ -1,4 +1,6 @@
 // Órdenes básicas del jugador y su memoria de pulsaciones.
+import { PASO } from './talent-tree.js';
+import { oficio } from './craft.js';
 import { vec3 } from '../core/math.js';
 import { CFG, options } from '../core/config.js';
 import { forward, game, player } from '../core/state.js';
@@ -347,7 +349,11 @@ export const commands = {
   },
   dash() {
     const k = CFG.dash;
-    const co = CUERPO[game.heroId].dash * (hasRelic('ligera') ? 0.7 : 1) * (1 - player.gear.dash);
+    const co =
+      CUERPO[game.heroId].dash *
+      (hasRelic('ligera') ? 0.7 : 1) *
+      (1 - player.gear.dash) *
+      (1 - PASO.a * oficio('a'));
 
     if (game.dashCooldown > 0) {
       return denyCommand('dash');

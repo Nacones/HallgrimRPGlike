@@ -20,6 +20,13 @@ export const isMilestone = (lvl) => lvl > 1 && lvl % 4 === 0;
 
 export const giftsAt = (lvl) => (isMilestone(lvl) ? 2 : 1);
 
+/** dones que entrega cada guardián; en el Salón de los Juramentos Rotos, uno cada dos jefes */
+export const GUARDIAN_GIFT = 1;
+export const throneGift = (fallen) => (fallen % 2 === 0 ? GUARDIAN_GIFT : 0);
+/** cruzar a la segunda tierra y vencer al Rey sin Nombre también dan uno */
+export const CROSSING_GIFT = 1;
+export const KING_GIFT = 1;
+
 export const stageOf = (id) => STAGES.find((s) => s.act === (ROOMS[id]?.act ?? 1)) || STAGES[0];
 
 /** cuánto pesa cada sala dentro de su tierra */

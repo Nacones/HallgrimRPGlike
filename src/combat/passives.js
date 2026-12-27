@@ -5,19 +5,21 @@ import { fx } from '../core/engine.js';
 import { ELS } from './elements.js';
 import { sfx, toScreen } from '../core/feedback.js';
 import { ui } from '../ui/interface.js';
+import { oficio } from './craft.js';
 
 export const CRIT_PER_FURY = 0.04;
 
 export const MAX_FURY = 12;
 
-export const MAX_POISON = 8;
+/** cargas de veneno que aguanta un enemigo */
+export const maxPoison = () => (oficio('m') && game.heroId === 'picaro' ? 10 : 8);
 
 /** pasivas: guerrero = furia (crítico), pícaro = veneno, sacerdote = escudo, brujo = robo de vida */
 export function applyPassive(e, dmg, o, dir) {
   if (game.heroId === 'guerrero' && !o.noReact) {
     const b = player.fury;
     player.fury = Math.min(MAX_FURY, player.fury + 1);
-    player.furyT = 4;
+    player.furyT = oficio('m') ? 7 : 4;
 
     if (b < MAX_FURY && player.fury === MAX_FURY) {
       sfx('fury_max');
@@ -25,20 +27,20 @@ export function applyPassive(e, dmg, o, dir) {
 
     fx.fury?.(game.hero.root, player.fury / MAX_FURY);
   } else if (game.heroId === 'picaro' && !o.noReact) {
-    e._pn = Math.min(MAX_POISON, (e._pt > game.time ? e._pn || 0 : 0) + 1);
+    e._pn = Math.min(maxPoison(), (e._pt > game.time ? e._pn || 0 : 0) + 1);
     e._pt = game.time + 4;
     fx.burst('poison', tmp2, dir, 0.6);
     sfx('poison', e.pos, { vol: 0.35 });
   } else if (game.heroId === 'sacerdote' && o.basic) {
     // sobre su santuario la fe vale el doble
-    const k = player.holyT > game.time ? 0.5 : 0.25;
+    const k = (player.holyT > game.time ? 2 : 1) * faithShare();
     player.barrier = Math.max(
       player.barrier,
       Math.min(MAX_BARRIER, player.barrier + Math.max(3, dmg * k)),
     );
     sfx('barrier_gain', player.pos, { vol: 0.5 });
   } else if (game.heroId === 'brujo' && o.basic) {
-    const h = Math.min(player.maxHp - player.hp, dmg * 0.15);
+    const h = Math.min(player.maxHp - player.hp, dmg * thirst());
 
     if (h >= 1) {
       player.hp += h;
@@ -51,6 +53,12 @@ export function applyPassive(e, dmg, o, dir) {
 }
 
 export const MAX_BARRIER = 90;
+
+/** parte del daño que Osvald guarda como escudo */
+export const faithShare = () => 0.25 + 0.03 * oficio('c');
+
+/** parte del daño que Morvane bebe */
+export const thirst = () => 0.15 + 0.02 * oficio('c');
 
 /** el mago enciende una runa por golpe de bastón acertado */
 export function addRune(n = 1) {

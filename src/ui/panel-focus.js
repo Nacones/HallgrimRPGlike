@@ -15,7 +15,7 @@ const START = [
 export function createPanelFocus(box) {
   /** centro de lo último marcado: si desaparece, se marca lo que quede más cerca */
   let spot = null;
-  const scroller = () => box.querySelector('.hgp-body, .tl-b');
+  const scroller = () => box.querySelector('.hgp-repisas, .hgp-lado, .hgp-body, .tl-b');
   const center = (e) => {
     const r = e.getBoundingClientRect();
     return [r.x + r.width / 2, r.y + r.height / 2];

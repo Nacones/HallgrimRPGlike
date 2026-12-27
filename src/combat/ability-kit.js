@@ -18,6 +18,7 @@ import { danceOfShadows } from './clones.js';
 import { damageEnemy } from './damage.js';
 import { meleeStrike } from './melee.js';
 import { MAX_BARRIER, MAX_FURY, reduceCooldowns } from './passives.js';
+import { oficio } from './craft.js';
 import { fireProjectile } from './projectiles.js';
 import { applyStatus } from './statuses.js';
 import { kindle } from './vigil.js';
@@ -75,7 +76,7 @@ export const abilityKit = {
   cool: (s, skip, only) => reduceCooldowns(s, skip, only),
   fury(n) {
     player.fury = Math.min(MAX_FURY, player.fury + n);
-    player.furyT = 5;
+    player.furyT = oficio('m') ? 7 : 5;
     fx.fury?.(game.hero.root, player.fury / MAX_FURY);
   },
   barrier(n) {

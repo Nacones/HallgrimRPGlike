@@ -18,6 +18,8 @@ import './ui/styles/hud.css';
 import './ui/styles/theme.css';
 import './ui/styles/plate.css';
 import './ui/styles/altar.css';
+import './ui/styles/gifts.css';
+import './ui/styles/pages.css';
 
 await showProgress(0.93, 'Templando el acero…');
 

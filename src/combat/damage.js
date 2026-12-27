@@ -10,6 +10,8 @@ import { runAfter } from './areas.js';
 import { effect, reactionOf } from './elements.js';
 import { CRIT_PER_FURY, applyPassive } from './passives.js';
 import { damageShell, hasRelic } from './pulse.js';
+import { PASO } from './talent-tree.js';
+import { oficio } from './craft.js';
 import { triggerReaction } from './reactions.js';
 import { applyBurn, applyStatus, setMark } from './statuses.js';
 import { bodyCenter, elementColor, hitStop, sfx, shake, toScreen } from '../core/feedback.js';
@@ -62,6 +64,7 @@ export function damageEnemy(e, dmg, o = {}) {
     dmg *=
       player.pow *
       player.dmgB *
+      (o.basic ? 1 + PASO.b * oficio('b') : 1) *
       (game.time < player.ascua ? 1.15 : 1) *
       (o.el ? DAMAGE_TUNING[game.heroId][1] : o.poison ? 1 : DAMAGE_TUNING[game.heroId][0]);
   }
@@ -97,7 +100,10 @@ export function damageEnemy(e, dmg, o = {}) {
       crit = true;
       dmg *= 1.9;
       e._expose = 0;
-    } else if (!o.noCrit && Math.random() < player.gear.crit) {
+    } else if (
+      !o.noCrit &&
+      Math.random() < player.gear.crit + (game.heroId === 'cazador' ? 0.03 * oficio('c') : 0)
+    ) {
       crit = true;
       dmg *= 1.9;
     } else if (game.heroId === 'picaro' && o.melee && Math.random() < 0.2) {

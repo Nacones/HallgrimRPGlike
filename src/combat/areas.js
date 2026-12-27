@@ -6,7 +6,7 @@ import { tmp } from '../core/scratch.js';
 import { fx, room } from '../core/engine.js';
 import { damageEnemy } from './damage.js';
 import { loseHealth } from './defense.js';
-import { MAX_POISON } from './passives.js';
+import { maxPoison } from './passives.js';
 import { applyStatus } from './statuses.js';
 import { directionTo, enemiesNear } from './targeting.js';
 import { YELLOW, traceArc } from '../core/debug-hitboxes.js';
@@ -128,7 +128,7 @@ export function updateZones(dt) {
         }
 
         if (z.venom) {
-          e._pn = Math.min(MAX_POISON, (e._pt > game.time ? e._pn || 0 : 0) + 1);
+          e._pn = Math.min(maxPoison(), (e._pt > game.time ? e._pn || 0 : 0) + 1);
           e._pt = game.time + 5;
         }
       }

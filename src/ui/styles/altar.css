@@ -748,10 +748,6 @@
   bottom: calc(60px + 232px * var(--hs));
 }
 
-/* rama de la definitiva en el árbol */
-.tl-b:has(> .ult) {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
 .mn-det li em {
   margin-left: 6px;
   font: 600 13px/1 var(--texto);

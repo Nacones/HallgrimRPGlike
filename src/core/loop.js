@@ -21,11 +21,13 @@ import { buffs } from '../combat/ability-kit.js';
 import { updateZones } from '../combat/areas.js';
 import { damageEnemy } from '../combat/damage.js';
 import { EL } from '../combat/elements.js';
-import { CRIT_PER_FURY, MAX_BARRIER, MAX_FURY } from '../combat/passives.js';
+import { CRIT_PER_FURY, MAX_BARRIER, MAX_FURY, maxPoison, thirst } from '../combat/passives.js';
+import { quiverSize } from '../combat/quiver.js';
+import { oficio } from '../combat/craft.js';
 import { doorPower, keepsVigil } from '../combat/vigil.js';
 import { updateProjectiles } from '../combat/projectiles.js';
 import { pulseCost } from '../combat/pulse.js';
-import { CARCAJ, PULSO, createCostras } from '../combat/resources.js';
+import { PULSO, createCostras } from '../combat/resources.js';
 import { SKILLS } from '../combat/skills.js';
 import { setMark, syncStatusEffects } from '../combat/statuses.js';
 import { updateCamera } from './camera.js';
@@ -153,7 +155,7 @@ export function step(rdt) {
 
     if (e._pt > game.time && (e._pk = (e._pk || 0) - dt) <= 0) {
       e._pk = 0.6;
-      const d = e._pn * 2.6;
+      const d = e._pn * 2.6 * (game.heroId === 'picaro' ? 1 + 0.08 * oficio('c') : 1);
       damageEnemy(e, d, { el: null, dot: true, noReact: true, poison: true });
     }
 
@@ -371,9 +373,9 @@ export function step(rdt) {
         : game.heroId === 'cazador'
           ? {
               label: 'Carcaj',
-              frac: player.carcaj / CARCAJ,
-              text: `${Math.floor(player.carcaj)} de ${CARCAJ}`,
-              pips: [Math.floor(player.carcaj), CARCAJ],
+              frac: player.carcaj / quiverSize(),
+              text: `${Math.floor(player.carcaj)} de ${quiverSize()}`,
+              pips: [Math.floor(player.carcaj), quiverSize()],
             }
           : game.heroId === 'sacerdote'
             ? {
@@ -382,14 +384,14 @@ export function step(rdt) {
                 text: Math.round(player.barrier) + '',
               }
             : game.heroId === 'brujo'
-              ? { label: 'Sed de vida', frac: 1, text: '15 %' }
+              ? { label: 'Sed de vida', frac: 1, text: Math.round(thirst() * 100) + ' %' }
               : game.heroId === 'mago'
                 ? {
                     label: 'Runas',
                     frac: player.runes / 3,
                     text: player.runes + ' de 3',
                   }
-                : { label: 'Veneno', frac: 1, text: '×8' },
+                : { label: 'Veneno', frac: 1, text: '×' + maxPoison() },
     );
     updateBossBar();
   }

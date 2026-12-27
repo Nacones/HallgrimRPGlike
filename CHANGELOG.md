@@ -1,5 +1,22 @@
 # Cambios
 
+## 0.20.2
+
+### Los dones, al paso del viaje
+
+- Rama nueva para cada campeón: **el oficio**. Da vida, golpes básicos y esquiva, mejora su pasiva y tiene un remate propio. Sirve aunque todavía no se hayan comprado las demás habilidades.
+- Los dones llegan repartidos: unos 11 en la primera tierra y unos 15 en la segunda. El Salón de los Juramentos Rotos ya no entrega cuatro de golpe, sino dos, y el Rey sin Nombre da uno.
+- Filo sube de 6 a 8 % por rango y Cuerda, de 5 a 6 %. El tercer rango pide nivel 8.
+- Conocer las dos variantes de una habilidad da un 10 % más de daño: antes la segunda no servía de nada mientras se usaba la primera.
+- El remate de cada rama pide cinco dones en vez de cuatro. Compás quita 1 latido de recarga en vez de 1,5, y Tregua cura además un 5 %.
+- El remate se llama como lo que hace: al cambiar el elemento de una habilidad mostraba el nombre de otro.
+
+### Dones, mapa y tienda
+
+- Los dones son vidrieras de plomo: cada don entregado enciende un vidrio. Las habilidades sin comprar están tapiadas y dicen su precio.
+- El mapa es una página del Libro de Horas, con el camino a tinta, un dibujo por sala y lo que el campeón apuntó al margen. La tierra del sol va en papiro. Al lado, su retrato, su equipo y sus reliquias.
+- La tienda es la repisa del usurero, con sus frascos y velas. Ebbe tiene la suya, con las nueve piedras.
+
 ## 0.20.1
 
 ### La placa del héroe

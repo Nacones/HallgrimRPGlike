@@ -8,7 +8,7 @@ import { abilityKit } from './ability-kit.js';
 import { endTrails, shootArrow, startAction } from './actions.js';
 import { heal, runAfter } from './areas.js';
 import { damageEnemy } from './damage.js';
-import { MAX_FURY, MAX_POISON, addRune, reduceCooldowns } from './passives.js';
+import { MAX_FURY, maxPoison, addRune, reduceCooldowns } from './passives.js';
 import { favors } from './favors.js';
 import { fireProjectile } from './projectiles.js';
 import { addPulse, damageShell, grantPulse, hasRelic } from './pulse.js';
@@ -16,6 +16,7 @@ import { CUERPO, PULSO } from './resources.js';
 import { VIGIL, kindle } from './vigil.js';
 import { PARRY } from './skills.js';
 import { applyStatus } from './statuses.js';
+import { oficio } from './craft.js';
 import { directionTo, enemiesNear } from './targeting.js';
 import { hitStop, sfx, shake, toScreen } from '../core/feedback.js';
 import { ui } from '../ui/interface.js';
@@ -41,7 +42,7 @@ export function receiveHit(dmg, heavy, dir, src, shot, unb) {
     (src?._dk || 1) *
     player.armor *
     favors.guard() *
-    (game.heroId === 'guerrero' ? 1 + (0.25 * player.fury) / MAX_FURY : 1) *
+    (game.heroId === 'guerrero' ? 1 + ((0.25 - 0.05 * oficio('c')) * player.fury) / MAX_FURY : 1) *
     (hasRelic('filo') ? 1.2 : 1);
   const front = Math.abs(angleDelta(Math.atan2(-dir.x, -dir.z), player.ry));
   game.heat = 1;
@@ -91,7 +92,7 @@ export function receiveHit(dmg, heavy, dir, src, shot, unb) {
     return 'hit';
   }
 
-  if (game.heroId === 'mago' && player.runes > 0) {
+  if (game.heroId === 'mago' && player.runes > 0 && !oficio('m')) {
     player.runes--;
   }
 
@@ -203,7 +204,7 @@ export function perfectDodge() {
   player.sta = Math.min(player.staMax, player.sta + CUERPO[game.heroId].dash * 0.9);
   player.staT = 0;
   addPulse(PULSO.perfecta);
-  kindle(VIGIL.dodge, 'esquiva');
+  kindle(VIGIL.dodge + (oficio('m') ? VIGIL.candle : 0), 'esquiva');
   favors.add(8);
   reduceCooldowns(0.7);
 
@@ -364,7 +365,7 @@ export const parryEffects = {
         fx.burst('ash', player.pos.clone().setY(1), null, 1);
         sfx('teleport');
       });
-      e._pn = Math.min(MAX_POISON, (e._pt > game.time ? e._pn || 0 : 0) + 4);
+      e._pn = Math.min(maxPoison(), (e._pt > game.time ? e._pn || 0 : 0) + 4);
       e._pt = game.time + 6;
     }
 

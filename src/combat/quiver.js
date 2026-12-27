@@ -5,6 +5,10 @@ import { fx } from '../core/engine.js';
 import { sfx } from '../core/feedback.js';
 import { ui } from '../ui/interface.js';
 import { CARCAJ } from './resources.js';
+import { oficio } from './craft.js';
+
+/** flechas que caben: el oficio de Ylva hace sitio a una más */
+export const quiverSize = () => CARCAJ + (oficio('m') ? 1 : 0);
 
 /** mete flechas en el carcaj; avisa solo si de verdad entró alguna entera */
 export function addArrows(n) {
@@ -13,12 +17,12 @@ export function addArrows(n) {
   }
 
   const before = Math.floor(player.carcaj);
-  player.carcaj = Math.min(CARCAJ, player.carcaj + n);
+  player.carcaj = Math.min(quiverSize(), player.carcaj + n);
 
   if (Math.floor(player.carcaj) > before) {
     sfx('rune', player.pos, { vol: 0.35, pitch: 1.1 + 0.12 * player.carcaj });
 
-    if (player.carcaj >= CARCAJ) {
+    if (player.carcaj >= quiverSize()) {
       fx.ring(player.pos.clone().setY(0.05), {
         color: 0x5fffd0,
         r0: 0.3,
