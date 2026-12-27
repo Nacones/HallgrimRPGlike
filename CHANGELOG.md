@@ -1,5 +1,14 @@
 # Cambios
 
+## 0.19.0
+
+- **Osvald, el sacerdote, animado por completo en Blender.** 33 movimientos hechos clave por clave sobre un esqueleto de control, exportados en glTF (`.glb`) y reproducidos tal cual por el juego.
+- Andar y correr: los pies pisan con IK y no patinan, la cadera dibuja un 8 y los brazos van 4 cuadros por detrás de las piernas.
+- Golpes con poses claras: la carga llega rápido y se sostiene, el golpe cruza en dos o tres cuadros con la maza estirada, y la pose final se aguanta antes de volver a la guardia.
+- Cada don cuenta lo que hace: el incensario gira sobre su cabeza, el sagrario lo encuentra rezando, el santuario nace donde hinca la maza, la penitencia arrastra las almas con el puño y el himno abre el pecho a la luz.
+- El desvío «Mano Abierta» por fin se hace con la mano abierta.
+- Las dos manos agarran de verdad el asta en los mazazos.
+
 ## 0.18.0
 
 - **Animaciones nuevas en todo el juego.** Los seis héroes, los enemigos comunes y los jefes se mueven con inercia: la cadera empieza el golpe, le siguen el pecho, el brazo y el arma, y al terminar el cuerpo se asienta en vez de quedarse quieto de golpe.

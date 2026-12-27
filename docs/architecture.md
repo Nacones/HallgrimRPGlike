@@ -79,6 +79,8 @@ Las habilidades (`combat/skills.js`) no tocan el motor: reciben `abilityKit`, un
 
 `tools/blender/armar.py` escribe `public/campeones/<id>.bin` y seis texturas. `characters/champion-assets.js` los lee: el cuerpo y la ropa son dos mallas con el mismo esqueleto, y cada triángulo de ropa lleva el hueco al que pertenece. Vestir un ítem solo rehace la lista de triángulos, así que un campeón vestido sigue siendo dos llamadas de dibujo más sus armas. Lo que una prenda tapa del cuerpo no se dibuja.
 
+Los campeones de la lista `ANIMATED` traen sus movimientos de Blender en `public/campeones/<id>_anim.glb`. `characters/glb-animator.js` los reproduce con `AnimationMixer` y tiene la misma interfaz que el animador por código. El instante de cada golpe viaja en los `extras` de cada animación, así que se ajusta en Blender y no en el juego.
+
 Se usa `WebGLRenderer` con `MeshPhysicalMaterial` y GLSL propio, no `WebGPURenderer`: los efectos y el posprocesado están escritos en GLSL y así el juego funciona en más equipos.
 
 ## La segunda mazmorra

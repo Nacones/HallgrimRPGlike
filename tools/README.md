@@ -21,4 +21,6 @@ pip install -r tools/requirements.txt
 
 `blender/caida.py` también se puede usar suelto: viste cualquier cuerpo con una capa, falda o túnica simulada.
 
+`blender/animacion/` anima campeones clave por clave en Blender. `sacerdote.py` crea los 33 movimientos sobre un esqueleto de control (`rig.py`, IK de manos y pies) y escribe `public/campeones/sacerdote_anim.glb` y `art/animacion/Osvald.blend`, que se puede abrir y retocar. `sacerdote.py caminar --ver` dibuja una hoja con las poses sin exportar.
+
 `build_voices.py` necesita además FFmpeg y los modelos de voz en `/tmp/voz`.
