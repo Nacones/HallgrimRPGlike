@@ -30,7 +30,7 @@ export const KING_GIFT = 1;
 export const stageOf = (id) => STAGES.find((s) => s.act === (ROOMS[id]?.act ?? 1)) || STAGES[0];
 
 /** cuánto pesa cada sala dentro de su tierra */
-function weightOf(d) {
+export function weightOf(d) {
   // la primera pelea del juego deja un nivel entero: enseña qué es subir
   if (d.act !== 2 && d.at[1] === 1) {
     return 1.9;
@@ -89,10 +89,10 @@ const FIGHT = 0.75;
 
 const TIER_VALUE = [0, 14, 24, 60, 110, 420];
 
-const foeValue = (tier, add) => (TIER_VALUE[tier] || 14) * (add ? 0.3 : 1);
+export const foeValue = (tier, add) => (TIER_VALUE[tier] || 14) * (add ? 0.3 : 1);
 
 /** lo que suman todos los enemigos de una sala */
-function roomValue(d, tierOf) {
+export function roomValue(d, tierOf) {
   // contra las Anomalías cuentan las fases, no quienes acuden
   if (d.titan || d.gigante) {
     return Infinity;

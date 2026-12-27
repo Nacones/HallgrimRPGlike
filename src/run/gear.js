@@ -120,7 +120,7 @@ export const GEAR = {
   },
 };
 
-/** Los tres conjuntos de cada campeón. El primero es GEAR; los otros dos se ganan a los jefes o se compran. */
+/** Los tres conjuntos de cada campeón. El primero es GEAR. Se compran pieza a pieza y cada uno guarda las suyas. */
 const set = (name, style, full, pieces) => ({ name, style, full, pieces });
 const P = (cabeza, torso, manos, cintura, pies, manto) => ({
   cabeza,
@@ -308,33 +308,75 @@ export const SETS = {
   ],
 };
 
-/** lo que da una pieza de un conjunto */
+/** el elemento al que sirve cada traje */
+const ELEMENTO = {
+  guerrero: ['sombra', 'rayo', 'fuego'],
+  cazador: ['hielo', 'sombra', 'luz'],
+  sacerdote: ['luz', 'tierra', 'rayo'],
+  brujo: ['sombra', 'tierra', 'hielo'],
+  picaro: ['fuego', 'sombra', 'rayo'],
+  mago: ['rayo', 'luz', 'hielo'],
+};
+
+for (const hero in SETS) {
+  SETS[hero].forEach((s, n) => {
+    s.el = ELEMENTO[hero][n];
+  });
+}
+
+/** para quién es cada corte, en pocas palabras */
+export const CORTE = {
+  temple: 'Equilibrado',
+  furia: 'Pegar más fuerte',
+  muro: 'Aguantar',
+  presteza: 'Recargar antes',
+};
+
+/** daño de su elemento que suma cada pieza, y lo que añade llevar tres */
+export const ELEM_PIECE = 0.04;
+export const ELEM_THREE = 0.1;
+
+/** lo que despierta el traje completo, según su elemento */
+export const PERK = {
+  fuego: ['Pira', 'Quien muere por tu fuego estalla y quema a los que tenga cerca.'],
+  hielo: ['Segunda piel', 'Cada habilidad de hielo te cubre con un escudo del 8 % de tu vida.'],
+  rayo: ['Cadena', 'Tus golpes de rayo saltan a otro enemigo con el 35 % del daño.'],
+  tierra: ['Arraigo', 'Tras usar tierra recibes un 20 % menos de daño durante 4 latidos.'],
+  sombra: ['Cosecha', 'Quien muere por tu sombra te devuelve el 5 % de la vida.'],
+  luz: ['Amanecer', 'Cada habilidad de luz te devuelve 10 de pulso.'],
+};
+
+/** lo que da una pieza de un traje, aparte del elemento */
 export const pieceEffect = (hero, n, slot) => EFFECTS[SETS[hero][n].style][slot];
 
-const ZERO = { hp: 0, sta: 0, pow: 0, armor: 0, crit: 0, cd: 0, kill: 0, pulse: 0, dash: 0 };
+const ZERO = {
+  hp: 0,
+  sta: 0,
+  pow: 0,
+  armor: 0,
+  crit: 0,
+  cd: 0,
+  kill: 0,
+  pulse: 0,
+  dash: 0,
+  elem: 0,
+};
 
-/** suma de lo que dan las piezas halladas; las seis juntas despiertan el don del conjunto */
+/** suma de las piezas puestas de un traje. `el`: a qué elemento sirve; `perk`: ese elemento si está completo */
 export function gearBonus(hero, n, found) {
-  const b = { ...ZERO };
-  const all = GEAR_ORDER.every((s) => found.includes(s));
+  const s = SETS[hero][n];
+  const all = GEAR_ORDER.every((k) => found.includes(k));
+  const b = { ...ZERO, el: s.el, perk: all ? s.el : null };
 
-  for (const e of [
-    ...found.map((s) => pieceEffect(hero, n, s)),
-    ...(all ? [SETS[hero][n].full] : []),
-  ]) {
+  for (const e of [...found.map((k) => pieceEffect(hero, n, k)), ...(all ? [s.full] : [])]) {
     for (const k in e) {
       b[k] += e[k];
     }
   }
 
+  b.elem = found.length * ELEM_PIECE + (found.length >= 3 ? ELEM_THREE : 0);
   return b;
 }
 
 /** la siguiente pieza que falta, o null */
 export const nextGear = (found) => GEAR_ORDER.find((s) => !found.includes(s)) ?? null;
-
-/** precio en la tienda: sube con lo que ya se lleva */
-export const gearPrice = (found) => 95 + found.length * 30;
-
-/** los conjuntos segundo y tercero cuestan más: cambian todas las piezas a la vez */
-export const setPrice = (n) => [0, 260, 340][n];

@@ -10,6 +10,7 @@ import { commands } from './commands.js';
 import { EL, ELS } from './elements.js';
 import { braided, hasRelic, pulseCost } from './pulse.js';
 import { PULSO } from './resources.js';
+import { perkOnCast } from './set-perks.js';
 import { SKILLS } from './skills.js';
 import { doorPower, keepsVigil } from './vigil.js';
 import { MAESTRIA, PASO } from './talent-tree.js';
@@ -207,6 +208,7 @@ for (const sl of ELS) {
       finishers[sl]();
     }
 
+    perkOnCast(el);
     ui.flashSkill(sl);
     sfx('cast_' + el);
     room.react?.(player.pos, el, 0.7);

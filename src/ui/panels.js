@@ -6,12 +6,15 @@ import {
   GEAR_SLOT,
   SETS,
   describe,
-  gearPrice,
+  CORTE,
+  ELEM_PIECE,
+  ELEM_THREE,
+  PERK,
   nextGear,
   pieceEffect,
-  setPrice,
 } from '../run/gear.js';
 import { UPG } from '../run/run.js';
+import { piecePrice } from '../run/economy.js';
 import { pintarArbol } from './gifts.js';
 import { drawRoute } from './route-map.js';
 import { counterArt } from './counter-art.js';
@@ -339,6 +342,18 @@ export function createPanels({
       puesto,
       `${MONEDA}<span>Tu oro</span><b>${R.gold}</b>${gasto ? `<em>−${gasto}</em>` : ''}<small></small>`,
     );
+    const poder = R.poder();
+    h(
+      'p',
+      'hgp-poder',
+      puesto,
+      `<span>Tu poder</span><b>${poder}</b><small>El cartel verde dice cuánto sube con cada compra</small>`,
+    );
+    /** cuánto poder suma una compra */
+    const sube = (extra) => {
+      const n = R.poder(extra) - poder;
+      return n > 0 ? `<em class="mas">+${n} poder</em>` : '';
+    };
     gasto = 0;
     const pend = [];
     let cur = null;
@@ -355,7 +370,7 @@ export function createPanels({
         'article',
         `${o.k || ''}${o.hecho ? ' own' : falta > 0 ? ' caro' : ' puede'}`,
         cur,
-        `<div class="cab">${o.ico}<div><small>${o.tipo}</small><h4>${o.nombre}</h4></div></div><p>${o.efecto}</p>${o.cambio ? `<p class="cam"><span>${o.cambio[0]}</span><i>→</i><b>${o.cambio[1]}</b></p>` : ''}${o.pie ? `<small>${o.pie}</small>` : ''}`,
+        `<div class="cab">${o.ico}<div><small>${o.tipo}</small><h4>${o.nombre}</h4></div></div><p>${o.efecto}</p>${o.cambio ? `<p class="cam"><span>${o.cambio[0]}</span><i>→</i><b>${o.cambio[1]}</b></p>` : ''}${o.pie ? `<small>${o.pie}</small>` : ''}${!o.hecho && o.extra ? sube(o.extra) : ''}`,
       );
 
       if (!o.hecho) {
@@ -381,39 +396,62 @@ export function createPanels({
       }
     };
 
-    // ---- equipo
-    const pieza = nextGear(R.ropa);
-    const otros = [1, 2].filter((n) => !R.conjs.includes(n));
+    // ---- trajes
+    const mias = slotsOf(c).filter((e) => R.owned[e]);
+    seccion(
+      'Trajes',
+      'Cada uno refuerza un elemento. Elige el que encaje con tus habilidades y complétalo.',
+    );
+    cur.classList.add('trajes');
+    SETS[c].forEach((s, n) => {
+      const tiene = R.armario[n];
+      const pieza = nextGear(tiene);
+      const precio = piecePrice(tiene.length);
+      const falta = precio - R.gold;
+      const puesto = n === R.conj;
+      const usa = mias.filter((e) => !SKILLS[c][e].ult && TAL[c][e].el === s.el);
+      const marca = (k) => (tiene.length >= k ? 'si' : '');
+      const a = h(
+        'article',
+        `traje${puesto ? ' puesto' : ''}${pieza ? (falta > 0 ? ' caro' : ' puede') : ' own'}`,
+        cur,
+        `<div class="cab">${svg(s.el, EL)}<div><small>${CORTE[s.style]}${puesto ? ' · lo llevas puesto' : ''}</small><h4>${s.name}</h4></div></div>
+<p class="casa ${usa.length ? 'bien' : ''}">${usa.length ? `Refuerza ${usa.map((e) => SKILLS[c][e].name).join(' y ')}` : `No tienes habilidades de ${EL[s.el].label.toLowerCase()}`}</p>
+<div class="huecos" aria-label="${tiene.length} de 6 piezas">${GEAR_ORDER.map((k) => `<i class="${tiene.includes(k) ? 'si' : k === pieza ? 'va' : ''}" title="${s.pieces[k]}">${itemIcon(k, 'ropa')}</i>`).join('')}</div>
+<ul><li class="${marca(1)}"><b>Cada pieza</b> +${ELEM_PIECE * 100} % de daño de ${EL[s.el].label.toLowerCase()}</li><li class="${marca(3)}"><b>3 piezas</b> +${ELEM_THREE * 100} % más</li><li class="${marca(6)}"><b>6 piezas</b> <u>${PERK[s.el][0]}.</u> ${inHisWords(PERK[s.el][1])} Además, ${inHisWords(describe(s.full))}.</li></ul>
+${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHisWords(describe(pieceEffect(c, n, pieza)))}</p>${sube({ conj: n, piezas: [...tiene, pieza] })}` : ''}`,
+      );
 
-    if (pieza || otros.length) {
-      seccion('Equipo', 'Se pone al comprarlo y cambia tu aspecto.');
-    }
+      if (pieza) {
+        pend.push(precio);
+      }
 
-    if (pieza) {
-      ficha({
-        ico: itemIcon(pieza, 'ropa'),
-        tipo: `Pieza · ${GEAR_SLOT[pieza]}`,
-        nombre: SETS[c][R.conj].pieces[pieza],
-        efecto: cap(inHisWords(describe(pieceEffect(c, R.conj, pieza)))),
-        pie: `Llevas ${R.ropa.length} de 6 piezas`,
-        precio: gearPrice(R.ropa),
-        compra: () => R.buy('ropa', pieza),
-      });
-    }
+      B(
+        a,
+        pieza
+          ? `<span>${falta > 0 ? `Te faltan ${falta}` : 'Comprar pieza'}</span><b>${MONEDA}${precio}</b>`
+          : '<span>Completo</span>',
+        () => {
+          gasto = precio;
+          R.buy('ropa', n);
+          redibuja(shop);
+        },
+        'buy',
+        !pieza || falta > 0,
+      );
 
-    for (const n of otros) {
-      const s = SETS[c][n];
-      ficha({
-        k: 'rel',
-        ico: itemIcon('torso', 'conjunto'),
-        tipo: 'Conjunto completo',
-        nombre: s.name,
-        efecto: `Con las seis piezas: ${inHisWords(describe(s.full))}.`,
-        pie: 'Los jefes también lo sueltan',
-        precio: setPrice(n),
-        compra: () => R.buy('conjunto', n),
-      });
-    }
+      if (!puesto && tiene.length) {
+        B(
+          a,
+          'Ponérmelo',
+          () => {
+            R.wearSet(n);
+            redibuja(shop);
+          },
+          'poner',
+        );
+      }
+    });
 
     // ---- mejoras
     seccion('Mejoras', 'Duran toda la partida y se acumulan.');
@@ -432,6 +470,7 @@ export function createPanels({
         hecho: lleno ? 'Al máximo' : '',
         precio: U.cost(n),
         verbo: 'Mejorar',
+        extra: u === 'frasco' ? null : { [u]: 1 },
         compra: () => R.buy('up', u),
       });
     }
@@ -455,6 +494,7 @@ export function createPanels({
           : `${k.vigil ? `Quema ${k.vigil / 10} velas · recarga` : 'Recarga'} ${k.cd} latidos`,
         precio: k.cost,
         verbo: 'Aprender',
+        extra: { sk: 1 },
         compra: () => R.buy('skill', s),
       });
     }
@@ -477,6 +517,7 @@ export function createPanels({
         efecto: d,
         hecho: R.rel[id] ? 'Es tuya' : '',
         precio: R.precioRel,
+        extra: { rel: 1 },
         compra: () => R.buy('rel', id),
       });
     }
@@ -501,12 +542,18 @@ export function createPanels({
       );
     }
 
-    const caben = pend.filter((p) => p <= R.gold).length;
+    // cuántas cosas caben de verdad en la bolsa, empezando por las baratas
+    let resto = R.gold;
+    const caben = [...pend]
+      .sort((x, y) => x - y)
+      .filter((p) => resto >= p && ((resto -= p), true)).length;
     b.querySelector('.hgp-bolsa small').textContent = !pend.length
       ? 'Ya lo tienes todo'
-      : caben
-        ? `Te alcanza para ${caben} de ${pend.length}`
-        : `Lo más barato cuesta ${Math.min(...pend)}`;
+      : !caben
+        ? `Lo más barato cuesta ${Math.min(...pend)}`
+        : caben === 1
+          ? 'Te alcanza para una cosa: elige bien'
+          : `Te alcanza para ${caben} cosas como mucho: elige bien`;
   }
 
   const lista = (L) => {
@@ -555,6 +602,53 @@ export function createPanels({
     );
   }
 
+  /** el cofre de un guardián: tres cosas a la vista, una se queda contigo */
+  function botin(q) {
+    cofre = q || cofre;
+    const R = getRun();
+    const b = frame('El cofre del guardián', 'Elige una. Las otras dos vuelven al barro.', false);
+    const g = h('div', 'hgp-jar botin', b);
+    const antes = R.poder();
+    cofre.forEach((o, i) => {
+      const [ico, tipo, nombre, texto, extra] =
+        o.k === 'rel'
+          ? [
+              itemIcon(o.id, 'reliquia'),
+              'Reliquia',
+              REL[o.id][0],
+              inHisWords(REL[o.id][1]),
+              { rel: 1 },
+            ]
+          : o.k === 'up'
+            ? [
+                itemIcon(o.id, 'mejora'),
+                'Mejora',
+                UPG[o.id].name,
+                `${UPG[o.id].desc} Pasas a ${UPG[o.id].now((R.upg[o.id] || 0) + 1)}.`,
+                { [o.id]: 1 },
+              ]
+            : [MONEDA, 'Oro', `${o.n} de oro`, 'Para gastarlo en la próxima tienda.', null];
+      const mas = extra ? R.poder(extra) - antes : 0;
+      const a = h(
+        'article',
+        `k-${o.k}`,
+        g,
+        `<div class="nic">${ico}</div><small>${tipo}</small><h3>${nombre}</h3><p>${texto}</p>${mas > 0 ? `<em class="mas">+${mas} poder</em>` : ''}`,
+      );
+      B(
+        a,
+        'Quedármelo',
+        () => {
+          close();
+          R.abreCofre(i);
+        },
+        'buy',
+      );
+    });
+  }
+
+  let cofre = null;
+
   function map() {
     const R = getRun();
     const c = getCls();
@@ -571,15 +665,16 @@ export function createPanels({
       'div',
       'hgp-yo',
       lado,
-      `<i><img src="${RETRATOS}${c}_${R.cara}.webp" alt=""></i><div><h3>${LABEL[c][1]}</h3><p>${LABEL[c][0]} · nivel ${R.lvl}</p><p>${set.name}, ${R.ropa.length} de 6 piezas</p></div>`,
+      `<i><img src="${RETRATOS}${c}_${R.cara}.webp" alt=""></i><div><h3>${LABEL[c][1]}</h3><p>${LABEL[c][0]} · nivel ${R.lvl}</p><p class="pod">Poder <b>${R.poder()}</b>${R.pide ? ` · la sala pide ${R.pide}` : ''}</p></div>`,
     );
 
-    const cj = h('div', 'hgp-conj', lado, '<h3>Conjuntos</h3>');
+    const cj = h('div', 'hgp-conj', lado, '<h3>Trajes</h3>');
     SETS[c].forEach((s, n) => {
-      const mio = R.conjs.includes(n);
+      const k = R.armario[n].length;
+      const mio = n === R.conj || k > 0;
       const q = B(
         cj,
-        `${itemIcon(['cabeza', 'torso', 'manto'][n], 'conjunto')}<b>${s.name}</b><small>${n === R.conj ? 'Puesto' : mio ? 'Vestir' : 'Sin conseguir'}</small>${mio ? `<span>Con las seis piezas: ${inHisWords(describe(s.full))}</span>` : ''}`,
+        `${svg(s.el, EL)}<b>${s.name}</b><small>${k}/6${n === R.conj ? ' · puesto' : ''}</small><span>${EL[s.el].label} +${Math.round((k * ELEM_PIECE + (k > 2 ? ELEM_THREE : 0)) * 100)} %${k === 6 ? `. ${PERK[s.el][0]}: ${inHisWords(PERK[s.el][1])}` : ` · con seis, ${PERK[s.el][0]}`}</span>`,
         () => {
           R.wearSet(n);
           redibuja(map);
@@ -587,7 +682,7 @@ export function createPanels({
         n === R.conj ? 'on' : '',
       );
       cierra(q, !mio);
-      q.title = mio ? '' : 'Lo sueltan los jefes y lo vende el usurero';
+      q.title = mio ? 'Ponértelo' : 'Sus piezas las vende el usurero';
     });
 
     const eq = h('div', 'hgp-equipo', lado, '<h3>Piezas</h3>');
@@ -596,7 +691,7 @@ export function createPanels({
       const on = R.ropa.includes(s);
       const q = B(
         eq,
-        `${itemIcon(s, 'ropa')}<b>${on ? set.pieces[s] : GEAR_SLOT[s]}</b><span>${on ? cap(inHisWords(describe(pieceEffect(c, R.conj, s)))) + (R.oculta.includes(s) ? ' · oculta' : '') : 'Sin hallar'}</span>`,
+        `${itemIcon(s, 'ropa')}<b>${on ? set.pieces[s] : GEAR_SLOT[s]}</b><span>${on ? cap(inHisWords(describe(pieceEffect(c, R.conj, s)))) + (R.oculta.includes(s) ? ' · oculta' : '') : 'Sin comprar'}</span>`,
         () => {
           R.toggleGear(s);
           redibuja(map);
@@ -604,7 +699,7 @@ export function createPanels({
         on ? (R.oculta.includes(s) ? 'off' : 'on') : '',
       );
       cierra(q, !on);
-      q.title = on ? 'Mostrar u ocultar' : 'Vence otra sala';
+      q.title = on ? 'Mostrar u ocultar' : 'La vende el usurero';
     }
 
     const L = Object.keys(R.rel || {});
@@ -835,9 +930,9 @@ export function createPanels({
     mode = m;
     box.className = 'hgp-box';
     box.hidden = false;
-    ({ t: talents, x: shop, m: map, h: cronica, j: frasco })[m]();
+    ({ t: talents, x: shop, m: map, h: cronica, j: frasco, c: botin })[m]();
 
-    if (conControl() || m === 'j') {
+    if (conControl() || m === 'j' || m === 'c') {
       focus.first();
     }
   };
@@ -871,6 +966,10 @@ export function createPanels({
     frasco: (q) => {
       jar = q;
       open('j');
+    },
+    botin(q) {
+      cofre = q;
+      open('c');
     },
     key(e) {
       const R = getRun();
@@ -909,7 +1008,7 @@ export function createPanels({
         return true;
       }
 
-      if (mode === 'j') {
+      if (mode === 'j' || mode === 'c') {
         if (/^(Arrow|Enter$|Space$)/.test(e.code)) {
           e.preventDefault();
           nav(

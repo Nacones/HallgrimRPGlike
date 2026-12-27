@@ -1,5 +1,25 @@
 # Cambios
 
+## 0.20.3
+
+### Trajes que importan
+
+- Cada campeón tiene tres trajes y cada uno sirve a un elemento. Cada pieza da un 4 % más de daño de ese elemento, además de lo suyo; con tres, un 10 % más.
+- Las seis piezas despiertan una mejora del traje: Pira (fuego), Segunda piel (hielo), Cadena (rayo), Arraigo (tierra), Cosecha (sombra) o Amanecer (luz).
+- Cada traje guarda sus propias piezas y se cambia desde el mapa o la tienda.
+- La tienda enseña los tres juntos: qué elemento refuerza, cuáles de tus habilidades lo usan, qué falta y qué da la pieza que sigue.
+
+### El oro justo
+
+- Las salas ya no regalan piezas de equipo ni los jefes conjuntos enteros: el equipo se compra.
+- Cada tramo entre dos tiendas trae una bolsa de oro fija. Repetir una sala no da más. En toda la partida alcanza para algo más de la mitad de lo que hay a la venta.
+- Los enemigos de la segunda tierra y los jefes empiezan con menos vida y suben más con cada sala, a la par de lo que se puede comprar.
+
+### Botín y poder
+
+- Cada guardián deja un cofre con tres cosas a la vista y se elige una. Si se deja atrás, espera en la siguiente tienda.
+- Una cifra de poder resume vida, daño, traje, dones y mejoras. La tienda dice cuánto sube con cada compra, y el mapa, cuánto pide la sala.
+
 ## 0.20.2
 
 ### Los dones, al paso del viaje

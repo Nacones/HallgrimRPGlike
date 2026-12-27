@@ -1,0 +1,65 @@
+// El oro de la partida. Cada tramo entre dos tiendas trae una bolsa fija: alcanza para dos o tres cosas buenas, nunca para todo.
+import { ROOMS } from '../world/dungeon-rooms.js';
+import { weightOf } from './progress.js';
+
+/** lo que se lleva al empezar: una habilidad o dos piezas de traje */
+export const START_GOLD = 130;
+/** bolsa de cada tramo, de tienda a tienda. Tras la última no queda dónde gastar */
+export const PURSES = [340, 680, 480, 600, 560, 0];
+/** parte de la bolsa de una sala que sueltan sus enemigos; el resto llega al dejarla en paz */
+const FIGHT = 0.7;
+
+/** pieza n de un traje (contando las que ya se tienen de ese mismo traje) */
+export const piecePrice = (owned) => 55 + owned * 11;
+export const relicPrice = (stage) => 130 + stage * 22;
+
+/** { sala: oro que da }, { sala: tramo } */
+export const PURSE = {};
+export const LEG = {};
+
+{
+  const steps = [];
+
+  for (const [id, d] of Object.entries(ROOMS)) {
+    const at = ((d.act ?? 1) - 1) * 100 + d.at[1];
+    const q = (steps[at] ??= { ids: [], w: 0, shop: false });
+    q.ids.push(id);
+    q.w = Math.max(q.w, weightOf(d));
+    q.shop ||= !!d.shop;
+  }
+
+  const legs = [];
+
+  for (const q of steps) {
+    if (!q) {
+      continue;
+    }
+
+    if (q.shop || !legs.length) {
+      legs.push([]);
+    }
+
+    legs[legs.length - 1].push(q);
+  }
+
+  legs.forEach((leg, n) => {
+    const total = leg.reduce((a, q) => a + q.w, 0) || 1;
+
+    for (const q of leg) {
+      for (const id of q.ids) {
+        LEG[id] = n;
+        PURSE[id] = Math.round((PURSES[n] * q.w) / total);
+      }
+    }
+  });
+}
+
+/** oro de una baja: su parte de lo que queda por soltar en la sala. Repetirla no da más */
+export function goldByKill(id, paid, share) {
+  const cap = (PURSE[id] || 0) * FIGHT;
+  return Math.max(0, Math.min(Math.round(cap - paid), Math.round(cap * share)));
+}
+
+/** oro que falta al dejar la sala en paz, o al pasar una fase (`part` de 0 a 1) */
+export const goldByClear = (id, paid, part = 1) =>
+  Math.max(0, Math.round((PURSE[id] || 0) * part) - paid);

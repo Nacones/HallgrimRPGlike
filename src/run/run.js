@@ -16,16 +16,7 @@ import { HISTORIA, CANTO, PARTES } from '../story/verses.js';
 import { createEcos } from './echoes.js';
 import { CUERPO, PAREJA, REL } from '../combat/resources.js';
 import { VIGIL, inHisWords, keepsVigil } from '../combat/vigil.js';
-import {
-  GEAR_ORDER,
-  SETS,
-  describe,
-  gearBonus,
-  gearPrice,
-  nextGear,
-  pieceEffect,
-  setPrice,
-} from './gear.js';
+import { GEAR_ORDER, SETS, PERK, gearBonus, nextGear } from './gear.js';
 import {
   CROSSING_GIFT,
   GUARDIAN_GIFT,
@@ -33,11 +24,24 @@ import {
   SPANS,
   advanceByClear,
   advanceByKill,
+  foeValue,
   giftsAt,
+  roomValue,
   stageOf,
   throneGift,
   vigorOf,
 } from './progress.js';
+import {
+  LEG,
+  PURSE,
+  START_GOLD,
+  goldByClear,
+  goldByKill,
+  piecePrice,
+  relicPrice,
+} from './economy.js';
+import { powerFor, powerOf } from './power.js';
+import { createChest } from './chest.js';
 import { ENEMY_TYPES } from '../enemies/enemy.js';
 import { preloadSet, wearSet } from '../player/wardrobe.js';
 import { createFuego } from './campfire.js';
@@ -58,9 +62,13 @@ const REF = {
 const FRASCOS = ['cripta', 'reloj', 'lecho', 'capilla', 'vacio'];
 const HEROES = ['guerrero', 'cazador', 'sacerdote', 'brujo', 'picaro', 'mago'];
 const NUEVO = () => ({
-  ropa: [],
+  /** traje puesto, y las piezas compradas de cada uno */
   conj: 0,
-  conjs: [0],
+  armario: [[], [], []],
+  /** oro que ya soltó cada sala */
+  pagado: {},
+  /** cofres de guardián sin abrir: cada uno, tres cosas para elegir */
+  cofres: [],
   oculta: [],
   rel: {},
   bebi: [],
@@ -126,7 +134,6 @@ const BINFO = {
   },
   vharos: { el: 'tierra', t: 'Vharos, el Perro de las Mil Ciegas', h: '' },
 };
-const GOLD = [0, 7, 12, 30, 55, 160];
 
 export const UPG = {
   filo: {
@@ -182,6 +189,13 @@ export function createRun(X) {
   const sig = (c) => slotsOf(c).find((e) => SKILLS[c][e].sig);
   const t1 = V();
   const R = {
+    /** piezas del traje puesto */
+    get ropa() {
+      return R.armario[R.conj];
+    },
+    set ropa(v) {
+      R.armario[R.conj] = v;
+    },
     active: false,
     safe: false,
     id: null,
@@ -572,6 +586,15 @@ export function createRun(X) {
 
   const cantoDe = (id) => (CANTO[id] ? `Canto ${CANTO[id][0]}. ${CANTO[id][1]}` : '');
 
+  const chest = createChest(X, R, {
+    gain,
+    upgrade(id) {
+      R.upg[id] = (R.upg[id] || 0) + 1;
+      stats(0);
+    },
+    cards: (ops) => panels.botin(ops),
+  });
+
   /** los ecos aparecen y dicen su canto en cuanto la sala queda en paz; después se pueden volver a oír */
   const ecoListo = (t = 1.1) => {
     const id = R.id;
@@ -716,7 +739,7 @@ export function createRun(X) {
     }
 
     {
-      const q = !nearShop && FU.cerca();
+      const q = !nearShop && (chest.near() || FU.cerca());
 
       if (q) {
         return q;
@@ -779,9 +802,7 @@ export function createRun(X) {
       }
     }
 
-    advance(advanceByClear(R.progress, R.id));
-    gain(Math.round(25 * (d.gold || 1)));
-    X.after(1.1, () => R.active && !R.trialOn && halla(nextGear(R.ropa)));
+    avanza();
     ecoListo();
     save();
     panels.banner(
@@ -1415,18 +1436,9 @@ export function createRun(X) {
   /** lo que se ve puesto: lo hallado menos lo que el jugador prefiere ocultar */
   const viste = () => getHero().setOutfit(R.ropa.filter((s) => !R.oculta.includes(s)));
 
-  /** las seis piezas juntas: el conjunto da su don */
-  function despierta() {
-    const s = SETS[getCls()][R.conj];
-    X.after(
-      1.2,
-      () => R.active && ui.cine.note(s.name, 'Conjunto completo: ' + inHisWords(describe(s.full))),
-    );
-  }
-
   /** cambia de conjunto entre los que ya son suyos */
   function cambiaConjunto(n) {
-    if (!R.conjs.includes(n) || n === R.conj) {
+    if (n === R.conj || !SETS[getCls()][n]) {
       return;
     }
 
@@ -1443,42 +1455,63 @@ export function createRun(X) {
     });
   }
 
-  /** un conjunto nuevo pasa a ser suyo */
-  function ganaConjunto(n) {
-    if (R.conjs.includes(n)) {
+  /** compra la pieza que sigue de un traje. Se lo pone si ya no pierde piezas con el cambio */
+  function estrena(n) {
+    const slot = nextGear(R.armario[n]);
+
+    if (!slot) {
       return;
     }
 
-    R.conjs.push(n);
-    ui.cine.note(SETS[getCls()][n].name, 'Conjunto nuevo. Vístelo desde el mapa');
-    cambiaConjunto(n);
-  }
+    R.armario[n].push(slot);
+    const s = SETS[getCls()][n];
 
-  /** el héroe se pone una pieza nueva */
-  function halla(slot) {
-    if (!slot || R.ropa.includes(slot)) {
-      return;
+    if (n !== R.conj && R.armario[n].length >= R.ropa.length) {
+      cambiaConjunto(n);
     }
 
-    R.ropa.push(slot);
-    viste();
-    stats(0.1);
-    fx.pillar?.(P.pos.clone().setY(0.03), { color: 0xffd9a0, h: 3.2, dur: 0.8 });
-    getHero().flash(0xffd9a0, 0.7);
+    if (n === R.conj) {
+      viste();
+      stats(0.1);
+      fx.pillar?.(P.pos.clone().setY(0.03), {
+        color: EL[s.el].color,
+        h: 3.2,
+        dur: 0.8,
+      });
+      getHero().flash(EL[s.el].color, 0.7);
+    }
+
     sfx('barrier_gain');
-    const e = inHisWords(describe(pieceEffect(getCls(), R.conj, slot)));
-    ui.toast(`${SETS[getCls()][R.conj].pieces[slot]}: ${e}`);
 
-    if (R.ropa.length === GEAR_ORDER.length) {
-      despierta();
+    if (R.armario[n].length === GEAR_ORDER.length) {
+      sfx('fury_max');
+      ui.cine.note(`${s.name}, completo`, `${PERK[s.el][0]}. ${inHisWords(PERK[s.el][1])}`);
     }
-
-    save();
   }
 
   function gain(g) {
     R.gold += Math.round(g * (R.rel.avaro && g > 0 && g < 200 ? 1.5 : 1));
     paint();
+  }
+
+  /** paga el oro de una sala, una sola vez por moneda */
+  function paga(g) {
+    if (g > 0 && !R.trialOn) {
+      R.pagado[R.id] = (R.pagado[R.id] || 0) + g;
+      gain(g);
+    }
+
+    return g;
+  }
+
+  /** sala en paz, o fase vencida: nivel y el resto de la bolsa */
+  function avanza(part = 1) {
+    advance(advanceByClear(R.progress, R.id, part));
+    const g = R.trialOn ? 0 : paga(goldByClear(R.id, R.pagado[R.id] || 0, part));
+
+    if (g > 0) {
+      X.after(0.9, () => R.active && ui.toast(`+${g} de oro`));
+    }
   }
 
   /** el nivel avanza hasta donde diga el camino; cada nivel entero trae sus dones */
@@ -1816,10 +1849,11 @@ export function createRun(X) {
         .filter((q) => !R.rel[q])
         .sort(() => Math.random() - 0.5);
       R.oferta = L.slice(0, 2);
-      R.precioRel = 150 + (d.nivel ?? d.at[1]) * 9;
+      R.precioRel = relicPrice(LEG[id] ?? 0);
     }
 
     FU.entra(id, d);
+    chest.enters(id);
 
     if (d.prueba) {
       prueba = PR.usar(d.prueba);
@@ -1943,13 +1977,11 @@ export function createRun(X) {
     R.pot = Math.min(R.potMax, R.pot + 1);
     G.heal(P.maxHp * 0.4);
     R.cleared = true;
-    advance(advanceByClear(R.progress, R.id));
+    avanza();
     R.dioses = [...new Set([...R.dioses, e.type])];
     save();
 
-    if (e.type === 'sobek' || e.type === 'apofis') {
-      X.after(4.6, () => R.active && ganaConjunto(e.type === 'sobek' ? 1 : 2));
-    }
+    X.after(4.6, () => R.active && chest.drop());
 
     X.after(0.25, () => {
       const a = ADIOS[e.type];
@@ -2335,7 +2367,7 @@ export function createRun(X) {
         active: true,
         lvl: 1,
         progress: 1,
-        gold: 130,
+        gold: START_GOLD,
         pts: 0,
         owned: { [sig(c)]: true, [PAREJA[c]]: true },
         vup: {},
@@ -2414,8 +2446,15 @@ export function createRun(X) {
         R.pot = R.potMax;
 
         // partidas guardadas antes de que hubiera ítems
-        if (!s.ropa) {
-          R.ropa = s.trialOn ? [...GEAR_ORDER] : GEAR_ORDER.slice(0, (s.visited?.length || 1) - 1);
+        if (!s.armario) {
+          R.ropa =
+            s.ropa ||
+            (s.trialOn ? [...GEAR_ORDER] : GEAR_ORDER.slice(0, (s.visited?.length || 1) - 1));
+
+          // y lo que ya habían pagado las salas cruzadas
+          for (const q of s.visited || []) {
+            R.pagado[q] = PURSE[q] || 0;
+          }
         }
       }
 
@@ -2423,9 +2462,7 @@ export function createRun(X) {
       viste();
       stats();
       P.hp = P.maxHp;
-      [1, 2]
-        .filter((n) => !R.conjs.includes(n))
-        .forEach((n) => X.after(20 * n, () => preloadSet(c, n)));
+      [1, 2].filter((n) => n !== R.conj).forEach((n) => X.after(20 * n, () => preloadSet(c, n)));
       enter(s?.id && ROOMS[s.id] ? s.id : 'umbral');
     },
     leave() {
@@ -2507,7 +2544,7 @@ export function createRun(X) {
         return;
       }
 
-      advance(advanceByClear(R.progress, R.id, (n - 1) / 3));
+      avanza((n - 1) / 3);
 
       if (ROOMS[R.id].gigante) {
         R.gPhase = n;
@@ -2525,8 +2562,7 @@ export function createRun(X) {
       R.gPhase = 0;
       foe = null;
       R.cleared = true;
-      advance(advanceByClear(R.progress, R.id));
-      gain(700);
+      avanza();
       audio.setBoss?.(false);
       ctx.dim(1);
       ui.cine.title('Vharos', ADIOS.vharos[1]);
@@ -2540,8 +2576,7 @@ export function createRun(X) {
     titanDown() {
       barre();
       R.kills++;
-      advance(advanceByClear(R.progress, R.id));
-      gain(500);
+      avanza();
       audio.setBoss?.(false);
 
       if (R.trialOn) {
@@ -2628,9 +2663,12 @@ export function createRun(X) {
       const dos = i >= 14;
       // `ritmo`: afina cada sala para que la dificultad suba sin saltos
       const ritmo = Math.sqrt(ROOMS[R.id].ritmo || 1);
+      // con el oro justo se llega a cada jefe con menos: su vida crece a la par
       e.maxHp *= b
-        ? 1
-        : ritmo * (dos ? 1.9 + (i - 14) * 0.05 : 0.92 + i * 0.125) * (refu ? 0.55 : 1);
+        ? e.god
+          ? Math.min(1, 0.76 + (i - 14) * 0.05)
+          : 0.88 + R.bossI * 0.04
+        : ritmo * (dos ? 1.5 + (i - 14) * 0.13 : 0.92 + i * 0.125) * (refu ? 0.55 : 1);
       e.hp = e.maxHp;
       e._dk =
         (b
@@ -2639,7 +2677,7 @@ export function createRun(X) {
             : e.god
               ? 1.2 + (i - 14) * 0.07
               : 1.25 + R.bossI * 0.1
-          : ritmo * (dos ? 1.38 + (i - 14) * 0.045 : 0.8 + i * 0.082)) * pena;
+          : ritmo * (dos ? 1.2 + (i - 14) * 0.08 : 0.8 + i * 0.082)) * pena;
       // al fondo de la mazmorra reaccionan antes y atacan más a la vez
       ctx.hurry = Math.min(1, i / 11);
 
@@ -2688,8 +2726,7 @@ export function createRun(X) {
       if (e.type === 'faraon') {
         audio.setBoss?.(false);
         R.pts += KING_GIFT;
-        gain(320);
-        ui.cine.note('El Rey sin Nombre ha caído', 'Un don y su tributo son tuyos');
+        ui.cine.note('El Rey sin Nombre ha caído', 'Te deja un don');
       }
 
       X.pulso(e.add ? 4 : 6);
@@ -2698,17 +2735,19 @@ export function createRun(X) {
         X.regalaPulso(10);
       }
 
-      const T = e.tier || 1;
-      const k = (ROOMS[R.id].gold || 1) * (e.add ? 0.3 : 1) * (e.marked ? 2.5 : 1);
-      const g = Math.max(1, Math.round(GOLD[T] * k * rnd(0.85, 1.2)));
-      gain(g);
+      // las marcas valen más, pero la bolsa de la sala es la que es
+      const worth =
+        (foeValue(e.tier || 1, e.add) * (e.marked ? 2 : 1)) / roomValue(ROOMS[R.id], tierOf);
+      const g = R.cleared ? 0 : paga(goldByKill(R.id, R.pagado[R.id] || 0, worth));
 
       if (!R.cleared) {
         advance(advanceByKill(R.progress, R.id, e, tierOf));
       }
 
-      const s = toScreen(t1.copy(e.pos).setY(2.4));
-      ui.damage(s.x, s.y, `+${g} oro`, 'oro');
+      if (g > 0) {
+        const s = toScreen(t1.copy(e.pos).setY(2.4));
+        ui.damage(s.x, s.y, `+${g} oro`, 'oro');
+      }
 
       if (e === foe) {
         X.after(0.3, barre);
@@ -2726,8 +2765,8 @@ export function createRun(X) {
 
         R.bossI++;
 
-        if (R.bossI === 2 || R.bossI === 4) {
-          X.after(2.6, () => R.active && ganaConjunto(R.bossI / 2));
+        if (R.bossI >= 4) {
+          X.after(2.6, () => R.active && chest.drop());
         }
 
         wait = 7;
@@ -2741,7 +2780,7 @@ export function createRun(X) {
 
         if (R.bossI >= 4) {
           R.cleared = true;
-          advance(advanceByClear(R.progress, R.id));
+          avanza();
           X.after(2.2, () => {
             stage.openGate('n');
             sfx('quake', P.pos);
@@ -2796,21 +2835,15 @@ export function createRun(X) {
         R.gold -= s.cost;
         R.owned[id] = true;
       } else if (kind === 'ropa') {
-        const cost = gearPrice(R.ropa);
+        // id: el traje. Siempre se compra la pieza que sigue
+        const cost = piecePrice(R.armario[id].length);
 
-        if (R.ropa.includes(id) || R.gold < cost) {
+        if (!nextGear(R.armario[id]) || R.gold < cost) {
           return false;
         }
 
         R.gold -= cost;
-        halla(id);
-      } else if (kind === 'conjunto') {
-        if (R.conjs.includes(id) || R.gold < setPrice(id)) {
-          return false;
-        }
-
-        R.gold -= setPrice(id);
-        ganaConjunto(id);
+        estrena(id);
       } else if (kind === 'rel') {
         if (R.rel[id] || R.gold < R.precioRel) {
           return false;
@@ -2905,6 +2938,32 @@ export function createRun(X) {
       return R.active ? R.vinc.length : 0;
     },
     /** fuerza del campeón, la que usan daño y aliados */
+    abreCofre: (i) => chest.take(i),
+    /** cifra que resume lo que lleva; `extra` cambia algo para comparar una compra */
+    poder(extra = {}) {
+      const c = getCls();
+      const n = extra.conj ?? R.conj;
+      const piezas = extra.piezas ?? R.armario[n];
+      let dones = 0;
+
+      for (const k in R.vup) {
+        dones += +R.vup[k] || 0;
+      }
+
+      return powerOf({
+        lvl: R.lvl,
+        filo: (R.upg.filo || 0) + (extra.filo || 0),
+        malla: (R.upg.malla || 0) + (extra.malla || 0),
+        b: gearBonus(c, n, piezas),
+        sk: Object.keys(R.owned).length + (extra.sk || 0),
+        dones,
+        rel: Object.keys(R.rel).length + (extra.rel || 0),
+      });
+    },
+    /** poder con el que esta sala se pelea de igual a igual */
+    get pide() {
+      return powerFor(R.id);
+    },
     /** qué retrato le toca: con lo que lleva en la cabeza, o sin nada */
     get cara() {
       return face();
@@ -3154,6 +3213,7 @@ export function createRun(X) {
       }
 
       FU.update(rdt, performance.now() / 1000);
+      chest.update(performance.now() / 1000);
       LEC.update(dt);
       ecos.update(rdt, performance.now() / 1000);
 

@@ -15,6 +15,7 @@ import { addPulse, damageShell, grantPulse, hasRelic } from './pulse.js';
 import { CUERPO, PULSO } from './resources.js';
 import { VIGIL, kindle } from './vigil.js';
 import { PARRY } from './skills.js';
+import { perkGuard } from './set-perks.js';
 import { applyStatus } from './statuses.js';
 import { oficio } from './craft.js';
 import { directionTo, enemiesNear } from './targeting.js';
@@ -41,6 +42,7 @@ export function receiveHit(dmg, heavy, dir, src, shot, unb) {
     toughness()[1] *
     (src?._dk || 1) *
     player.armor *
+    perkGuard() *
     favors.guard() *
     (game.heroId === 'guerrero' ? 1 + ((0.25 - 0.05 * oficio('c')) * player.fury) / MAX_FURY : 1) *
     (hasRelic('filo') ? 1.2 : 1);
