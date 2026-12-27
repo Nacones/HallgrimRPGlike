@@ -1,0 +1,413 @@
+/* Placa del héroe: retrato en su medallón, losa con la cenefa de su mitología y el camino de niveles. */
+.hp {
+  --suyo: var(--oro1);
+  position: absolute;
+  left: 22px;
+  bottom: 20px;
+  width: 446px;
+  min-height: 120px;
+  padding-left: 124px;
+  transform: scale(var(--hs));
+  transform-origin: left bottom;
+}
+
+/* ── losa ── */
+.hp-slab {
+  position: absolute;
+  inset: 4px 0 4px 56px;
+  filter: drop-shadow(0 5px 12px rgb(0 0 0 / 0.6));
+}
+.hp-slab::before,
+.hp-slab::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    0 0,
+    96.5% 0,
+    100% 12%,
+    98.6% 34%,
+    99.8% 57%,
+    97.6% 78%,
+    98.8% 92%,
+    96% 100%,
+    0 100%
+  );
+}
+.hp-slab::before {
+  background: linear-gradient(#b9854f, #6d4a2f 30%, #38261c 75%, #59402c);
+}
+.hp-slab::after {
+  inset: 1.5px 2px 1.5px 0;
+  background:
+    radial-gradient(ellipse 60% 90% at 100% 100%, rgb(120 82 214 / 0.2), transparent 70%),
+    linear-gradient(100deg, #0c0a0f 18%, #1d1922 52%, #131017);
+}
+/* cenefa de su mitología */
+.hp-slab i {
+  position: absolute;
+  z-index: 1;
+  left: 60px;
+  right: 16px;
+  top: 5px;
+  height: 10px;
+  background: linear-gradient(90deg, transparent, var(--suyo) 12%, var(--suyo) 70%, transparent);
+  opacity: 0.75;
+  mask: var(--cenefa) 0 0 / var(--paso) 10px repeat-x;
+}
+
+/* ── medallón ── */
+.hp-med {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 124px;
+  height: 124px;
+}
+.hp-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+}
+.hp-ring .rim {
+  fill: url(#hpIron);
+  stroke: #0a080c;
+  stroke-width: 1.5;
+}
+.hp-ring .pit {
+  fill: url(#hpPit);
+  stroke: #0a080c;
+  stroke-width: 1.5;
+}
+.hp-ring .bed {
+  stroke: #0e0b11;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.hp-ring .xp {
+  stroke: var(--vio);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0 200;
+  transition: stroke-dasharray 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
+  filter: drop-shadow(0 0 3px rgb(169 139 255 / 0.9));
+}
+.hp-ring .mk {
+  stroke: #0a080c;
+  stroke-width: 1.6;
+}
+.hp-ring .rv {
+  fill: #d9a768;
+  stroke: #1a110c;
+  stroke-width: 1;
+}
+/* el retrato queda dentro del aro por abajo y el tocado asoma por arriba */
+.hp-face {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 216px;
+  height: 216px;
+  margin: -123px 0 0 -108px;
+  mask:
+    radial-gradient(circle 44px at 50% 56.9%, #000 97%, transparent),
+    radial-gradient(ellipse 70px 112px at 50% 112px, #000 80%, transparent) 0 0 / 100% 52% no-repeat;
+}
+.hp-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hp-seal {
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  min-width: 40px;
+  height: 34px;
+  padding: 0 9px;
+  display: none;
+  place-items: center;
+  transform: translateX(-50%);
+  font: 700 23px/1 var(--texto);
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(20 6 50 / 0.9);
+  background: linear-gradient(#8e67f0, #4b2aa0);
+  clip-path: polygon(14% 0, 86% 0, 100% 46%, 78% 100%, 22% 100%, 0 46%);
+}
+.hp.en-camino .hp-seal {
+  display: grid;
+}
+
+/* ── nombre y camino ── */
+.hp-body {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  padding: 21px 22px 13px 8px;
+}
+.hp-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  text-shadow: 0 1px 3px #000;
+}
+.hp-title b {
+  font: 600 27px/0.9 var(--lapida);
+  color: #f3eadb;
+}
+.hp-title span {
+  font: 700 14px/1 var(--texto);
+  color: var(--suyo);
+}
+.hp-road {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  height: 11px;
+  margin-bottom: 2px;
+}
+.hp.en-camino .hp-road {
+  display: flex;
+}
+.hp-road i {
+  position: relative;
+  flex: 1;
+  height: 5px;
+  background: #08060a;
+  box-shadow: 0 0 0 1px rgb(185 133 79 / 0.45);
+}
+.hp-road u {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#ffe2a6, #cf9a48);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.hp-road i.va u {
+  background: linear-gradient(#d3c2ff, #8e67f0);
+}
+/* los niveles con dos dones se ven venir */
+.hp-road i.dos::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  top: 50%;
+  z-index: 1;
+  width: 8px;
+  height: 8px;
+  transform: translateY(-50%) rotate(45deg);
+  background: #17131c;
+  border: 1.5px solid #cf9a48;
+}
+.hp-road i.dos {
+  margin-right: 7px;
+}
+.hp-road i.dos.on::after {
+  background: #ffe2a6;
+}
+.hp-road small {
+  margin-left: 3px;
+  font: 500 13px/1 var(--texto);
+  color: #b9ad99;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* ── barras ── */
+.hp .hg-meter {
+  position: relative;
+}
+.hp .hg-mname {
+  display: none;
+}
+.hp .hg-mnum {
+  position: absolute;
+  z-index: 2;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 700 14px/1 var(--texto);
+  color: #fff3e4;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 4px #000;
+}
+.hp .hg-mnum small {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+.hp .hg-st .hg-mnum,
+.hp .hg-pu .hg-mnum {
+  display: none;
+}
+.hp .hg-track {
+  position: relative;
+  height: 19px;
+  overflow: hidden;
+  background: #0a070a;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.8);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+.hp .hg-track i {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+}
+.hp .hg-fill {
+  background:
+    linear-gradient(rgb(255 255 255 / 0.22), transparent 42%),
+    linear-gradient(#cf4a36, #a02318 48%, #5f0f0a);
+  transition: transform 0.08s linear;
+}
+.hp .hg-ghost {
+  background: #d9c4a4;
+  opacity: 0.65;
+  transition: transform 0.6s cubic-bezier(0.6, 0, 0.8, 0.4);
+}
+.hp .hg-st .hg-track,
+.hp .hg-pu .hg-track {
+  height: 7px;
+}
+.hp .hg-st .hg-track {
+  width: 86%;
+}
+.hp .hg-st .hg-fill {
+  background: linear-gradient(#d5d8df, #7e838f);
+}
+.hp .hg-pu .hg-fill {
+  background: linear-gradient(#c9b4ff, #6b44d6);
+}
+.hp .hg-barrier {
+  inset: 0 0 auto !important;
+}
+
+/* ── subir de nivel ── */
+.hp-sube {
+  position: absolute;
+  left: 134px;
+  bottom: calc(100% + 54px);
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+  text-shadow:
+    0 2px 6px #000,
+    0 0 14px #000;
+  animation: hp-sube 4.2s both;
+}
+.hp-sube b {
+  font: 600 34px/1 var(--lapida);
+  color: #ffe2a6;
+}
+.hp-sube span {
+  font: 700 17px/1 var(--texto);
+  color: #f3eadb;
+}
+@keyframes hp-sube {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  8%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.hp.sube .hp-seal {
+  animation: hp-late 0.9s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.hp.sube .hp-ring {
+  animation: hp-aro 1.4s ease-out;
+}
+.hp.sube .hp-slab i {
+  animation: hp-cenefa 1.5s ease-out;
+}
+@keyframes hp-late {
+  0% {
+    transform: translateX(-50%) scale(1);
+  }
+  30% {
+    transform: translateX(-50%) scale(1.7);
+  }
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
+}
+@keyframes hp-aro {
+  0% {
+    filter: drop-shadow(0 0 0 #ffd27a);
+  }
+  25% {
+    filter: drop-shadow(0 0 16px #ffd27a) brightness(1.7);
+  }
+  100% {
+    filter: none;
+  }
+}
+@keyframes hp-cenefa {
+  0%,
+  100% {
+    opacity: 0.75;
+    filter: none;
+  }
+  25% {
+    opacity: 1;
+    filter: brightness(2.2);
+  }
+}
+
+/* frascos y vínculo, a la derecha del retrato para no tapar el tocado */
+.hgp-hud .pot {
+  left: calc(22px + 134px * var(--hs));
+  bottom: calc(26px + 154px * var(--hs));
+}
+.hgp-lazo {
+  left: calc(22px + 262px * var(--hs));
+  bottom: calc(26px + 154px * var(--hs));
+}
+.hg-buffs {
+  bottom: calc(66px + 154px * var(--hs)) !important;
+}
+
+/* ── una cenefa y un color por mitología ── */
+.hp.de-guerrero {
+  --suyo: #d08a4e;
+  --cenefa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='10' viewBox='0 0 28 10'%3E%3Cg fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M-2 2C5 2 9 8 14 8S23 2 30 2'/%3E%3Cpath d='M-2 8C2 8 4 6.6 5.6 5.4M8.400 4.200C10 2.800 12 2 14 2C19 2 23 8 30 8'/%3E%3C/g%3E%3C/svg%3E");
+  --paso: 28px;
+}
+.hp.de-cazador {
+  --suyo: #93b06a;
+  --cenefa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='10' viewBox='0 0 26 10'%3E%3Cg fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M0 8.600C5 8.600 6 1.400 11 1.400C14.500 1.400 15.500 7 12 7C10 7 9.800 4.600 11.600 4.500M13 8.600C18 8.600 19 1.400 24 1.400'/%3E%3Cpath d='M11 1.400C17 1.400 18 8.600 26 8.600'/%3E%3C/g%3E%3C/svg%3E");
+  --paso: 26px;
+}
+.hp.de-sacerdote {
+  --suyo: #e0b252;
+  --cenefa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10' viewBox='0 0 24 10'%3E%3Cg fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M2 9V4A2.500 2.500 0 0 1 7 4V9M9 9V4A2.500 2.500 0 0 1 14 4V9'/%3E%3Ccircle cx='19.500' cy='5.200' r='2.400' fill='black'/%3E%3Cpath d='M0 9.200H24' stroke-width='1.200'/%3E%3C/g%3E%3C/svg%3E");
+  --paso: 24px;
+}
+.hp.de-brujo {
+  --suyo: #4fb3a3;
+  --cenefa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10' viewBox='0 0 24 10'%3E%3Cg fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M0 9H4V6.500H7V4H10V1.300H21V7H14.500V4.300H17.500M24 9H4'/%3E%3C/g%3E%3C/svg%3E");
+  --paso: 24px;
+}
+.hp.de-picaro {
+  --suyo: #d95a4a;
+  --cenefa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10'%3E%3Cg fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M0 9.500A10 8 0 0 1 20 9.500M3.600 9.500A6.400 5.200 0 0 1 16.400 9.500M7 9.500A3 2.500 0 0 1 13 9.500M-10 9.500A10 8 0 0 1 0 2M20 2A10 8 0 0 1 30 9.500'/%3E%3C/g%3E%3C/svg%3E");
+  --paso: 20px;
+}
+.hp.de-mago {
+  --suyo: #a9bfe6;
+  --cenefa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10'%3E%3Cg fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M0 9H16V1.300H4V6H11.500V3.700H8M16 9H20'/%3E%3C/g%3E%3C/svg%3E");
+  --paso: 20px;
+}

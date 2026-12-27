@@ -309,7 +309,7 @@ export function createFuego(X, R) {
           hu.visible = false;
           const o = R.huella?.oro || 0;
           R.huella = null;
-          R.gain(0, o);
+          R.gain(o);
           ui.toast(`Recuperas ${o} de oro de donde caíste`);
           sfx('fury_max', P.pos, { vol: 0.6 });
         }

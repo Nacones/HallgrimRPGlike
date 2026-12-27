@@ -86,27 +86,6 @@ export function esfera(a0 = 90, manos = 1) {
   return `<svg class="esfera" viewBox="-110 -110 220 220" aria-hidden="true"><g class="ch">${ch}<path class="l1" d="${t1}${gear}"/><path class="l3" d="${t2}"/>${nu}</g><g class="ka"><path d="${ka}"/><path class="in" d="${inn}"/><path class="l1" d="${arc(56, a0 + 186, a0 + 354)}"/></g><g class="gr"><path class="ha" d="${gd}"/><path class="nu" d="${gd}"/><path class="ra" d="${ram}"/></g><g class="vac"><circle class="h1" r="23"/><circle class="h2" r="20"/></g>${manos > 0 ? mano('m1') : ''}${manos > 1 ? mano('m2') : ''}</svg>`;
 }
 
-/** medallón del HUD: la experiencia recorre el aro, que está partido */
-export const medalla = () => {
-  let t = '';
-  let k = '';
-
-  for (let i = 0; i < 12; i++) {
-    const a = i * 30 - 90;
-
-    if (a >= 90 || a <= -90) {
-      t += `M${pt(i % 3 ? 40 : 37, a)}L${pt(44, a)}`;
-    }
-  }
-
-  for (let i = 0; i < 6; i++) {
-    const a = -84 + i * 29;
-    k += `M${pt(33, a)}Q${pt(43, a + 2)} ${pt(52, a + 22)}Q${pt(42, a + 17)} ${pt(35, a + 13)}Z`;
-  }
-
-  return `<svg class="hg-dial" viewBox="-60 -60 120 120" aria-hidden="true"><circle class="f" r="45"/><path class="k" d="${k}"/><path class="t" d="${t}"/><circle class="a" r="48" pathLength="100"/><circle class="x" r="48" pathLength="100"/><path class="g" d="M4 -56L-3 -43L5 -36M-4 56L3 45L-5 37"/></svg>`;
-};
-
 // ───── grietas como imagen: separadores, selector y cortes de la barra de jefe
 const uri = (s) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
 

@@ -13,7 +13,8 @@ import { createCine } from './cinematic.js';
 import { createEncounter } from './encounter.js';
 import { keyLabel } from './glyphs.js';
 import { createMenu } from './menu.js';
-import { medalla, pintarGrietas } from './broken-clock.js';
+import { pintarGrietas } from './broken-clock.js';
+import { createHeroPlate } from './hero-plate.js';
 import { createVigil } from './vigil-hud.js';
 
 const STORE = 'hallgrim.opciones';
@@ -869,7 +870,7 @@ export function createUI(opts = {}, cb = {}) {
   }
 
   const hudScale = (v) =>
-    document.documentElement.style.setProperty('--hs', (0.78 + v * 0.56).toFixed(3));
+    document.documentElement.style.setProperty('--ht', (0.78 + v * 0.56).toFixed(3));
   hudScale(state.hud ?? 0.5);
   makeTextures();
   pintarGrietas();
@@ -1075,11 +1076,8 @@ export function createUI(opts = {}, cb = {}) {
 
   const picker = h('div', 'hg-classes', hud);
   shield(picker);
-  const vit = h('div', 'hg-vitals', hud);
-  const med = h('div', 'hg-med', vit, '<i></i><b></b>');
-  const whoEl = h('div', 'hg-who', vit);
-  med.insertAdjacentHTML('beforeend', '');
-  med.lastChild.insertAdjacentHTML('beforebegin', medalla());
+  const plate = createHeroPlate(hud);
+  const vit = plate.body;
 
   const meter = (cls, name) => {
     const w = h('div', 'hg-meter ' + cls, vit);
@@ -1090,13 +1088,18 @@ export function createUI(opts = {}, cb = {}) {
     const fill = h('i', 'hg-fill', track);
     let shown = -1;
     let numShown = null;
+    let topShown = null;
 
     return (v, max) => {
       const f = max > 0 ? Math.max(0, Math.min(1, v / max)) : 0;
       const n = Math.ceil(Math.max(0, v));
 
-      if (n !== numShown) {
-        num.textContent = numShown = n;
+      const top = Math.round(max);
+
+      if (n !== numShown || top !== topShown) {
+        numShown = n;
+        topShown = top;
+        num.innerHTML = `${n}<small> / ${top}</small>`;
       }
 
       if (Math.abs(f - shown) < 0.002) {
@@ -1958,8 +1961,7 @@ export function createUI(opts = {}, cb = {}) {
       b.setAttribute('aria-pressed', String(b.dataset.cls === c.id));
     }
 
-    whoEl.textContent = c.hero ? `${c.hero} · ${c.label}` : c.label;
-    med.firstChild.innerHTML = EMBLEM[c.id] || '';
+    plate.hero(c);
 
     for (const e of ELEMENTS) {
       const sk = c.skills.find((s) => s.id === e.id);
@@ -1997,9 +1999,6 @@ export function createUI(opts = {}, cb = {}) {
       }
 
       paintClass();
-      whoEl.animate([{ color: '#ffd27a' }, { color: '#998f7c' }], {
-        duration: 600,
-      });
     }
   }
 
@@ -2371,10 +2370,9 @@ export function createUI(opts = {}, cb = {}) {
     get paused() {
       return menuUI.open && menuUI.playing && menuUI.id !== 'muerte';
     },
-    level(n) {
-      med.lastChild.textContent = n || '';
-      med.classList.toggle('lv', !!n);
-    },
+    /** placa del héroe: { lvl, xp, stage, face } en una partida; null fuera de ella */
+    plate: plate.update,
+    levelUp: plate.levelUp,
     setInfo(t) {
       if (gpuLine.textContent !== t) {
         gpuLine.textContent = t;

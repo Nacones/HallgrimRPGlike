@@ -7,7 +7,10 @@
   --oro2: #f3d391;
   --roja: #b7291c;
   --vio: #a98bff;
-  --hs: 1.06;
+  /* tamaño elegido por el jugador × lo que cabe en la ventana */
+  --ht: 1.06;
+  --hv: 1;
+  --hs: calc(var(--ht) * var(--hv));
 }
 html:has(.hg-guide:not([hidden])) .hgp,
 html:has(.hg-guide:not([hidden])) .hg-hud,
@@ -572,122 +575,6 @@ html:has(.hay-menu) .hgp {
   position: absolute;
   inset: 0;
 }
-.hg-vitals {
-  position: absolute;
-  left: 26px;
-  bottom: 24px;
-  width: 360px;
-  display: grid;
-  grid-template-columns: 78px 1fr;
-  column-gap: 16px;
-  row-gap: 5px;
-  transform: scale(var(--hs));
-  transform-origin: left bottom;
-}
-.hg-med {
-  grid-row: 1/6;
-  align-self: end;
-  position: relative;
-  width: 78px;
-  height: 78px;
-  display: grid;
-  place-items: center;
-}
-.hg-med::before {
-  content: '';
-  position: absolute;
-  inset: 11px;
-  transform: rotate(45deg);
-  background: linear-gradient(135deg, #25232a, #0c0c10);
-  box-shadow:
-    0 0 0 2px var(--oro1),
-    0 0 0 5px rgba(8, 8, 11, 0.85),
-    0 0 0 6px rgba(207, 160, 83, 0.4);
-}
-.hg-med i {
-  position: relative;
-  color: var(--hue);
-  display: grid;
-}
-.hg-med svg {
-  width: 34px;
-  height: 34px;
-}
-.hg-med b {
-  display: none;
-  position: absolute;
-  bottom: -9px;
-  left: 50%;
-  transform: translateX(-50%);
-  min-width: 26px;
-  padding: 3px 6px 2px;
-  text-align: center;
-  font: 700 15px/1 var(--texto);
-  color: #17120a;
-  background: var(--oro2);
-}
-.hg-med.lv b {
-  display: block;
-}
-.hg-who {
-  font: 700 14px/1 var(--texto);
-  color: var(--hue);
-  text-shadow:
-    0 1px 4px #000,
-    0 0 8px #000;
-}
-.hg-meter {
-  position: relative;
-}
-.hg-mname {
-  display: none;
-}
-.hg-mnum {
-  position: absolute;
-  z-index: 2;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  font: 700 13px/1 var(--texto);
-  color: #fff3e4;
-  text-shadow:
-    0 1px 2px #000,
-    0 0 4px #000;
-}
-.hg-st .hg-mnum {
-  display: none;
-}
-.hg-track {
-  position: relative;
-  height: 18px;
-  overflow: hidden;
-  background: rgba(9, 8, 10, 0.86);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
-}
-.hg-st .hg-track {
-  height: 7px;
-  width: 82%;
-}
-.hg-track i {
-  position: absolute;
-  inset: 2px 0;
-  transform-origin: left;
-}
-.hg-fill {
-  background: linear-gradient(#e2513c, #b2261a 45%, #7c120c);
-  transition: transform 0.08s linear;
-}
-.hg-ghost {
-  background: #f3d391;
-  opacity: 0.65;
-  transition: transform 0.6s cubic-bezier(0.6, 0, 0.8, 0.4);
-}
-.hg-st .hg-fill {
-  background: linear-gradient(#d3dfd0, #8fa88f);
-}
-.hg-st .hg-ghost {
-  opacity: 0.2;
-}
 .hg-barrier {
   background: linear-gradient(rgba(255, 236, 186, 0.95), rgba(240, 190, 96, 0.75)) !important;
   inset: 2px 0 auto 0 !important;
@@ -966,6 +853,23 @@ html:has(.hay-menu) .hgp {
   inset: 0;
   transform-origin: left;
 }
+.hg-boss-hp .hg-fill {
+  transition: transform 0.08s linear;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    calc(100% - 5px) 28%,
+    calc(100% - 1px) 46%,
+    calc(100% - 7px) 72%,
+    calc(100% - 3px) 100%,
+    0 100%
+  );
+}
+.hg-boss-hp .hg-ghost {
+  background: #d9c4a4;
+  opacity: 0.65;
+  transition: transform 0.6s cubic-bezier(0.6, 0, 0.8, 0.4);
+}
 .hg-boss-hp em {
   position: absolute;
   top: 0;
@@ -1071,20 +975,6 @@ html:has(.hay-menu) .hgp {
 .hgp-hud .pt {
   font-size: 15px;
   color: var(--hue);
-}
-.hgp-hud .xp {
-  position: absolute;
-  left: calc(26px + 94px * var(--hs));
-  bottom: 15px;
-  width: calc(210px * var(--hs));
-  height: 3px;
-  background: rgba(9, 8, 10, 0.8);
-}
-.hgp-hud .xp i {
-  display: block;
-  height: 100%;
-  background: var(--oro2);
-  transform-origin: left;
 }
 .hgp-hud .pot {
   position: absolute;
@@ -1531,9 +1421,14 @@ html:has(.hay-menu) .hgp {
 .hg-scroll > header {
   background: none !important;
 }
+@media (max-width: 1400px), (max-height: 760px) {
+  :root {
+    --hv: 0.92;
+  }
+}
 @media (max-width: 1180px), (max-height: 640px) {
   :root {
-    --hs: 0.86;
+    --hv: 0.82;
   }
   .mn {
     font-size: 15px;
@@ -1564,6 +1459,11 @@ html:has(.hay-menu) .hgp {
   }
   .mn-info {
     top: 6vh;
+  }
+}
+@media (max-width: 940px), (max-height: 520px) {
+  :root {
+    --hv: 0.7;
   }
 }
 @media (max-width: 760px) {
@@ -1662,4 +1562,11 @@ html.con-control * {
 }
 .mn-map .mn-l {
   margin-top: 26px;
+}
+
+/* la barra de desplazamiento de los paneles, fina y del color del hierro */
+.hg-scroll,
+.hg-scroll * {
+  scrollbar-width: thin;
+  scrollbar-color: #5b5146 transparent;
 }

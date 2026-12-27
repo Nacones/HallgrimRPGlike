@@ -53,7 +53,7 @@ export function resetBond() {
   show();
 }
 
-const power = () => (44 + (game.run?.level || 1) * 6) * (1 + (game.run?.bonds || 0) * 0.2);
+const power = () => (44 + (game.run?.vigor || 1) * 6) * (1 + (game.run?.bonds || 0) * 0.2);
 
 /** ataques: `f` es el compañero, `c` el centro del grupo enemigo */
 const DEED = {

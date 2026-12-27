@@ -69,7 +69,7 @@ export function damageEnemy(e, dmg, o = {}) {
   let crit = !!o.crit;
 
   if (o.rx) {
-    dmg *= 1.2 + (game.run?.active ? game.run.lvl * 0.05 : 0.25);
+    dmg *= 1.2 + (game.run?.active ? game.run.vigor * 0.05 : 0.25);
   }
 
   if (hasRelic('filo') && !o.shared) {

@@ -530,115 +530,6 @@
 }
 
 /* ───── HUD ───── */
-.hg-vitals {
-  grid-template-columns: 104px 1fr;
-  column-gap: 12px;
-  width: 386px;
-}
-.hg-med {
-  width: 104px;
-  height: 104px;
-  margin: 0 0 -8px -8px;
-}
-.hg-med::before {
-  display: none;
-}
-.hg-med i {
-  z-index: 1;
-}
-.hg-med svg {
-  width: 36px;
-  height: 36px;
-}
-.hg-med .hg-dial {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  fill: none;
-}
-.hg-dial .f {
-  fill: rgba(10, 8, 12, 0.86);
-}
-.hg-dial .t {
-  stroke: #c3b9a5;
-  stroke-width: 1.8;
-}
-.hg-dial .k {
-  fill: #3a221c;
-  stroke: #a9643d;
-  stroke-width: 0.8;
-}
-.hg-dial .a {
-  stroke: #4a433a;
-  stroke-width: 2.4;
-}
-.hg-dial .x {
-  stroke: var(--vio);
-  stroke-width: 3.4;
-  stroke-dasharray: calc(var(--xp) * 100) 200;
-  transform: rotate(-90deg);
-}
-.hg-dial .g {
-  stroke: #0a080c;
-  stroke-width: 5;
-}
-.hg-med b {
-  bottom: -2px;
-  color: #fff;
-  background: #5633b0;
-  clip-path: var(--esq2);
-  padding: 5px 9px 5px;
-  font-size: 15px;
-}
-.hgp-hud .xp {
-  display: none;
-}
-.hg-who {
-  font: 600 19px/1 var(--lapida);
-}
-.hg-track {
-  height: 20px;
-  background: rgba(12, 9, 11, 0.9);
-  clip-path: polygon(
-    0 18%,
-    2% 0,
-    47% 6%,
-    49% 0,
-    97% 0,
-    100% 34%,
-    98% 62%,
-    99% 100%,
-    55% 94%,
-    53% 100%,
-    1% 100%
-  );
-}
-.hg-track i {
-  inset: 0;
-}
-.hg-fill {
-  background: linear-gradient(#cf4a36, #a02318 48%, #5f0f0a);
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    calc(100% - 5px) 28%,
-    calc(100% - 1px) 46%,
-    calc(100% - 7px) 72%,
-    calc(100% - 3px) 100%,
-    0 100%
-  );
-}
-.hg-ghost {
-  background: #d9c4a4;
-}
-.hg-st .hg-track {
-  height: 8px;
-}
-.hg-st .hg-fill {
-  background: linear-gradient(#b9bcc4, #777c87);
-}
 .hg-barrier {
   inset: 0 0 auto 0 !important;
 }
@@ -1827,21 +1718,6 @@ body .hg-boss-hp em {
 }
 .hgp-ban.sala b {
   font-size: clamp(34px, 4vw, 66px);
-}
-
-.hg-pu .hg-track {
-  height: 9px;
-  width: 82%;
-  margin-top: 3px;
-}
-.hg-pu .hg-fill {
-  background: linear-gradient(#c3a6ff, #7446e0);
-}
-.hg-pu .hg-ghost {
-  opacity: 0.25;
-}
-.hg-pu .hg-mnum {
-  display: none;
 }
 .hg-cst {
   position: absolute;

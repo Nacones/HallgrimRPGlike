@@ -56,6 +56,8 @@ Las habilidades (`combat/skills.js`) no tocan el motor: reciben `abilityKit`, un
 | Oleadas y forma de una sala                                    | `world/dungeon-rooms.js`                                              |
 | Dificultad según la profundidad, refuerzos y mecánicas de jefe | `run/run.js`                                                          |
 | Reliquias                                                      | `combat/resources.js` (`REL`)                                         |
+| Nivel de entrada y salida de cada tierra, y cuánto da una sala | `run/progress.js` (`STAGES`)                                          |
+| Placa del héroe: retrato, camino de niveles y cenefas          | `ui/hero-plate.js`, `ui/styles/plate.css`, `public/retratos/`         |
 | Controles USB: lectura, perfiles y asistente                   | `core/gamepad.js`                                                     |
 | Teclas y botones que se ven en pantalla                        | `ui/glyphs.js`                                                        |
 | Un enemigo nuevo                                               | `enemies/foes/`, con el formato de [enemy-format.md](enemy-format.md) |

@@ -1,5 +1,23 @@
 # Cambios
 
+## 0.20.1
+
+### La placa del héroe
+
+- El cuadro del nombre y el nivel se rehace: retrato del campeón en su medallón, losa oscura con la cenefa de su mitología, nombre, clase y vida con su máximo.
+- El retrato lleva puesto el casco o el tocado que uses. Si la pieza se rompe, se ve la cara.
+- El anillo del medallón se llena con lo que falta para el siguiente nivel. Debajo del nombre, el camino de la tierra: un tramo por nivel y un rombo donde esperan dos dones.
+- Subir de nivel enciende el sello y dice cuántos dones hay por repartir.
+- La interfaz se encoge en ventanas pequeñas, y la placa de Osvald ya no toca su altar.
+
+### El nivel sube con el viaje
+
+- Cada sala da una parte fija del camino: La mazmorra lleva del nivel 1 al 8, y La tierra del sol, del 8 al 15.
+- Repetir una sala después de caer ya no da más nivel. Antes cada intento volvía a sumar experiencia y se podía llegar al máximo en la primera tierra.
+- Un nivel da un don. Los niveles 4, 8 y 12 dan dos.
+- La vida y el daño por nivel conservan la curva de antes.
+- Las partidas guardadas se ajustan al nivel de la sala en la que estaban.
+
 ## 0.20.0
 
 Revisión de las animaciones de los seis campeones.

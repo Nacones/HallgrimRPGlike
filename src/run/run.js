@@ -26,6 +26,8 @@ import {
   pieceEffect,
   setPrice,
 } from './gear.js';
+import { SPANS, advanceByClear, advanceByKill, giftsAt, stageOf, vigorOf } from './progress.js';
+import { ENEMY_TYPES } from '../enemies/enemy.js';
 import { preloadSet, wearSet } from '../player/wardrobe.js';
 import { createFuego } from './campfire.js';
 import { createLeccion, aprendido } from './tutorial.js';
@@ -113,10 +115,7 @@ const BINFO = {
   },
   vharos: { el: 'tierra', t: 'Vharos, el Perro de las Mil Ciegas', h: '' },
 };
-const XP = [0, 14, 24, 60, 110, 420];
 const GOLD = [0, 7, 12, 30, 55, 160];
-// hasta la Herida, un nivel por sala; después cada uno cuesta más, para que el último llegue con Apofis
-const needXP = (l) => 55 + l * 42 + Math.max(0, l - 14) * 105;
 
 export const UPG = {
   filo: {
@@ -176,7 +175,8 @@ export function createRun(X) {
     safe: false,
     id: null,
     lvl: 1,
-    xp: 0,
+    // nivel con decimales: 3.4 es el nivel 3 y cuatro décimas del siguiente
+    progress: 1,
     gold: 0,
     pts: 0,
     owned: {},
@@ -582,7 +582,7 @@ export function createRun(X) {
       X.after(t, () => {
         if (R.active && R.id === id && !R.oido[id + 'e']) {
           cuenta('e', { cola: true });
-          gain(20, 15);
+          gain(15);
           save();
         }
       });
@@ -768,7 +768,8 @@ export function createRun(X) {
       }
     }
 
-    gain(0, Math.round(25 * (d.gold || 1)));
+    advance(advanceByClear(R.progress, R.id));
+    gain(Math.round(25 * (d.gold || 1)));
     X.after(1.1, () => R.active && !R.trialOn && halla(nextGear(R.ropa)));
     ecoListo();
     save();
@@ -1379,15 +1380,16 @@ export function createRun(X) {
   // ---------------- progreso
   const stats = (heal) => {
     const old = P.maxHp;
+    const vigor = vigorOf(R.lvl);
     const gb = gearBonus(getCls(), R.conj, R.ropa);
     P.gear = gb;
     P.maxHp =
-      Math.round((185 + (R.lvl - 1) * 9 + (R.upg.malla || 0) * 14) * CUERPO[getCls()].hp) +
+      Math.round((185 + (vigor - 1) * 9 + (R.upg.malla || 0) * 14) * CUERPO[getCls()].hp) +
       (R.devueltas ? Object.keys(R.piedras).length * 6 : 0) +
       gb.hp;
     P.pulsoMax = keepsVigil(getCls()) ? VIGIL.max : (R.nueve ? 125 : 100) + gb.pulse;
     P.staMax = CUERPO[getCls()].sta + gb.sta;
-    P.pow = (1 + (R.lvl - 1) * 0.04) * (1 + (R.upg.filo || 0) * 0.08) * (1 + gb.pow);
+    P.pow = (1 + (vigor - 1) * 0.04) * (1 + (R.upg.filo || 0) * 0.08) * (1 + gb.pow);
     P.armor = (1 - (R.upg.malla || 0) * 0.04) * (1 - gb.armor);
 
     if (heal) {
@@ -1459,14 +1461,27 @@ export function createRun(X) {
     save();
   }
 
-  function gain(x, g) {
+  function gain(g) {
     R.gold += Math.round(g * (R.rel.avaro && g > 0 && g < 200 ? 1.5 : 1));
-    R.xp += x;
+    paint();
+  }
 
-    while (R.lvl < 20 && R.xp >= needXP(R.lvl)) {
-      R.xp -= needXP(R.lvl);
+  /** el nivel avanza hasta donde diga el camino; cada nivel entero trae sus dones */
+  function advance(to) {
+    if (R.trialOn || to <= R.progress) {
+      return;
+    }
+
+    R.progress = to;
+    let gifts = 0;
+
+    while (R.lvl < Math.floor(R.progress + 1e-6)) {
       R.lvl++;
-      R.pts++;
+      gifts += giftsAt(R.lvl);
+    }
+
+    if (gifts) {
+      R.pts += gifts;
       stats(0.3);
       fx.pillar?.(P.pos.clone().setY(0.03), {
         color: 0xffd27a,
@@ -1474,19 +1489,31 @@ export function createRun(X) {
         dur: 0.9,
       });
       sfx('fury_max');
-      ui.toast(`Nivel ${R.lvl}: un don más por repartir (T)`);
+      ui.levelUp?.(R.lvl, gifts);
     }
 
     paint();
   }
 
-  const paint = () => (
-    ui.level?.(R.active ? R.lvl : 0),
-    panels.hud(
+  const tierOf = (type) => ENEMY_TYPES[type]?.tier;
+
+  /** el retrato lleva el tocado que tiene puesto */
+  const face = () => (R.ropa.includes('cabeza') && !R.oculta.includes('cabeza') ? R.conj : 'b');
+
+  function paint() {
+    ui.plate?.(
       R.active
         ? {
             lvl: R.lvl,
-            xp: R.xp / needXP(R.lvl),
+            xp: Math.max(0, Math.min(1, R.progress - R.lvl)),
+            stage: stageOf(R.id),
+            face: face(),
+          }
+        : null,
+    );
+    panels.hud(
+      R.active
+        ? {
             gold: R.gold,
             pts: R.pts,
             pot: R.pot,
@@ -1495,8 +1522,8 @@ export function createRun(X) {
             goal: goal(),
           }
         : null,
-    )
-  );
+    );
+  }
 
   function goal() {
     const d = ROOMS[R.id];
@@ -1901,6 +1928,7 @@ export function createRun(X) {
     R.pot = Math.min(R.potMax, R.pot + 1);
     G.heal(P.maxHp * 0.4);
     R.cleared = true;
+    advance(advanceByClear(R.progress, R.id));
     R.dioses = [...new Set([...R.dioses, e.type])];
     save();
 
@@ -2240,7 +2268,7 @@ export function createRun(X) {
           cls: getCls(),
           id: R.id,
           lvl: R.lvl,
-          xp: R.xp,
+          progress: R.progress,
           gold: R.gold,
           pts: R.pts,
           owned: R.owned,
@@ -2265,7 +2293,6 @@ export function createRun(X) {
   const SB = {};
   const API = {
     sig,
-    needXP,
     saved() {
       try {
         return JSON.parse(localStorage.getItem(KEY));
@@ -2284,7 +2311,7 @@ export function createRun(X) {
       Object.assign(R, NUEVO(), {
         active: true,
         lvl: 1,
-        xp: 0,
+        progress: 1,
         gold: 130,
         pts: 0,
         owned: { [sig(c)]: true, [PAREJA[c]]: true },
@@ -2310,8 +2337,6 @@ export function createRun(X) {
         }
 
         for (const k of [
-          'lvl',
-          'xp',
           'gold',
           'pts',
           'owned',
@@ -2327,6 +2352,9 @@ export function createRun(X) {
           R[k] = s[k];
         }
 
+        // las partidas de antes contaban la experiencia de otra forma: su nivel sale de la sala en la que van
+        R.progress = s.progress ?? SPANS[s.id]?.[0] ?? 1;
+        R.lvl = Math.max(1, Math.floor(R.progress + 1e-6));
         R.oido = s.oido || {};
 
         for (const k of Object.keys(NUEVO())) {
@@ -2434,8 +2462,7 @@ export function createRun(X) {
     /** desafío directo: héroe ya formado contra Anomalía */
     trial(c) {
       API.begin(c, {
-        lvl: 12,
-        xp: 0,
+        progress: 8,
         gold: 0,
         pts: 11,
         owned: Object.fromEntries(ELS.map((e) => [e, true])),
@@ -2457,6 +2484,8 @@ export function createRun(X) {
         return;
       }
 
+      advance(advanceByClear(R.progress, R.id, (n - 1) / 3));
+
       if (ROOMS[R.id].gigante) {
         R.gPhase = n;
         save();
@@ -2473,7 +2502,8 @@ export function createRun(X) {
       R.gPhase = 0;
       foe = null;
       R.cleared = true;
-      gain(900, 700);
+      advance(advanceByClear(R.progress, R.id));
+      gain(700);
       audio.setBoss?.(false);
       ctx.dim(1);
       ui.cine.title('Vharos', ADIOS.vharos[1]);
@@ -2487,7 +2517,8 @@ export function createRun(X) {
     titanDown() {
       barre();
       R.kills++;
-      gain(600, 500);
+      advance(advanceByClear(R.progress, R.id));
+      gain(500);
       audio.setBoss?.(false);
 
       if (R.trialOn) {
@@ -2634,7 +2665,7 @@ export function createRun(X) {
       if (e.type === 'faraon') {
         audio.setBoss?.(false);
         R.pts += 2;
-        gain(420, 320);
+        gain(320);
         ui.cine.note('El Rey sin Nombre ha caído', 'Dos dones y su tributo son tuyos');
       }
 
@@ -2647,7 +2678,12 @@ export function createRun(X) {
       const T = e.tier || 1;
       const k = (ROOMS[R.id].gold || 1) * (e.add ? 0.3 : 1) * (e.marked ? 2.5 : 1);
       const g = Math.max(1, Math.round(GOLD[T] * k * rnd(0.85, 1.2)));
-      gain(Math.round(XP[T] * (e.add ? 0.3 : 1)), g);
+      gain(g);
+
+      if (!R.cleared) {
+        advance(advanceByKill(R.progress, R.id, e, tierOf));
+      }
+
       const s = toScreen(t1.copy(e.pos).setY(2.4));
       ui.damage(s.x, s.y, `+${g} oro`, 'oro');
 
@@ -2682,6 +2718,7 @@ export function createRun(X) {
 
         if (R.bossI >= 4) {
           R.cleared = true;
+          advance(advanceByClear(R.progress, R.id));
           X.after(2.2, () => {
             stage.openGate('n');
             sfx('quake', P.pos);
@@ -2844,8 +2881,9 @@ export function createRun(X) {
     get bonds() {
       return R.active ? R.vinc.length : 0;
     },
-    get level() {
-      return R.active ? R.lvl : 6;
+    /** fuerza del campeón, la que usan daño y aliados */
+    get vigor() {
+      return R.active ? vigorOf(R.lvl) : 6;
     },
     get outfit() {
       return R.active ? R.ropa.filter((s) => !R.oculta.includes(s)) : null;

@@ -1,4 +1,5 @@
 // Paneles de la mazmorra: talentos (T), tienda (X), mapa (M), estado de la partida, avisos, fundido y victoria. El juego se pausa con un panel abierto.
+import { stageOf } from '../run/progress.js';
 import { ECOS, slotKey, slotsOf } from '../core/config.js';
 import { itemIcon } from './item-icons.js';
 import {
@@ -548,7 +549,7 @@ export function createPanels({
     const b = frame(
       'Las horas rotas',
       R.active
-        ? `Nivel ${R.lvl} · ${R.kills} bajas · ${R.deaths} ${R.deaths === 1 ? 'muerte' : 'muertes'}`
+        ? `Nivel ${R.lvl} · esta tierra llega hasta el ${stageOf(R.id).to} · ${R.kills} bajas · ${R.deaths} ${R.deaths === 1 ? 'muerte' : 'muertes'}`
         : '',
     );
     const X = (i) => 40 + i[1] * 86;
@@ -1090,7 +1091,6 @@ export function createPanels({
 
       if (!d) {
         last = '';
-        document.querySelector('.hg-med')?.style.setProperty('--xp', 0);
         return;
       }
 
@@ -1101,8 +1101,7 @@ export function createPanels({
       }
 
       last = s;
-      document.querySelector('.hg-med')?.style.setProperty('--xp', d.xp.toFixed(3));
-      hudEl.innerHTML = `<div class="re"><p class="oro"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5"/><path d="M10 4.5l3.4 5.5-3.4 5.5L6.6 10z"/></svg><b>${d.gold}</b></p></div><div class="xp"><i style="transform:scaleX(${d.xp.toFixed(3)})"></i></div><div class="pot" aria-label="Pociones"><kbd>${keyLabel('1')}</kbd>${'<i class="on"></i>'.repeat(d.pot)}${'<i></i>'.repeat(Math.max(0, d.potMax - d.pot))}</div>`;
+      hudEl.innerHTML = `<div class="re"><p class="oro"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5"/><path d="M10 4.5l3.4 5.5-3.4 5.5L6.6 10z"/></svg><b>${d.gold}</b></p></div><div class="pot" aria-label="Pociones"><kbd>${keyLabel('1')}</kbd>${'<i class="on"></i>'.repeat(d.pot)}${'<i></i>'.repeat(Math.max(0, d.potMax - d.pot))}</div>`;
       goalEl.innerHTML = `<small>${d.room || ''}</small><b></b>`;
       goalEl.lastChild.textContent = d.goal;
     },
