@@ -20,6 +20,9 @@ import { drawRoute } from './route-map.js';
 import { counterArt } from './counter-art.js';
 import { HISTORIA, CANTO, PARTES } from '../story/verses.js';
 import { REL } from '../combat/resources.js';
+import { OFICIO, cabenEn, gastado } from '../combat/talent-tree.js';
+import { MAX_LEVEL } from '../run/workshop.js';
+import { ROOMS } from '../world/dungeon-rooms.js';
 import { inHisWords } from '../combat/vigil.js';
 import { QUIEN, JARRA } from '../story/dialogues.js';
 import { glyph, keyLabel } from './glyphs.js';
@@ -58,6 +61,7 @@ export function createPanels({
   refresh,
   onQuit,
   getNarr,
+  cheats,
 }) {
   const root = document.createElement('div');
   root.className = 'hg hgp';
@@ -240,6 +244,7 @@ export function createPanels({
       ['t', 'Dones', 'T'],
       ...(R.active ? [['m', 'Mapa', 'M'], ...(ECOS ? [['h', 'Libro de Horas', 'H']] : [])] : []),
       ...(R.canShop() ? [['x', R.id === 'antesala' ? 'Ebbe' : 'Usurero', 'X']] : []),
+      ...(R.dev ? [['y', 'Taller', 'Y']] : []),
     ];
   };
 
@@ -718,12 +723,135 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
 
     if (R.active) {
       twice(
-        B(lado, 'Salir al menú principal', () => {}, 'quit'),
-        '¿Salir? El avance queda en la última sala.',
+        B(lado, R.dev ? 'Volver a Desarrollo' : 'Salir al menú principal', () => {}, 'quit'),
+        R.dev ? '¿Volver? Esta prueba no se guarda.' : '¿Salir? El avance queda en la última sala.',
         () => {
           close();
           onQuit();
         },
+      );
+    }
+  }
+
+  /** el taller del modo desarrollo: nivel, dones, equipo y ayudas sin pasar por el juego */
+  function taller() {
+    const R = getRun();
+    const T = R.taller;
+    const c = getCls();
+    const campo = R.dev.kind === 'campo';
+    const b = frame('Taller', 'Solo existe en Desarrollo. Tu partida guardada no cambia.');
+    b.classList.add('taller');
+
+    const grupo = (t, nota) => {
+      const s = h('section', '', b, `<h3>${t}</h3>${nota ? `<p>${nota}</p>` : ''}`);
+      return h('div', '', s);
+    };
+
+    const P = (p, txt, fn, cl = '', off = false) =>
+      B(
+        p,
+        txt,
+        () => {
+          fn();
+          redibuja(taller);
+        },
+        cl,
+        off,
+      );
+
+    const nv = grupo('Nivel');
+    nv.className = 'nivel';
+    P(nv, '−', () => T.level(R.lvl - 1), 'paso', R.lvl <= 1).ariaLabel = 'Bajar un nivel';
+    h('strong', '', nv, String(R.lvl));
+    P(nv, '+', () => T.level(R.lvl + 1), 'paso', R.lvl >= MAX_LEVEL).ariaLabel = 'Subir un nivel';
+
+    for (const n of [1, 4, 8, 12, MAX_LEVEL]) {
+      P(nv, String(n), () => T.level(n), R.lvl === n ? 'on' : '').ariaLabel = `Nivel ${n}`;
+    }
+
+    const ramas = [OFICIO, ...slotsOf(c)];
+    const puestos = ramas.reduce((n, s) => n + gastado(R.vup, s), 0);
+    const caben = ramas.reduce((n, s) => n + cabenEn(s), 0);
+    const d = grupo(
+      'Dones',
+      `${puestos} de ${caben} puestos${campo ? '. Aquí nunca se acaban' : ` · ${R.pts} por repartir`}`,
+    );
+    P(d, 'Encender todos', T.allGifts, '', puestos >= caben);
+    P(d, 'Quitar todos', T.noGifts, '', !puestos);
+    P(
+      d,
+      'Aprender todas las habilidades',
+      T.skills,
+      '',
+      slotsOf(c).every((s) => R.owned[s]),
+    );
+    B(d, 'Repartirlos a mano', () => open('t'), 'va');
+
+    const e = grupo('Trajes', 'Al elegir uno te lo pones completo.');
+    SETS[c].forEach((s, n) => {
+      const lleno = R.armario[n].length === GEAR_ORDER.length;
+      P(
+        e,
+        `${svg(s.el, EL)}<b>${s.name}</b><small>${R.armario[n].length}/6</small>`,
+        () => T.outfit(n),
+        lleno && R.conj === n ? 'on' : '',
+      );
+    });
+
+    const lleno = R.upg.filo >= 5 && R.upg.malla >= 5;
+    const rels = Object.keys(R.rel || {}).length;
+    const m = grupo('Mejoras y reliquias', `Poder ${R.poder()} · ${R.gold} de oro`);
+    P(m, 'Mejoras al máximo', () => T.upgrades(true), '', lleno);
+    P(m, 'Sin mejoras', () => T.upgrades(false), '', !R.upg.filo && !R.upg.malla);
+    P(m, 'Todas las reliquias', () => T.relics(true), '', rels >= Object.keys(REL).length);
+    P(m, 'Sin reliquias', () => T.relics(false), '', !rels);
+
+    if (campo) {
+      B(m, 'Comprar al usurero', () => open('x'), 'va');
+    } else {
+      P(m, '+500 de oro', () => T.gold(500));
+    }
+
+    const a = grupo('Ayudas', 'Se apagan solas al salir.');
+
+    for (const [k, t] of [
+      ['godMode', 'Invencible'],
+      ['noCooldown', 'Sin recargas'],
+      ['enemyAI', 'Enemigos despiertos'],
+    ]) {
+      P(a, t, () => cheats.flip(k), cheats.has(k) ? 'on' : '').ariaPressed = String(cheats.has(k));
+    }
+
+    if (campo) {
+      // el banco (Tab) los tiene todos; estos se alcanzan también con el control
+      const q = grupo('Enemigos', 'Con Tab eliges cualquiera, también los jefes.');
+
+      for (const [t, type, n] of [
+        ['Tres draugr', 'melee', 3],
+        ['Berserker', 'berserker', 1],
+        ['Coloso', 'brute', 1],
+        ['Jarl del Túmulo', 'jarl', 1],
+        ['Horda y su jefe', 'oleada', 1],
+      ]) {
+        B(q, t, () => {
+          cheats.spawn(type, n);
+          close();
+        });
+      }
+
+      B(q, 'Quitar todos', () => {
+        cheats.clear();
+        close();
+      });
+    } else if (R.dev.kind === 'fase' && (ROOMS[R.id]?.act ?? 1) === 1) {
+      B(
+        a,
+        'Pasar a la fase 2',
+        () => {
+          close();
+          T.nextPhase();
+        },
+        'va',
       );
     }
   }
@@ -861,9 +989,14 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
     box.hidden = false;
     box.className = 'hgp-box fin';
     const c = getCls();
+    const solo = R.dev?.kind === 'jefe' && R.dev;
     const b = frame(
-      R.trialOn ? 'Anomalía duerme' : 'Dos',
-      R.trialOn ? 'Tiene los ojos apretados, como quien hace trampas al dormirse.' : EPILOGO[c],
+      solo ? `${solo.name} ha caído` : R.trialOn ? 'Anomalía duerme' : 'Dos',
+      solo
+        ? `${LABEL[c][1]}, nivel ${R.lvl}`
+        : R.trialOn
+          ? 'Tiene los ojos apretados, como quien hace trampas al dormirse.'
+          : EPILOGO[c],
       false,
     );
     h(
@@ -894,6 +1027,13 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
 
     const w = h('div', 'hgp-fb', b);
 
+    if (solo) {
+      B(w, 'Pelear otra vez', () => {
+        close();
+        R.develop(c, solo);
+      });
+    }
+
     if (ECOS && !R.trialOn) {
       B(
         w,
@@ -908,7 +1048,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
 
     B(
       w,
-      'Volver al menú principal',
+      R.dev ? 'Volver a Desarrollo' : 'Volver al menú principal',
       () => {
         close();
         onQuit();
@@ -930,7 +1070,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
     mode = m;
     box.className = 'hgp-box';
     box.hidden = false;
-    ({ t: talents, x: shop, m: map, h: cronica, j: frasco, c: botin })[m]();
+    ({ t: talents, x: shop, m: map, h: cronica, j: frasco, c: botin, y: taller })[m]();
 
     if (conControl() || m === 'j' || m === 'c') {
       focus.first();
@@ -960,6 +1100,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
     talents: () => open('t'),
     shop: () => open('x'),
     map: () => open('m'),
+    workshop: () => open('y'),
     cronica: () => open('h'),
     libro,
     victory,
@@ -1077,12 +1218,24 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
           return true;
         }
 
+        // la letra de otra pestaña lleva directo a ella
+        const otra =
+          !/^(c|j|fin)$/.test(mode) &&
+          TABS().find(([id, , k]) => id !== mode && e.code === 'Key' + k);
+
+        if (otra) {
+          open(otra[0]);
+          sfx('ui_click');
+          return true;
+        }
+
         if (
           e.code === 'Escape' ||
           (mode === 't' && e.code === 'KeyT') ||
           (mode === 'x' && e.code === 'KeyX') ||
           (mode === 'm' && e.code === 'KeyM') ||
-          (mode === 'h' && e.code === 'KeyH')
+          (mode === 'h' && e.code === 'KeyH') ||
+          (mode === 'y' && e.code === 'KeyY')
         ) {
           close();
         }
@@ -1101,6 +1254,11 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
 
       if (e.code === 'KeyM') {
         open('m');
+        return true;
+      }
+
+      if (R.dev && e.code === 'KeyY') {
+        open('y');
         return true;
       }
 
@@ -1176,6 +1334,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
       avisaDones(d?.pts || 0);
       bondEl.hidden = !d;
       document.documentElement.classList.toggle('hg-run', !!d);
+      document.documentElement.classList.toggle('hg-campo', d?.dev === 'campo');
 
       if (!d) {
         last = '';

@@ -22,6 +22,7 @@ import {
   GUARDIAN_GIFT,
   KING_GIFT,
   SPANS,
+  STAGES,
   advanceByClear,
   advanceByKill,
   foeValue,
@@ -42,6 +43,7 @@ import {
 } from './economy.js';
 import { powerFor, powerOf } from './power.js';
 import { createChest } from './chest.js';
+import { PLENTY, createWorkshop, depthOf, loadout } from './workshop.js';
 import { ENEMY_TYPES } from '../enemies/enemy.js';
 import { preloadSet, wearSet } from '../player/wardrobe.js';
 import { createFuego } from './campfire.js';
@@ -1554,7 +1556,7 @@ export function createRun(X) {
         ? {
             lvl: R.lvl,
             xp: Math.max(0, Math.min(1, R.progress - R.lvl)),
-            stage: stageOf(R.id),
+            stage: ROOMS[R.id]?.arena ? STAGES[R.lvl < STAGES[0].to ? 0 : 1] : stageOf(R.id),
             face: face(),
           }
         : null,
@@ -1563,8 +1565,9 @@ export function createRun(X) {
       R.active
         ? {
             gold: R.gold,
-            pts: R.pts,
+            pts: R.dev?.kind === 'campo' ? 0 : R.pts,
             pot: R.pot,
+            dev: R.dev?.kind,
             potMax: R.potMax,
             room: ROOMS[R.id]?.name,
             goal: goal(),
@@ -1582,6 +1585,10 @@ export function createRun(X) {
 
     if (prueba && !R.cleared && !d.waves) {
       return prueba.hud();
+    }
+
+    if (d.arena) {
+      return R.dev?.solo ? '' : 'Tab: invocar · Y: taller · X: usurero';
     }
 
     if (d.titan) {
@@ -1791,7 +1798,12 @@ export function createRun(X) {
       traeEgipto(Object.values(d.next).map((q) => ROOMS[q].dios)[0]);
     }
 
-    stage.show(d);
+    if (d.arena) {
+      stage.toArena();
+    } else {
+      stage.show(d);
+    }
+
     R.cleared = (!d.waves && !d.boss && !d.prueba) || R.dioses.includes(d.dios);
     wave = -1;
     pend = 0.9;
@@ -1805,9 +1817,13 @@ export function createRun(X) {
     X.resetHero();
     P.hp = Math.min(P.maxHp, P.hp);
     addT = 6;
-    ctx.maxAttackers = d.boss ? 3 : Math.min(7, 3 + Math.round((d.nivel ?? d.at[1]) / 3.2));
+    ctx.maxAttackers = d.boss
+      ? 3
+      : d.arena
+        ? 5
+        : Math.min(7, 3 + Math.round((d.nivel ?? d.at[1]) / 3.2));
     audio.zona?.(id);
-    P.pos.set(from === 'w' ? d.hx - 1.6 : 0, 0, from === 'w' ? 0 : d.hz - 1.6);
+    P.pos.set(from === 'w' ? d.hx - 1.6 : 0, 0, from === 'w' || d.arena ? 0 : d.hz - 1.6);
     P.ry = from === 'w' ? -Math.PI / 2 : Math.PI;
 
     if (d.open) {
@@ -1844,7 +1860,7 @@ export function createRun(X) {
       R.pot = R.potMax;
     }
 
-    if (d.shop) {
+    if (d.shop || d.arena) {
       const L = Object.keys(REL)
         .filter((q) => !R.rel[q])
         .sort(() => Math.random() - 0.5);
@@ -1880,7 +1896,7 @@ export function createRun(X) {
     }
 
     if (R.cleared && !d.titan) {
-      const leccion = id === 'umbral' && !aprendido() && !R.trialOn && !R.oido.umbrale;
+      const leccion = id === 'umbral' && !aprendido() && !R.trialOn && !R.dev && !R.oido.umbrale;
       const sigue = () => (leccion ? LEC.empieza(() => ecoListo(0.8)) : ecoListo(1.8));
 
       if (id === 'umbral' && nueva && !R.trialOn) {
@@ -1925,6 +1941,20 @@ export function createRun(X) {
       audio.setBoss?.(false);
     }
 
+    // el rey no tiene sala propia: se le espera en el campo
+    if (d.arena && R.dev?.solo) {
+      const mia = R.dev;
+      traeEgipto().then(() =>
+        X.after(1.2, () => {
+          if (R.active && R.dev === mia && !foe) {
+            foe = spawnAt(mia.solo, 0, -8, 'luz');
+            foe.aware = true;
+            audio.setBoss?.(true);
+          }
+        }),
+      );
+    }
+
     save();
     paint();
     X.paintSlots();
@@ -1959,6 +1989,25 @@ export function createRun(X) {
         e.aware = true;
       }
     });
+  }
+
+  /** jefe suelto del modo desarrollo: cae, se despide y termina */
+  function finSolo(e) {
+    R.cleared = true;
+
+    for (const q of enemies) {
+      if (!q.dead && q !== e && !q.limb) {
+        X.hurt(q, 9999, { el: null, noReact: true, dot: true });
+      }
+    }
+
+    audio.setBoss?.(false);
+    ctx.dim(1);
+    ctx.slowmo(1);
+    shake(0.9);
+    const a = ADIOS[e.type];
+    X.after(0.25, () => R.active && a && P.alive && scenes.fall(e, a[0], a[1]));
+    X.after(5, () => R.active && panels.victory(R));
   }
 
   /** cayó un guardián: premio, despedida y la reja que se abre */
@@ -2304,7 +2353,7 @@ export function createRun(X) {
   const KEY = 'hallgrim_run';
 
   const save = () => {
-    if (R.trialOn) {
+    if (R.trialOn || R.dev) {
       return;
     }
 
@@ -2346,6 +2395,19 @@ export function createRun(X) {
       P.hp = Math.max(1, Math.round(P.maxHp * share));
     }
   };
+  const taller = createWorkshop(R, {
+    hero: getCls,
+    enter: (id) => go(() => enter(id)),
+    learn: (s, k) => API.aprender(getCls(), s, k),
+    wear: () => viste(),
+    refresh(heal) {
+      stats(0);
+
+      P.hp = heal ? P.maxHp : Math.min(P.hp, P.maxHp);
+      X.paintSlots();
+      paint();
+    },
+  });
   const API = {
     sig,
     saved() {
@@ -2384,6 +2446,8 @@ export function createRun(X) {
         tPhase: 1,
         tSeen: false,
         trialOn: !!s?.trialOn,
+        /** partida de desarrollo: { kind: 'campo' | 'fase' | 'jefe', room, solo } */
+        dev: s?.dev || null,
       });
 
       if (s) {
@@ -2483,6 +2547,7 @@ export function createRun(X) {
       cola = [];
       audio.zona?.('');
       R.active = false;
+      R.dev = null;
       narr?.stop();
       epi = 0;
       PR.usar(null);
@@ -2518,6 +2583,44 @@ export function createRun(X) {
       panels.hud(null);
       X.paintSlots();
       audio.setBoss?.(false);
+    },
+    /** partida de desarrollo: campo de pruebas, una sala cualquiera o un jefe suelto. No se guarda */
+    develop(c, dev) {
+      const room = dev.kind === 'campo' ? 'campo' : dev.room;
+      const field = dev.kind === 'campo';
+      const q = loadout(c, field ? 'umbral' : dev.like || room, dev.level);
+      const solo = BOSS_ORDER.indexOf(dev.solo);
+      API.begin(c, {
+        dev,
+        trialOn: dev.kind !== 'fase',
+        id: room,
+        progress: q.progress,
+        gold: field ? PLENTY.gold : dev.kind === 'fase' ? START_GOLD : 0,
+        pts: field ? PLENTY.pts : q.pts,
+        owned: Object.fromEntries(
+          (field ? slotsOf(c) : [...new Set([sig(c), PAREJA[c], ...q.skills])]).map((e) => [
+            e,
+            true,
+          ]),
+        ),
+        vup: {},
+        upg: q.upg,
+        armario: q.armario,
+        potMax: 2 + (q.upg.frasco || 0),
+        kills: 0,
+        time: 0,
+        deaths: 0,
+        bossI: Math.max(0, solo),
+        visited: room === 'umbral' || field ? [] : ['umbral'],
+      });
+
+      // para pelear al momento, los dones llegan repartidos; en el campo los pone quien prueba
+      if (!field) {
+        taller.spread();
+      }
+    },
+    get taller() {
+      return taller;
     },
     /** desafío directo: héroe ya formado contra Anomalía */
     trial(c) {
@@ -2562,6 +2665,14 @@ export function createRun(X) {
       R.gPhase = 0;
       foe = null;
       R.cleared = true;
+
+      if (R.dev?.kind === 'jefe') {
+        audio.setBoss?.(false);
+        ctx.dim(1);
+        X.after(4, () => R.active && panels.victory(R));
+        return;
+      }
+
       avanza();
       audio.setBoss?.(false);
       ctx.dim(1);
@@ -2576,8 +2687,15 @@ export function createRun(X) {
     titanDown() {
       barre();
       R.kills++;
-      avanza();
       audio.setBoss?.(false);
+
+      // invocada en el campo: se deshace y se vuelve a la explanada
+      if (R.dev?.kind === 'campo') {
+        X.after(4, () => R.active && clearAll());
+        return;
+      }
+
+      avanza();
 
       if (R.trialOn) {
         X.after(1.4, () => panels.victory(R));
@@ -2654,7 +2772,9 @@ export function createRun(X) {
         return;
       }
 
-      const i = ROOMS[R.id].nivel ?? (ROOMS[R.id].at?.[1] || 0);
+      const i = ROOMS[R.id].arena
+        ? depthOf(R.lvl)
+        : (ROOMS[R.id].nivel ?? (ROOMS[R.id].at?.[1] || 0));
       const b = e.tier >= 5;
       const T = e.tier || 1;
       const pena = Math.max(0.7, 1 - 0.1 * Math.max(0, (R.penas[R.id] || 0) - 1));
@@ -2758,6 +2878,11 @@ export function createRun(X) {
         ctx.mech = null;
         orienta();
 
+        if (R.dev?.kind === 'jefe') {
+          finSolo(e);
+          return;
+        }
+
         if (e.god) {
           caeDios(e);
           return;
@@ -2824,6 +2949,14 @@ export function createRun(X) {
     },
     buy(kind, id) {
       const c = getCls();
+
+      if (R.dev?.kind === 'campo') {
+        // lo que se compra en el campo se repone al salir de aquí
+        queueMicrotask(() => {
+          R.gold = PLENTY.gold;
+          paint();
+        });
+      }
 
       if (kind === 'skill') {
         const s = SKILLS[c][id];
@@ -2962,7 +3095,8 @@ export function createRun(X) {
     },
     /** poder con el que esta sala se pelea de igual a igual */
     get pide() {
-      return powerFor(R.id);
+      // el campo no pide nada
+      return ROOMS[R.id]?.arena ? 0 : powerFor(R.id);
     },
     /** qué retrato le toca: con lo que lleva en la cabeza, o sin nada */
     get cara() {
@@ -3096,7 +3230,7 @@ export function createRun(X) {
     PR,
     ecos,
     inCombat: () => R.active && enemies.some((e) => !e.dead),
-    canShop: () => R.active && nearShop,
+    canShop: () => R.active && (nearShop || R.dev?.kind === 'campo'),
     get foe() {
       return foe;
     },
@@ -3284,7 +3418,7 @@ export function createRun(X) {
         startBoss();
       }
 
-      if (d.boss && !d.dios && R.bossI < 4) {
+      if (d.boss && !d.dios && R.bossI < 4 && !(R.dev?.kind === 'jefe' && R.cleared)) {
         if (!foe || foe.dead) {
           if (R.bossI < 4 && !fade && (wait -= dt) <= 0) {
             startBoss();

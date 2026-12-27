@@ -20,6 +20,7 @@ import './ui/styles/plate.css';
 import './ui/styles/altar.css';
 import './ui/styles/gifts.css';
 import './ui/styles/pages.css';
+import './ui/styles/front.css';
 
 await showProgress(0.93, 'Templando el acero…');
 

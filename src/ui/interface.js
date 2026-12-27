@@ -6,15 +6,21 @@ import { REACTIONS } from '../combat/elements.js';
 import { BASIC, PARRY, PASSIVE, SKILLS } from '../combat/skills.js';
 import { applyOption } from '../core/quality.js';
 import { restartGame, returnToMenu, startGame } from '../core/session.js';
+import { EGYPT_TYPES, loadEgypt } from '../enemies/egypt.js';
 import { clearAll, spawnGroup } from '../enemies/spawner.js';
 import { setHero, switchHero } from '../player/hero-switch.js';
 import { gamepad } from '../core/gamepad.js';
 import { createUI } from './hud.js';
 
+/** los moradores de la segunda tierra se descargan la primera vez que se invocan */
+const loadFoes = (type) => (EGYPT_TYPES.includes(type) ? loadEgypt() : Promise.resolve());
+
 export const ui = createUI(options, {
   onSpawn: (t, n, el) =>
-    game.run?.active ? ui.toast('Aquí abajo no puedes invocar a nadie') : spawnGroup(t, n, el),
-  onClear: () => game.run?.active || clearAll(),
+    game.run?.active && game.run.dev?.kind !== 'campo'
+      ? ui.toast('Aquí abajo no puedes invocar a nadie')
+      : loadFoes(t).then(() => spawnGroup(t, n, el)),
+  onClear: () => (game.run?.active && game.run.dev?.kind !== 'campo') || clearAll(),
   onRestart: restartGame,
   onStart: (id, m) => startGame(id, m),
   onClass: switchHero,
@@ -47,7 +53,8 @@ export const ui = createUI(options, {
     });
   },
   onControl: (a) => gamepad.setup?.(a),
-  onPanel: (k) => (k === 't' ? game.panels.talents() : game.panels.map()),
+  onPanel: (k) => ({ t: game.panels.talents, m: game.panels.map, y: game.panels.workshop })[k](),
+  onNextPhase: () => game.run.taller.nextPhase(),
   onQuit: () => returnToMenu(),
 });
 

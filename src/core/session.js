@@ -13,9 +13,14 @@ import { ui } from '../ui/interface.js';
 import { showMenuScene } from '../ui/menu-scene.js';
 
 export function returnToMenu() {
+  // de una partida de desarrollo se vuelve a su pantalla
+  const back = game.run.dev ? 'desarrollo' : 'principal';
+
   if (game.run.active) {
     game.run.leave();
   }
+
+  ui.resetCheats();
 
   game.started = false;
   clearAll();
@@ -33,7 +38,7 @@ export function returnToMenu() {
   audio.setBoss?.(false);
   game.panels.hud(null);
   ui.menu.playing = false;
-  ui.menu.show('principal');
+  ui.menu.show(back);
   showMenuScene(true);
 }
 
@@ -55,6 +60,10 @@ export function startGame(id, mode) {
 
   player.act = null;
 
+  if (!mode?.kind && mode && mode !== 'pruebas') {
+    ui.resetCheats();
+  }
+
   if (mode === 'pruebas' || !mode) {
     game.stage.toArena();
     player.pos.set(0, 0, 0);
@@ -62,6 +71,11 @@ export function startGame(id, mode) {
     game.hero.env.bounds = 19.3;
     cameraDirector.def();
     cameraDirector.snap();
+  }
+
+  if (mode?.kind) {
+    game.run.develop(game.heroId, mode);
+    return;
   }
 
   if (mode === 'continuar') {

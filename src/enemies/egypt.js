@@ -3,6 +3,9 @@ import { registerFoe } from './enemy.js';
 import { registerBoss } from './spawner.js';
 import { setPieces } from '../world/egypt-pieces.js';
 
+/** los que se pueden invocar en el campo de pruebas */
+export const EGYPT_TYPES = ['neit', 'ra', 'osiris', 'thot', 'bastet', 'anubis', 'hijo', 'faraon'];
+
 let loading = null;
 
 export function loadEgypt() {

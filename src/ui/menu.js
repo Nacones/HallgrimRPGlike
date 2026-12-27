@@ -5,6 +5,11 @@ import { SETUP_STEPS } from '../core/gamepad.js';
 import { esfera, caida, PROLOGO } from './broken-clock.js';
 import { ROOMS } from '../world/dungeon-rooms.js';
 import { VOTO } from '../story/lore.js';
+import { stageOf, SPANS } from '../run/progress.js';
+import { ANOMALIES, FIGHTS, MAX_LEVEL, roomsOf } from '../run/workshop.js';
+import { version } from '../../package.json';
+
+const RETRATOS = `${import.meta.env?.BASE_URL ?? './'}retratos/`;
 
 const mk = (t, c, p, h) => {
   const e = document.createElement(t);
@@ -101,7 +106,7 @@ const CTL = [
   ...(ECOS ? [['Libro de Horas: los cantos ya oídos', 'H', 'R3']] : []),
   ['Guía de combate', 'G', 'SEL'],
   ['Pausa', 'Esc', 'START'],
-  ['Invocar enemigos (sala de pruebas)', 'Tab', '—'],
+  ['Campo de pruebas: invocar · taller', 'Tab · Y', '—'],
 ];
 
 export function createMenu(root, U) {
@@ -112,7 +117,6 @@ export function createMenu(root, U) {
   let cur = null;
   let sel = 0;
   let pad = false;
-  let wantMode = 'mazmorra';
   let armed = null;
 
   for (const ev of ['mousedown', 'mouseup', 'click', 'wheel', 'contextmenu', 'pointerdown']) {
@@ -213,7 +217,7 @@ export function createMenu(root, U) {
       }
     }
 
-    if (cur.id === 'opciones') {
+    if (cur.id === 'opciones' || cur.id === 'desarrollo') {
       it.b.scrollIntoView?.({ block: 'nearest' });
     }
   }
@@ -227,7 +231,7 @@ export function createMenu(root, U) {
       return;
     }
 
-    const L = cur.items.filter((q) => !q.b.hidden);
+    const L = cur.items.filter((q) => !q.b.hidden && !q.fuera);
     const rs = innerHeight * 0.46;
 
     for (const q of L) {
@@ -261,6 +265,45 @@ export function createMenu(root, U) {
   };
 
   addEventListener('resize', () => cur && arco());
+
+  /** en una pantalla con columnas se va a lo más cercano en esa dirección */
+  const mueve = (dir) => {
+    const L = cur.items.filter((q) => !q.b.hidden && !q.b.disabled);
+    const c = cur.items[sel];
+
+    if (!c) {
+      return pick(cur.items.indexOf(L[0]));
+    }
+
+    const a = c.b.getBoundingClientRect();
+    const flat = dir === 'left' || dir === 'right';
+    let best = null;
+    let bd = Infinity;
+
+    for (const q of L) {
+      const b = q.b.getBoundingClientRect();
+      // distancia entre bordes: una caja ancha no queda lejos por tener el centro lejos
+      const m = {
+        left: a.left - b.right,
+        right: b.left - a.right,
+        up: a.top - b.bottom,
+        down: b.top - a.bottom,
+      }[dir];
+      const l = flat
+        ? Math.max(0, b.top - a.bottom, a.top - b.bottom) +
+          Math.abs(a.top + a.bottom - b.top - b.bottom) * 0.1
+        : Math.max(0, b.left - a.right, a.left - b.right) + Math.abs(a.left - b.left) * 0.1;
+
+      if (q !== c && m > -4 && m + l * 2.4 < bd) {
+        bd = m + l * 2.4;
+        best = q;
+      }
+    }
+
+    if (best) {
+      pick(cur.items.indexOf(best));
+    }
+  };
 
   const step = (d) => {
     const L = cur.items.filter((q) => !q.b.hidden && !q.b.disabled);
@@ -324,6 +367,11 @@ export function createMenu(root, U) {
       ['Esc', 'B', 'Volver'],
     ],
     controles: [['Esc', 'B', 'Volver']],
+    desarrollo: [
+      ['↑ ↓ ← →', 'CROSS', 'Moverse'],
+      ['Enter', 'A', 'Elegir'],
+      ['Esc', 'B', 'Volver'],
+    ],
     mapear: [],
   };
 
@@ -422,6 +470,9 @@ export function createMenu(root, U) {
     show('principal');
   };
 
+  const galeria = () => window.open('./gallery/', '_blank', 'noopener');
+  let lastDev = null;
+
   // ───── principal
   {
     const s = scr('principal');
@@ -456,7 +507,6 @@ export function createMenu(root, U) {
         const v = read();
 
         const f = () => {
-          wantMode = 'mazmorra';
           show('clase');
         };
 
@@ -469,31 +519,6 @@ export function createMenu(root, U) {
       {
         key: 'N',
         tip: 'Dos mazmorras: la que baja hasta la Herida y la que hay al otro lado.',
-      },
-    );
-    item(
-      s,
-      'Anomalía',
-      () => {
-        wantMode = 'anomalia';
-        show('clase');
-      },
-      {
-        key: 'J',
-        c: 'vio',
-        tip: 'Ve derecho a la Herida, con un campeón de nivel 12 y todas sus habilidades.',
-      },
-    );
-    item(
-      s,
-      'Sala de pruebas',
-      () => {
-        wantMode = 'pruebas';
-        show('clase');
-      },
-      {
-        key: 'P',
-        tip: 'Invoca a cualquier enemigo o jefe y prueba las seis clases sin medida.',
       },
     );
     if (ECOS) {
@@ -510,7 +535,7 @@ export function createMenu(root, U) {
         },
       );
     }
-    item(s, 'Galería', () => window.open('./gallery/', '_blank', 'noopener'), {
+    item(s, 'Galería de Anomalías', galeria, {
       key: 'V',
       tip: 'Las cinco Anomalías de cerca. Se abre en otra pestaña.',
     });
@@ -527,21 +552,43 @@ export function createMenu(root, U) {
       tip: 'Cámara, imagen, sonido y tamaño de la interfaz.',
     });
 
+    // la partida guardada, a la vista: quién baja, por dónde va y cuánto lleva
+    const save = mk('div', 'mn-save', s.e);
+    save.onclick = () => cont.fn();
+
+    // al borde de la pantalla, fuera de la lista: herramientas para probar el juego
+    item(s, 'Desarrollo', () => show('desarrollo'), {
+      code: 'KeyP',
+      c: 'borde',
+      p: s.e,
+      fuera: true,
+      r: `<small>${version}</small>`,
+      tip: 'Campo de pruebas, fases y jefes sueltos. No toca tu partida.',
+    });
+
     s.onShow = () => {
       const v = read();
-      const y = !!(v?.cls && v.id && (v.id !== 'umbral' || v.lvl > 1));
-      cont.b.hidden = !y;
+      const y = !!(v?.cls && ROOMS[v.id] && (v.id !== 'umbral' || v.lvl > 1));
+      cont.b.hidden = save.hidden = !y;
 
-      if (y) {
-        const c = U.classes.find((q) => q.id === v.cls);
-        cont.tip = `${c?.title || ''}, ${c?.label?.toLowerCase() || ''} de nivel ${v.lvl} · ${ROOMS[v.id]?.name || ''}`;
+      if (!y) {
+        return;
       }
+
+      const c = U.classes.find((q) => q.id === v.cls);
+      const cara = v.armario?.[v.conj]?.includes('cabeza') ? v.conj : 'b';
+      const st = stageOf(v.id);
+      const at = v.progress ?? SPANS[v.id]?.[0] ?? st.from;
+      const k = Math.max(0.02, Math.min(1, (at - st.from) / (st.to - st.from)));
+      const min = Math.round((v.time || 0) / 60);
+      save.innerHTML = `<i><img src="${RETRATOS}${v.cls}_${cara}.webp" alt=""></i><div><b>${c?.title || ''}</b><p>${c?.label || ''} · nivel ${v.lvl}</p><p class="sa">${ROOMS[v.id].name}</p><s><u style="width:${(k * 100).toFixed(1)}%"></u></s><small>${st.name}<em>${min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`}</em></small></div>`;
     };
 
     s.back = () => {};
   }
 
   const go = (m) => {
+    lastDev = m?.kind ? m : null;
     hide();
     api.playing = true;
     U.cb('onStart', U.getClass(), m);
@@ -550,7 +597,12 @@ export function createMenu(root, U) {
   // ───── elección de campeón
   {
     const s = scr('clase');
-    const h = mk('header', '', s.e, '<h2>Seis bajan. Hay siete cuencos</h2><p></p>');
+    mk(
+      'header',
+      '',
+      s.e,
+      '<h2>Seis bajan. Hay siete cuencos</h2><p>Para bajar a las horas rotas</p>',
+    );
     s.list = mk('nav', 'mn-l mn-cl', s.e);
     const d = mk('div', 'mn-det', s.e);
 
@@ -575,7 +627,7 @@ export function createMenu(root, U) {
         item(
           s,
           `<b>${c.title || c.hero || c.label}</b><small>${c.label}</small>`,
-          () => (wantMode === 'mazmorra' ? show('prologo') : go(wantMode)),
+          () => show('prologo'),
           {
             key: String(i + 1),
             code: 'Digit' + (i + 1),
@@ -599,11 +651,158 @@ export function createMenu(root, U) {
 
     s.onShow = () => {
       s.build();
-      h.lastChild.textContent = {
-        mazmorra: 'Para bajar a las horas rotas',
-        anomalia: 'Para enfrentar a Anomalía',
-        pruebas: 'Para la sala de pruebas',
-      }[wantMode];
+    };
+  }
+
+  // ───── desarrollo: campo de pruebas, fases y jefes sueltos
+  {
+    const s = scr('desarrollo');
+    s.grid = true;
+    const w = mk('div', 'dv', s.e);
+    let nivel = 0;
+    const chip = (p, label, fn, c, tip) =>
+      item(s, label, fn, { p, c: 'dv-b ' + (c || ''), tip: tip || '' });
+
+    const pinta = () => {
+      const foco = s.items[sel]?.ref;
+      w.textContent = '';
+      s.items.length = 0;
+      mk('header', '', w, '<h2>Desarrollo</h2><p>Nada de lo que hagas aquí toca tu partida.</p>');
+
+      const izq = mk('div', 'dv-q', w);
+      const quien = mk('section', '', izq, '<h3>Campeón</h3>');
+      const caras = mk('div', 'dv-c', quien);
+
+      for (const c of U.classes) {
+        const it = chip(
+          caras,
+          c.label,
+          () => {
+            U.setClass(c.id);
+            pinta();
+          },
+          'cara' + (c.id === U.getClass() ? ' es' : ''),
+          `${c.title || ''}, ${c.label.toLowerCase()}`,
+        );
+        it.ref = 'c' + c.id;
+        it.b.ariaPressed = String(c.id === U.getClass());
+        it.b.insertAdjacentHTML('afterbegin', `<img src="${RETRATOS}${c.id}_b.webp" alt="">`);
+      }
+
+      const nv = mk(
+        'section',
+        'dv-n',
+        izq,
+        '<h3>Nivel</h3><p>El que toca trae los dones y el equipo de esa sala.</p>',
+      );
+      const fila = mk('div', '', nv);
+      const pon = (n) => {
+        nivel = n;
+        pinta();
+      };
+
+      for (const [n, t] of [[0, 'El que toca'], ...[4, 8, 12, MAX_LEVEL].map((q) => [q, q])]) {
+        const it = chip(fila, String(t), () => pon(n), n === nivel ? 'es' : '');
+        it.ref = 'n' + n;
+        it.b.ariaPressed = String(n === nivel);
+      }
+
+      const campo = mk('section', 'dv-campo', izq);
+      chip(
+        campo,
+        '<b>Campo de pruebas</b><small>Dones, niveles, equipo y enemigos a tu gusto</small>',
+        () => go({ kind: 'campo', level: nivel }),
+        'gran',
+        'Invoca con Tab, abre el taller con Y y la tienda con X.',
+      ).ref = 'campo';
+
+      for (const act of [1, 2]) {
+        const st = stageOf(roomsOf(act)[0]);
+        const col = mk('div', 'dv-f f' + act, w);
+        const f = mk('section', '', col);
+        chip(
+          f,
+          `<b>Fase ${act}</b><small>${st.name}</small>`,
+          () => go({ kind: 'fase', room: roomsOf(act)[0], level: nivel }),
+          'gran',
+          act === 1
+            ? 'Desde La Víspera, como una partida nueva.'
+            : 'Directo a la otra orilla, sin pasar por la Herida.',
+        ).ref = 'fase' + act;
+        const jf = mk('section', '', col, '<h3>Jefes</h3>');
+        const lj = mk('div', 'dv-l', jf);
+
+        for (const q of [...FIGHTS, ...ANOMALIES].filter((z) => z.act === act)) {
+          const an = ANOMALIES.includes(q);
+          chip(
+            lj,
+            q.name + (an && q.name !== 'Anomalía' ? '<small>Anomalía</small>' : ''),
+            () =>
+              go({
+                kind: 'jefe',
+                room: q.room,
+                solo: q.solo,
+                like: q.like,
+                name: q.name,
+                level: nivel,
+              }),
+            an ? 'vio' : '',
+            q.room === 'campo' ? 'Combate suelto en el campo.' : ROOMS[q.room].name,
+          ).ref = 'j' + q.name;
+        }
+
+        const sl = mk('section', '', col, '<h3>Ir a una sala</h3>');
+        const ls = mk('div', 'dv-l sa', sl);
+
+        for (const id of roomsOf(act)) {
+          const d = ROOMS[id];
+          chip(
+            ls,
+            d.name,
+            () => go({ kind: 'fase', room: id, level: nivel }),
+            '',
+            d.shop ? 'Con usurero.' : d.boss ? 'Sala de jefe.' : '',
+          ).ref = 's' + id;
+        }
+      }
+
+      const pie = mk(
+        'section',
+        'dv-a',
+        w,
+        '<h3>Anomalías sin combate</h3><p>Tienen cuerpo, todavía no pelea.</p>',
+      );
+      const la = mk('div', 'dv-l', pie);
+
+      for (const q of ANOMALIES.filter((z) => !z.act)) {
+        chip(la, q.name, galeria, 'vio', 'Verla en la galería. Se abre en otra pestaña.').ref =
+          'a' + q.name;
+      }
+
+      if (foco && cur === s) {
+        pick(
+          s.items.findIndex((q) => q.ref === foco),
+          true,
+        );
+      }
+    };
+
+    s.onShow = pinta;
+
+    // al volver de una prueba, el foco queda en lo que se estaba probando
+    s.first = () => {
+      const d = lastDev;
+      const ref = d && { campo: 'campo', jefe: 'j' + d.name, fase: 's' + d.room }[d.kind];
+      return Math.max(
+        0,
+        s.items.findIndex((q) => q.ref === (ref || 'campo')),
+      );
+    };
+
+    s.back = () => {
+      U.click();
+      stack.length = 0;
+      show('principal', false);
     };
   }
 
@@ -662,6 +861,24 @@ export function createMenu(root, U) {
     s.list = mk('nav', 'mn-l', s.e);
     const info = mk('dl', 'mn-info', s.e);
     item(s, 'Seguir jugando', () => resume(), { key: 'C' });
+    const tl = item(
+      s,
+      'Taller',
+      () => {
+        resume();
+        U.cb('onPanel', 'y');
+      },
+      { key: 'Y', tip: 'Nivel, dones y equipo sin pasar por el juego.' },
+    );
+    const f2 = item(
+      s,
+      'Pasar a la fase 2',
+      () => {
+        resume();
+        U.cb('onNextPhase');
+      },
+      { key: 'F', tip: 'Cruza a la otra orilla con el nivel y el equipo que tocan.' },
+    );
     item(
       s,
       'Dones',
@@ -693,20 +910,31 @@ export function createMenu(root, U) {
         }),
       { key: 'R' },
     );
-    item(
+    let dev = false;
+    const sale = item(
       s,
       'Salir al menú principal',
       (it) =>
-        confirm(it, '¿Salir? El avance queda en la última sala', () => {
-          hide();
-          api.playing = false;
-          U.cb('onQuit');
-        }),
+        confirm(
+          it,
+          dev ? '¿Volver? Esto no se guarda' : '¿Salir? El avance queda en la última sala',
+          () => {
+            hide();
+            api.playing = false;
+            U.cb('onQuit');
+          },
+        ),
       { key: 'S', c: 'sale' },
     );
 
     s.onShow = () => {
       const d = U.info?.() || {};
+      dev = !!d.dev;
+      tl.b.hidden = !dev;
+      f2.b.hidden = !(d.dev?.kind === 'fase' && d.act === 1);
+      sale.b.querySelector('span').textContent = dev
+        ? 'Volver a Desarrollo'
+        : 'Salir al menú principal';
       map.b.hidden = !d.run;
       re.b.querySelector('span').textContent = d.run
         ? 'Volver a la puerta de la sala'
@@ -919,7 +1147,7 @@ export function createMenu(root, U) {
       },
       { key: 'R' },
     );
-    item(
+    const fuera = item(
       s,
       'Salir al menú principal',
       () => {
@@ -932,7 +1160,11 @@ export function createMenu(root, U) {
 
     s.onShow = () => {
       lm.textContent = caida();
-      p.textContent = U.info?.().death || '';
+      const d = U.info?.() || {};
+      p.textContent = d.death || '';
+      fuera.b.querySelector('span').textContent = d.dev
+        ? 'Volver a Desarrollo'
+        : 'Salir al menú principal';
     };
 
     s.back = () => {};
@@ -961,7 +1193,18 @@ export function createMenu(root, U) {
       return true;
     }
 
-    if (a === 'up') {
+    if (cur.grid && /^(up|down|left|right)$/.test(a)) {
+      mueve(a);
+    } else if (cur.id === 'principal' && (a === 'left' || a === 'right')) {
+      // a la derecha está el borde; a la izquierda, la lista
+      const n = cur.items.findIndex((q) => q.fuera);
+
+      if (a === 'right') {
+        pick(n);
+      } else if (sel === n) {
+        pick(0);
+      }
+    } else if (a === 'up') {
       step(-1);
     } else if (a === 'down') {
       step(1);

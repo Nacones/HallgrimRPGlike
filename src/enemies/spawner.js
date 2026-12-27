@@ -168,7 +168,9 @@ export function dropMark(e) {
 }
 
 export function clearAll() {
-  if (game.started && !game.run?.active && game.titan?.boss) {
+  const free = !game.run?.active || game.run.dev?.kind === 'campo';
+
+  if (game.started && free && game.titan?.boss) {
     game.stage.toArena();
     player.pos.set(0, 0, 0);
     game.hero.env.bounds = 19.3;

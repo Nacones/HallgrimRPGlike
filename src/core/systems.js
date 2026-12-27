@@ -30,7 +30,7 @@ import { cameraDirector } from './camera.js';
 import { hitStop, sfx, shake, toScreen } from './feedback.js';
 import { returnToMenu } from './session.js';
 import { enemyContext } from '../enemies/enemy-context.js';
-import { clearAll, spawnAt } from '../enemies/spawner.js';
+import { clearAll, spawnAt, spawnGroup } from '../enemies/spawner.js';
 import { createTitan } from '../enemies/titan/titan-fight.js';
 import { createRun } from '../run/run.js';
 import { createNarrador } from '../story/narrator.js';
@@ -135,6 +135,12 @@ export function createSystems() {
     cds: cooldowns,
     onQuit: returnToMenu,
     getNarr: () => game.narrator,
+    cheats: {
+      has: (k) => ui.has(k),
+      flip: (k) => ui.cheat(k),
+      clear: () => clearAll(),
+      spawn: (t, n) => spawnGroup(t, n),
+    },
   });
   game.run = createRun({
     prepareBoss,
@@ -256,7 +262,7 @@ export function createSystems() {
 /** Datos de la partida que enseñan los menús de pausa y de muerte. */
 export function connectMenuInfo() {
   ui.busy = () => !!game.panels.open;
-  ui.inRun = () => !!game.run.active;
+  ui.inRun = () => !!game.run.active && game.run.dev?.kind !== 'campo';
 
   ui.info = () => {
     const m = (n) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
@@ -264,6 +270,8 @@ export function connectMenuInfo() {
     const R = game.run;
     return {
       run: R.active,
+      dev: R.dev,
+      act: ROOMS[R.id]?.act ?? 1,
       death: b
         ? `Anomalía te ha vencido. Le quedaba el ${Math.max(1, Math.round((b.hp / b.maxHp) * 100))} % de vida.`
         : R.active

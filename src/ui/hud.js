@@ -308,6 +308,17 @@ const TIERS = [
     ],
   ],
 ];
+/** los de la segunda tierra: solo en el banco de pruebas */
+const SUN_TIER = [
+  ['neit', 'Arquera de Neit'],
+  ['ra', 'Seguidor de Ra'],
+  ['osiris', 'Guardián de Osiris'],
+  ['thot', 'Estudiante de Thot'],
+  ['bastet', 'Hija de Bastet'],
+  ['anubis', 'Pesador de Anubis'],
+  ['hijo', 'Hijo de Sobek'],
+  ['faraon', 'El Rey sin Nombre'],
+];
 // habilidades para la guía: [nombre, 'r' esquivar | 'o' para el golpe | '' aviso, cómo responder]
 const FOE_GUIDE = {
   melee: ['Rápido y frágil', [['Hachazos', 'o', 'Para el golpe o un paso atrás.']]],
@@ -1691,6 +1702,24 @@ export function createUI(opts = {}, cb = {}) {
     );
   }
 
+  /** ayudas del banco (invencible, sin recargas…): una partida normal empieza siempre sin ellas */
+  function resetCheats() {
+    for (const k of [
+      'enemyAI',
+      'godMode',
+      'noCooldown',
+      'classSwapFree',
+      'hitboxes',
+      'autoSpawn',
+    ]) {
+      if (state[k] !== DEF[k]) {
+        setOpt(k, DEF[k]);
+      }
+    }
+
+    repaint.forEach((f) => f());
+  }
+
   // ---------- controles y botones ----------
   const openBtn = h('button', 'hg-btn hg-open', root, 'Banco de pruebas <kbd>Tab</kbd>');
   openBtn.type = 'button';
@@ -1767,14 +1796,21 @@ export function createUI(opts = {}, cb = {}) {
   };
 
   paintEl();
-  TIERS.forEach(([tier, key, list], i) => {
-    h('h4', 't' + (i + 1), spawn, `${pips(i + 1)}<span>${tier}</span><kbd>${key}</kbd>`);
+  [...TIERS, ['La tierra del sol', '', SUN_TIER]].forEach(([tier, key, list], i) => {
+    h(
+      'h4',
+      't' + Math.min(5, i + 1),
+      spawn,
+      `${key ? pips(i + 1) : ''}<span>${tier}</span>${key ? `<kbd>${key}</kbd>` : ''}`,
+    );
 
     for (const [type, name] of list) {
       const row = h('div', 'hg-row', spawn);
       h('span', '', row, name);
 
-      for (const n of /jarl|coloso|reina|heraldo|legendario|anomalia/.test(type) ? [1] : [1, 5]) {
+      for (const n of /jarl|coloso|reina|heraldo|legendario|anomalia|faraon/.test(type)
+        ? [1]
+        : [1, 5]) {
         btn(row, '+' + n, () => doSpawn(type, n), 'small spawn').dataset.spawn = type + ':' + n;
       }
     }
@@ -1793,6 +1829,8 @@ export function createUI(opts = {}, cb = {}) {
   btn(acts, 'Oleada con jefe', () => doSpawn('oleada', 1), 'blood').dataset.spawn = 'oleada:1';
   btn(spawn, 'Limpiar todos <kbd>0</kbd>', () => call('onClear'), 'wide tight');
 
+  const repaint = [];
+
   const toggle = (parent, key, label) => {
     const b = btn(
       parent,
@@ -1809,6 +1847,7 @@ export function createUI(opts = {}, cb = {}) {
     };
 
     b.dataset.opt = key;
+    repaint.push(paint);
     paint();
   };
 
@@ -2366,6 +2405,13 @@ export function createUI(opts = {}, cb = {}) {
     info: null,
     busy: null,
     inRun: null,
+    resetCheats,
+    cheat(k) {
+      setOpt(k, !state[k]);
+      repaint.forEach((f) => f());
+      return state[k];
+    },
+    has: (k) => !!state[k],
     onMove: null,
     get paused() {
       return menuUI.open && menuUI.playing && menuUI.id !== 'muerte';

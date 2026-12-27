@@ -1,5 +1,22 @@
 # Cambios
 
+## 0.20.4
+
+### La portada
+
+- El menú principal queda como el de un juego terminado: Continuar, Nueva partida, Galería, Guía, Controles y Opciones, con la partida guardada a la vista (retrato, nivel, sala, avance y tiempo).
+- Lo que sirve para probar sale de la lista y pasa a **Desarrollo**, una pestaña al borde derecho de la pantalla.
+
+### Desarrollo
+
+- Se elige campeón y nivel, y se entra directo a la fase 1, a la fase 2 o a cualquier sala.
+- Cada jefe y cada Anomalía con combate se pelean sueltos, con el nivel, los dones y el equipo que tocan. Al caer se puede repetir.
+- Desde la pausa de la fase 1 se pasa directo a la fase 2.
+- El campo de pruebas invoca también a los enemigos de la segunda tierra y tiene al usurero siempre abierto.
+- El taller (Y) cambia el nivel, enciende o quita los dones, completa trajes, mejoras y reliquias, y da ayudas como invencible o sin recargas.
+- Nada de esto toca la partida guardada, y las ayudas se apagan al salir.
+- En los paneles, la letra de otra pestaña lleva directo a ella.
+
 ## 0.20.3
 
 ### Trajes que importan

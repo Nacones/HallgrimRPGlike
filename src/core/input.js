@@ -561,7 +561,10 @@ addEventListener('keydown', (e) => {
 
   const d = /^Digit(\d)$/.exec(e.code)?.[1];
 
-  if (d && game.run?.active) {
+  const field = game.run?.dev?.kind === 'campo';
+
+  // en el campo de pruebas los números invocan, pero 1 sigue siendo la poción
+  if (d && game.run?.active && !(field && !(d >= 1 && d <= 6))) {
     return;
   }
 

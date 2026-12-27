@@ -990,7 +990,7 @@ body .hg-boss-hp em {
 
 /* la barra del jefe no pisa la vida ni las habilidades */
 .hg-boss {
-  width: min(700px, calc(100vw - 860px * var(--hs))) !important;
+  width: min(700px, calc(100vw - 930px * var(--hs))) !important;
   min-width: 300px;
 }
 .hg-boss-head b,
