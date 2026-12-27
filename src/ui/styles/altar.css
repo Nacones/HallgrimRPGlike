@@ -409,7 +409,7 @@
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--el) 70%, transparent));
 }
 /* lista: la luz entra por el cristal */
-.vg-don:not(.espera, .falta) .vidrio {
+.vg-don:not(.espera, .falta, .cerrado) .vidrio {
   filter: saturate(1.35) drop-shadow(0 0 7px color-mix(in srgb, var(--el) 55%, transparent));
 }
 /* la recarga: la luz vuelve a subir por el cristal */
@@ -468,6 +468,59 @@
 .vg-don.falta .marco path {
   stroke: #6e5730;
 }
+/* sin comprar: el usurero la guarda */
+.vg-candado {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 43px;
+  width: 30px;
+  height: 30px;
+  margin: -15px;
+}
+.vg-candado svg {
+  position: static !important;
+  width: 30px !important;
+  height: 30px !important;
+  fill: #b9ab8f;
+  filter: drop-shadow(0 1px 3px #000);
+}
+.cerrado .vg-candado,
+.sellada .vg-puerta .vg-candado {
+  display: block;
+}
+.vg-puerta .vg-candado {
+  top: 95px;
+}
+.vg-don.cerrado .vidrio,
+.vg-don.cerrado.falta .vidrio {
+  filter: grayscale(1) brightness(0.32);
+}
+.vg-don.cerrado .marco path {
+  stroke: #4d4640;
+}
+.vg-don.cerrado .vg-ico,
+.vg-don.cerrado .vg-coste,
+.vg-don.cerrado .vg-seg,
+.vg-don.cerrado .vg-velo,
+.sellada .vg-lema,
+.sellada .vg-halo,
+.sellada .vg-rayos,
+.sellada .vg-fondo .n,
+.sellada .vg-fondo .a {
+  display: none;
+}
+.vg-don.cerrado kbd,
+.sellada .vg-puerta kbd {
+  opacity: 0.45 !important;
+}
+.sellada .vg-hoja {
+  transform: none;
+}
+.sellada .vg-hojas {
+  filter: saturate(0.4) brightness(0.72);
+}
+
 /* velas que quema */
 .vg-coste {
   position: absolute;

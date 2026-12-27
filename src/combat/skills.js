@@ -836,7 +836,7 @@ export const SKILLS = {
       cd: 3,
       ult: true,
       clip: 'puerta',
-      cost: 0,
+      cost: 260,
       desc: 'Una vez cerró una puerta y nunca se lo perdonó. Esta la abre: la noche arrastra hacia ella a todos y, de golpe, sale el alba, que hiere, te cura y te cubre de escudo. Pide las doce velas; con seis se abre un 70 % más débil.',
       v: [
         [

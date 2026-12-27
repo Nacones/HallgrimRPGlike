@@ -103,7 +103,7 @@ export function createLeccion(X, R) {
       {
         t: 'Usa tu don',
         d: vigil
-          ? 'El Himno quema tres velas y todo tu escudo. Martillo y Santuario no gastan nada: solo esperan su recarga.'
+          ? 'El Himno quema tres velas y todo tu escudo. El Martillo no gasta ninguna: solo espera su recarga. Los demás los vende el usurero.'
           : 'El número de la esquina es el pulso que cuesta. Deja al enemigo marcado con su elemento.',
         k: key(s),
         foe: 1,
@@ -132,7 +132,7 @@ export function createLeccion(X, R) {
           return P.reac > b.r;
         },
       },
-      ...(vigil
+      ...(vigil && R.owned.sombra
         ? [
             {
               t: 'Abre la puerta',

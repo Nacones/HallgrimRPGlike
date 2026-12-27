@@ -2346,6 +2346,12 @@ export function createRun(X) {
           if (!slotsOf(c).includes(e)) {
             R.pts += gastado(R.vup, e);
 
+            // y lo que pagó por él vuelve en oro
+            if (R.owned[e]) {
+              R.gold += 120;
+              delete R.owned[e];
+            }
+
             for (const k of nudos) {
               delete R.vup[e + k];
             }
@@ -2360,11 +2366,6 @@ export function createRun(X) {
         if (!s.ropa) {
           R.ropa = s.trialOn ? [...GEAR_ORDER] : GEAR_ORDER.slice(0, (s.visited?.length || 1) - 1);
         }
-      }
-
-      // sus cuatro dones y la definitiva son suyos desde el principio
-      if (keepsVigil(c)) {
-        R.owned = Object.fromEntries(slotsOf(c).map((e) => [e, true]));
       }
 
       wearSet(c, R.conj, viste);

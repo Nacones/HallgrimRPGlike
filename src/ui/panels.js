@@ -435,10 +435,12 @@ export function createPanels({
       const k = SKILLS[c][s];
       ficha({
         ico: svg(s, EL),
-        tipo: `${EL[s].label} · tecla <kbd>${keyLabel(slotKey(c, s))}</kbd>`,
+        tipo: `${k.ult ? 'Sombra y luz' : EL[s].label} · tecla <kbd>${keyLabel(slotKey(c, s))}</kbd>`,
         nombre: k.name,
         efecto: k.desc,
-        pie: `Recarga ${k.cd} latidos`,
+        pie: k.ult
+          ? 'Definitiva: seis o doce velas'
+          : `${k.vigil ? `Quema ${k.vigil / 10} velas · recarga` : 'Recarga'} ${k.cd} latidos`,
         precio: k.cost,
         verbo: 'Aprender',
         compra: () => R.buy('skill', s),

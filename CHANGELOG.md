@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.19.1
+
+- El sacerdote recupera sus animaciones de la 0.18.0. Las que se hicieron en Blender deformaban el cuerpo al moverse de lado y se retiran.
+- El gesto de La Puerta Abierta se rehace con el mismo sistema que el resto de sus movimientos.
+- Sus dones se vuelven a comprar: empieza con Himno y Martillo del Cielo, y el usurero vende Santuario, Sagrario y La Puerta Abierta. La interfaz enseña con un candado lo que falta.
+
 ## 0.19.0
 
 ### Osvald, rehecho

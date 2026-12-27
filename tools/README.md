@@ -23,6 +23,6 @@ pip install -r tools/requirements.txt
 
 `blender/puerta.py` modela y hornea la puerta de la definitiva de Osvald (`public/campeones/sacerdote_puerta.glb`).
 
-`blender/animacion/` anima campeones clave por clave en Blender. `sacerdote.py` crea los 34 movimientos sobre un esqueleto de control (`rig.py`, IK de manos y pies) y escribe `public/campeones/sacerdote_anim.glb` y `art/animacion/Osvald.blend`, que se puede abrir y retocar. `sacerdote.py caminar --ver` dibuja una hoja con las poses sin exportar.
+`blender/animacion/` anima campeones clave por clave en Blender. `sacerdote.py` crea los 34 movimientos sobre un esqueleto de control (`rig.py`, IK de manos y pies) y escribe un `.glb` y `art/animacion/Osvald.blend`, que se puede abrir y retocar. El juego no los usa: se retiraron en la 0.19.1. `sacerdote.py caminar --ver` dibuja una hoja con las poses sin exportar.
 
 `build_voices.py` necesita además FFmpeg y los modelos de voz en `/tmp/voz`.

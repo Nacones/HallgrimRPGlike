@@ -2,12 +2,9 @@
 import * as THREE from 'three';
 
 const BASE = `${import.meta.env?.BASE_URL ?? './'}campeones/`;
-const VERSION = '16';
+const VERSION = '15';
 /** objetos con malla y texturas propias, comunes a los tres conjuntos de un campeón */
 const EXTRA = { cazador: 'arco' };
-
-/** campeones con las animaciones hechas en Blender */
-const ANIMATED = new Set(['sacerdote']);
 
 /** Huecos de equipo. El orden es el de los bits de la máscara que oculta la piel tapada. */
 export const SLOTS = ['cabeza', 'torso', 'manos', 'cintura', 'pies', 'manto'];
@@ -128,19 +125,6 @@ async function readMeshes(name) {
 }
 
 const extras = {};
-const motions = {};
-
-/** animaciones en glTF, tal como salen de Blender */
-async function readMotion(skin) {
-  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-  const r = await fetch(`${BASE}${skin}_anim.glb?v=${VERSION}`);
-
-  if (!r.ok) {
-    throw new Error(`No se pudieron cargar las animaciones de ${skin} (${r.status})`);
-  }
-
-  return new GLTFLoader().parseAsync(await r.arrayBuffer(), '');
-}
 
 /** Descarga y prepara la geometría de un campeón. Los peleadores que lo comparten usan los mismos búferes. */
 export function loadChampion(id) {
@@ -152,20 +136,11 @@ export function loadChampion(id) {
       extras[skin] ??= readMeshes(`${skin}_${kind}`);
     }
 
-    if (ANIMATED.has(skin)) {
-      motions[skin] ??= readMotion(skin);
-    }
-
-    const [{ head, meshes }, extra, anim] = await Promise.all([
-      readMeshes(id),
-      extras[skin],
-      motions[skin],
-    ]);
+    const [{ head, meshes }, extra] = await Promise.all([readMeshes(id), extras[skin]]);
     const { cuerpo, armaR, armaL, escudo } = meshes;
     return {
       id,
       skin,
-      anim,
       extra: extra && { kind, meshes: extra.meshes },
       rest: head.rest,
       chains: head.chains,

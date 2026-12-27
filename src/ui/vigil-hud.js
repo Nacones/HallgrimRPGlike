@@ -62,6 +62,10 @@ const DOOR = `<svg viewBox="0 0 160 176" aria-hidden="true">
 <path fill="url(#vgP)" stroke="#0a080c" d="M8 164H152V170H8ZM2 170H158V176H2Z"/>
 </svg>`;
 
+/** candado de lo que aún guarda el usurero */
+const LOCK =
+  '<span class="vg-candado"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 10V8a6 6 0 0 1 12 0v2h2v12H4V10zM9 10h6V8a3 3 0 0 0-6 0zM11 14v4h2v-4z"/></svg></span>';
+
 const el = (tag, cls, parent, html) => {
   const e = document.createElement(tag);
 
@@ -99,6 +103,7 @@ export function createVigil(hud, { icon, color, dashIcon }) {
   el('div', 'vg-hojas', door, DOOR);
   const doorKey = el('kbd', '', door, keyLabel('V'));
   const word = el('b', 'vg-lema', door);
+  door.insertAdjacentHTML('beforeend', LOCK);
 
   // ---------- vidrieras
   const slots = {};
@@ -106,7 +111,7 @@ export function createVigil(hud, { icon, color, dashIcon }) {
 
   const makeSlot = (id, k, side) => {
     const s = el('div', 'vg-don', wing[side]);
-    s.innerHTML = `<svg viewBox="0 0 64 80" class="vidrio"><path class="c" d="${ARCH}"/><path class="cl" d="${GLASS[id][0]}"/><path class="os" d="${GLASS[id][1]}"/><path class="h" d="${ARCH}"/><path class="p" d="${LEAD[id]}"/></svg><span class="vg-ico"></span><span class="vg-velo"></span><svg viewBox="0 0 64 80" class="marco"><path d="${ARCH}"/></svg><b class="vg-seg"></b><i class="vg-luz"></i><kbd>${keyLabel(k)}</kbd>`;
+    s.innerHTML = `<svg viewBox="0 0 64 80" class="vidrio"><path class="c" d="${ARCH}"/><path class="cl" d="${GLASS[id][0]}"/><path class="os" d="${GLASS[id][1]}"/><path class="h" d="${ARCH}"/><path class="p" d="${LEAD[id]}"/></svg><span class="vg-ico"></span><span class="vg-velo"></span><svg viewBox="0 0 64 80" class="marco"><path d="${ARCH}"/></svg><b class="vg-seg"></b><i class="vg-luz"></i>${LOCK}<kbd>${keyLabel(k)}</kbd>`;
     const cost = el('em', 'vg-coste', s);
     slots[id] = {
       s,
@@ -370,7 +375,13 @@ export function createVigil(hud, { icon, color, dashIcon }) {
       s.s.classList.toggle('falta', !ok);
     },
     state(id, d) {
+      if (id === 'sombra') {
+        box.classList.toggle('sellada', !!d.locked);
+        return;
+      }
+
       const s = slots[id];
+      s?.s.classList.toggle('cerrado', !!d.locked);
 
       if (s && s.el !== d.el) {
         s.el = d.el;

@@ -2,7 +2,7 @@
 import { strideClips } from './shared/stride-clips.js';
 import { lerp, mix, dirAz, OFF } from '../fighter.js';
 import { blow, arcH, add } from './shared/staff-clips.js';
-import { floor } from './shared/floor-clips.js';
+import { floor } from './sacerdote.js';
 import { HAND } from '../../data/brujo-data.js';
 
 // encorvado, garra a la altura de la mascara, hoz baja y atras

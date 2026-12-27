@@ -21,7 +21,6 @@ import {
 import { Ragdoll } from './ragdoll.js';
 import { Blink, Liveliness } from './liveliness.js';
 import { Stepper } from './steps.js';
-import { GlbAnimator } from './glb-animator.js';
 import { flow } from './flow.js';
 import { WRISTS } from '../data/wrist-data.js';
 import { championMaterial } from './champion-material.js';
@@ -1208,9 +1207,7 @@ export function createFighter(scene, def, model, opt = {}) {
   const loco = { vx: 0, vz: 0 };
   const H = { run: false, onStep: null };
   const IDL = toVec(def.idle, NEUTRAL);
-  // con animaciones de Blender no hay nada que convertir: se reproducen tal cual
-  const baked = model.anim;
-  const clips = baked ? {} : def.clips;
+  const clips = def.clips;
   Object.entries(def.arcs || {}).forEach(([n, q]) => {
     if (clips[n] && !clips[n].arc) {
       clips[n] = stretch(clips[n], q);
@@ -1244,25 +1241,15 @@ export function createFighter(scene, def, model, opt = {}) {
 
   const WB = WRISTS[def.id] || {};
   const mst = { vx: 0, vz: 0 };
-  const gait = baked
-    ? null
-    : mocapLoco(mst, {
-        idle: IDL,
-        arms: def.arms,
-        onStep: (v) => H.onStep?.(v),
-        ...(def.loco || {}),
-      });
-  const anim = baked
-    ? new GlbAnimator(rig, baked, mst, { onStep: (v) => H.onStep?.(v) })
-    : new Animator(rig, clips, gait);
-
-  if (baked) {
-    Object.assign(clips, anim.clips);
-  } else {
-    anim.stepper = new Stepper(rig);
-    anim.stepper.onLand = () => H.onStep?.(1.5);
-  }
-
+  const gait = mocapLoco(mst, {
+    idle: IDL,
+    arms: def.arms,
+    onStep: (v) => H.onStep?.(v),
+    ...(def.loco || {}),
+  });
+  const anim = new Animator(rig, clips, gait);
+  anim.stepper = new Stepper(rig);
+  anim.stepper.onLand = () => H.onStep?.(1.5);
   rig.ext = { R: 0, L: 0 };
   rig.twoOK = !wp.L && !sh;
 
@@ -1513,7 +1500,7 @@ export function createFighter(scene, def, model, opt = {}) {
   const SD = ['R', 'L'];
 
   const fingers = (dt) => {
-    if (!HD || (baked && !down)) {
+    if (!HD) {
       return;
     }
 
@@ -1573,7 +1560,6 @@ export function createFighter(scene, def, model, opt = {}) {
     rd.release(0.4);
     rd.capturePose(anim.O);
     anim.F.set(anim.O);
-    anim.cut?.();
     down = false;
     return up;
   };
@@ -1950,7 +1936,7 @@ export function createFighter(scene, def, model, opt = {}) {
     impact(dir, power = 1) {
       const c = Math.cos(root.rotation.y);
       const n = Math.sin(root.rotation.y);
-      (baked ? anim : life).impact(dir.x * c - dir.z * n, dir.x * n + dir.z * c, power);
+      life.impact(dir.x * c - dir.z * n, dir.x * n + dir.z * c, power);
     },
     // ---- aspecto
     setSwordGlow(x) {
