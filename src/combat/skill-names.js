@@ -17,11 +17,9 @@ const FORMAS = {
     luz: ['Gran Flecha', 'Tres Flechas', 'Saeta'],
   },
   sacerdote: {
-    fuego: ['Incensario', 'Humo', 'Rueda'],
     hielo: ['Sagrario', 'Letargo', 'Estallido'],
     rayo: ['Martillo', 'Sentencia', 'Lluvia de Martillos'],
     tierra: ['Santuario', 'Suelo Maldito', 'Refugio'],
-    sombra: ['Penitencia', 'Confesión', 'Flagelo'],
     luz: ['Himno', 'Coro', 'Castigo'],
   },
   brujo: {

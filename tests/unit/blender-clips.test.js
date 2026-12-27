@@ -15,7 +15,7 @@ test('el sacerdote trae de Blender todos los gestos que pide el juego', () => {
   const wanted = [
     ...['guardia', 'caminar', 'correr', 'atras', 'lado_r', 'lado_l'],
     ...['light1', 'light2', 'light3', 'heavy_charge', 'heavy', 'block', 'parry', 'dash', 'hurt'],
-    ...['sk_fuego', 'sk_hielo', 'sk_rayo', 'sk_tierra', 'sk_sombra', 'sk_luz'],
+    ...['sk_hielo', 'sk_rayo', 'sk_tierra', 'sk_luz', 'puerta'],
     ...['freno_r', 'freno_l', 'giro_r', 'giro_l', 'swap', 'intro', 'knock', 'death'],
     ...['getup_back', 'getup_front'],
   ];
@@ -34,6 +34,7 @@ test('los golpes caen en el instante acordado con el combate', () => {
   }
 
   assert.deepEqual(clips.sk_rayo.extras.hits, [0.3, 0.62, 1.0]);
+  assert.equal(clips.puerta.extras.hits.length, 3);
 });
 
 test('cada gesto mueve todos los huesos y dura lo que dice', () => {

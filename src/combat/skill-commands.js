@@ -1,4 +1,4 @@
-// Órdenes de las seis habilidades: coste, recarga, infusión de otro elemento y remates. Las añade a `commands`.
+// Órdenes de las habilidades: coste, recarga, infusión de otro elemento y remates. Las añade a `commands`.
 import { vec3 } from '../core/math.js';
 import { options } from '../core/config.js';
 import { cooldowns, forward, game, player, talents } from '../core/state.js';

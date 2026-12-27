@@ -186,12 +186,12 @@ const DEFAULT_CLASSES = [
       desc: 'Los ataques básicos te dan un escudo según el daño.',
     },
     skills: skills([
-      ['Incensario', 'Anillo de fuego que orbita'],
-      ['Bendición Helada', 'Nova que congela'],
+      ['', ''],
+      ['Sagrario de Hielo', 'Encierro que cura y congela'],
       ['Martillo del Cielo', 'Rayo donde apuntas'],
       ['Santuario de Piedra', 'Círculo que cura y ralentiza'],
-      ['Penitencia', 'Maldición que comparte el daño'],
-      ['Himno', 'Cura y nova de luz'],
+      ['La Puerta Abierta', 'Definitiva de sombra y luz'],
+      ['Himno', 'Gasta el escudo en una nova de luz'],
     ]),
   },
   {

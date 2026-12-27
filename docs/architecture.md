@@ -81,6 +81,8 @@ Las habilidades (`combat/skills.js`) no tocan el motor: reciben `abilityKit`, un
 
 Los campeones de la lista `ANIMATED` traen sus movimientos de Blender en `public/campeones/<id>_anim.glb`. `characters/glb-animator.js` los reproduce con `AnimationMixer` y tiene la misma interfaz que el animador por código. El instante de cada golpe viaja en los `extras` de cada animación, así que se ajusta en Blender y no en el juego.
 
+El sacerdote no usa pulso. `combat/vigil.js` lleva sus doce velas (`VIGIL`, en `combat/resources.js`), `core/config.js` (`KITS`) dice qué ranuras tiene y en qué teclas, `ui/vigil-hud.js` dibuja su altar y `effects/open-door.js`, la puerta de la definitiva. Si otro campeón necesita su propia barra, se añade su entrada en `KITS`.
+
 Se usa `WebGLRenderer` con `MeshPhysicalMaterial` y GLSL propio, no `WebGPURenderer`: los efectos y el posprocesado están escritos en GLSL y así el juego funciona en más equipos.
 
 ## La segunda mazmorra

@@ -43,9 +43,13 @@ def _esqueleto(T):
     return o
 
 
+# dones que Osvald ya no tiene: siguen en el .blend, pero el juego no los descarga
+SIN_USO = {"sk_fuego", "sk_sombra"}
+
+
 def glb(T, ruta):
     esc = bpy.context.scene
-    datos = {n: T.hornear(n, FPS) for n in T.G}
+    datos = {n: T.hornear(n, FPS) for n in T.G if n not in SIN_USO}
     o = _esqueleto(T)
     o.animation_data_create()
     esc.render.fps = FPS

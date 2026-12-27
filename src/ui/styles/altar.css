@@ -719,3 +719,9 @@
 .es-altar .hc-title p {
   font-size: clamp(16px, 1.4vw, 21px);
 }
+
+/* el aviso del aliado sube una línea: en pantallas estrechas pisaba las velas */
+.es-altar .hgp-lazo {
+  left: 32px;
+  bottom: calc(66px + 150px * var(--hs));
+}
