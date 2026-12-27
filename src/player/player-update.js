@@ -449,5 +449,8 @@ export function updatePlayer(dt, rdt) {
   }
 
   game.hero.runes = player.runes;
+  // con enemigos cerca mantiene la guardia; sin ellos se afloja y puede distraerse
+  game.hero.alert = enemies.some((e) => !e.dead && e.pos.distanceToSquared(player.pos) < 260);
+  game.hero.mayBreak = player.alive && !player.act && !player.blocking && !game.run?.escena?.on;
   game.hero.update(dt, rdt);
 }

@@ -1,5 +1,7 @@
 // HALLGRIM, el guerrero: espada y escudo.
 import { lerp, mix, dirAz, sweep, chop, at, chain, getupClip } from '../fighter.js';
+import { calm } from './shared/calm.js';
+import { flinchClips } from './shared/flinch-clips.js';
 import { HAND } from '../../data/guerrero-data.js';
 import { warriorGestures } from './guerrero-gestos.js';
 
@@ -1059,41 +1061,7 @@ function makeClips() {
     },
     0.5,
   );
-  // REACCIONES
-  C.hurt = {
-    dur: 0.34,
-    keys: [
-      { t: 0, ...IDLE },
-      {
-        t: 0.05,
-        hip: [-0.03, -0.13, -0.14],
-        hipR: [-0.2, -0.1, 0.06],
-        spR: [-0.16, 0.12, 0.04],
-        chR: [-0.22, 0.3, 0.1],
-        hdR: [-0.35, -0.35, 0.2],
-        hR: [-0.62, 1.18, -0.05],
-        dR: [-0.7, 0.1, 0.6],
-        hL: [0.52, 1.2, 0.14],
-        sN: [0.85, 0.1, 0.5],
-        fR: [-0.24, 0, -0.42],
-        aR: [0.2, -0.5],
-        fL: [0.17, 0.03, 0.1],
-        aL: [-0.25, 0.1],
-        ease: 'snap',
-      },
-      {
-        t: 0.14,
-        hip: [-0.02, -0.19, -0.13],
-        spR: [0.12, 0, 0.02],
-        chR: [0.14, 0.1, 0.05],
-        hdR: [0.2, -0.05, 0.08],
-        fL: [0.17, 0, 0.1],
-        aL: [0, 0.1],
-      },
-      { t: 0.34, ...IDLE },
-    ],
-    events: [{ t: 0.18, name: 'end' }],
-  };
+
   // TUMBADO -> EN PIE. Boca arriba: cabeza hacia -Z. Boca abajo: cabeza hacia +Z
   const UP = {
     hip: [0, -0.86, 0],
@@ -1454,6 +1422,8 @@ const clips = makeClips();
 // La espada y el escudo vienen de Blender (armaR, escudo).
 const weapon = () => ({ blade: [0.17, 1.055] });
 
+const CALMA = calm('guerrero', IDLE);
+
 export default {
   id: 'guerrero',
   /** color del párpado */
@@ -1465,7 +1435,8 @@ export default {
   hand: HAND,
   hands: { R: 'puno', L: 'puno' },
   idle: IDLE,
-  clips,
+  relax: CALMA.relax,
+  clips: { ...clips, ...flinchClips(IDLE, { heft: 1 }), ...CALMA.clips },
   dq: 0.9,
   arcs: {
     sk_fuego: [0.15, 0.235, 0.09, 0.255],
@@ -1490,6 +1461,7 @@ export default {
   },
   calm: 1.35,
   breath: 1,
+  weight: 1.35,
   // al soltar o invertir la carrera planta los pies en vez de quedarse tieso
   halt: true,
   weapon,

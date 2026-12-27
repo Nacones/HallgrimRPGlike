@@ -1,5 +1,8 @@
 // MORVANE, el brujo: hoz ritual (filo hacia +X local = lado del antebrazo) y garra izquierda libre. Columna arqueada, conjuros que nacen en la cadera y salen por el hombro.
 import { strideClips } from './shared/stride-clips.js';
+import { calm } from './shared/calm.js';
+import { morvaneSpells } from './shared/spell-clips.js';
+import { flinchClips } from './shared/flinch-clips.js';
 import { lerp, mix, dirAz, OFF } from '../fighter.js';
 import { blow, arcH, add } from './shared/staff-clips.js';
 import { floor } from './sacerdote.js';
@@ -137,19 +140,21 @@ function makeClips() {
       aL: [0.5, 0.45],
     });
     const S = I({
-      hip: [-0.05, -0.1, 0.12],
-      hipR: [-0.02, -0.48, 0.05],
-      spR: [-0.02, -0.28, 0.05],
-      chR: [-0.1, -0.4, 0.09],
-      hdR: [0.02, 1.05, 0.05],
+      hip: [-0.06, -0.2, 0.17],
+      hipR: [0.06, -0.58, 0.06],
+      spR: [0.02, -0.3, 0.06],
+      chR: [-0.12, -0.42, 0.12],
+      hdR: [-0.04, 1.12, 0.05],
       eR: [-0.9, -0.6, -0.4],
-      hL: [0.4, 1.22, 0.4],
-      dL: [-0.8, 0.4, 0.2],
-      eL: [1, -0.5, -0.3],
-      fR: [-0.21, 0, -0.27],
-      aR: [0.35, -0.6],
-      fL: [0.15, 0, 0.34],
-      aL: [0, 0.05],
+      hL: [0.56, 1.02, 0.2],
+      dL: [-0.6, 0.1, 0.6],
+      eL: [1, -0.3, -0.5],
+      fR: [-0.26, 0, -0.38],
+      aR: [0.6, -0.65],
+      kR: [-0.5, 0, 1],
+      fL: [0.18, 0, 0.44],
+      aL: [0, 0.02],
+      kL: [0.3, 0, 1],
     });
     C.light2 = {
       dur: 0.46,
@@ -161,8 +166,8 @@ function makeClips() {
           t: 0.27,
           ...S,
           ...a(1.07),
-          hip: [-0.06, -0.09, 0.13],
-          chR: [-0.14, -0.52, 0.1],
+          hip: [-0.075, -0.19, 0.18],
+          chR: [-0.2, -0.54, 0.14],
           ease: 'out',
         },
         {
@@ -494,141 +499,6 @@ function makeClips() {
   }
 
   {
-    // ORBE DE INVIERNO: amasa el frio junto a la cadera derecha y lo empuja con hombro y palma
-    const W = I({
-      hip: [-0.06, -0.24, -0.12],
-      hipR: [0.1, -0.62, 0.04],
-      spR: [0.14, -0.26, 0.04],
-      chR: [0.16, -0.4, 0.06],
-      hdR: [-0.2, 1.1, 0],
-      hL: [-0.22, 1.12, 0.3],
-      dL: [-0.1, -0.55, 0.85],
-      eL: [0.8, -0.5, 0.5],
-      hR: [-0.5, 1.38, 0.02],
-      dR: [-0.35, 0.85, -0.35],
-      eR: [-1, -0.1, -0.4],
-      fR: [-0.23, 0, -0.36],
-      aR: [0.05, -0.8],
-      fL: [0.16, 0, 0.16],
-    });
-    const S = I({
-      hip: [0.05, -0.2, 0.18],
-      hipR: [0.18, 0.12, -0.03],
-      spR: [0.16, -0.06, -0.03],
-      chR: [0.16, -0.26, -0.06],
-      hdR: [-0.35, 0.28, 0],
-      hL: [0.18, 1.4, 0.86],
-      dL: [-1, 0.05, 0.0],
-      eL: [1, -0.6, 0],
-      hR: [-0.56, 1.1, 0.0],
-      dR: [-0.75, -0.25, -0.55],
-      eR: [-0.7, -0.2, -1],
-      fR: [-0.21, 0, -0.34],
-      aR: [0.55, -0.55],
-      fL: [0.16, 0, 0.4],
-      aL: [0, 0.05],
-    });
-    C.sk_hielo = {
-      dur: 0.9,
-      keys: [
-        { t: 0, ...mix(IDLE, W, 0.35) },
-        { t: 0.15, ...W, ease: 'io' },
-        {
-          t: 0.23,
-          ...add(W, { hL: [0.03, 0.05, 0.03], hip: [-0.01, -0.03, -0.01] }),
-          dL: [0.3, -0.6, 0.7],
-        },
-        {
-          t: 0.3,
-          ...add(W, {
-            hL: [-0.01, 0.02, -0.01],
-            hip: [-0.015, -0.035, -0.015],
-          }),
-          dL: [-0.4, -0.4, 0.8],
-        },
-        ...blow(0.3, 0.44, 9, W, S, () => ({}), {
-          win: {
-            hL: [0.22, 1],
-            dL: [0.15, 0.85],
-            hR: [0.05, 0.9],
-            dR: [0.1, 1],
-          },
-        }),
-        {
-          t: 0.5,
-          ...add(S, {
-            hL: [0.01, 0.01, 0.02],
-            chR: [0.02, -0.08, 0],
-            hip: [0.005, -0.02, 0.02],
-          }),
-          ease: 'out',
-        },
-        { t: 0.68, ...add(S, { hL: [0.01, -0.02, -0.02] }) },
-        { t: 0.9, ...IDLE },
-      ],
-      events: [
-        { t: 0.41, name: 'hit' },
-        { t: 0.66, name: 'end' },
-      ],
-    };
-  }
-
-  {
-    // CADENA DE RAYOS: latigazo de la garra desde la mascara
-    const W = I({
-      hip: [0.03, -0.15, -0.06],
-      hipR: [0.04, 0.26, 0],
-      spR: [0.02, 0.2, 0.02],
-      chR: [-0.08, 0.36, 0.04],
-      hdR: [-0.1, -0.62, 0],
-      hL: [0.42, 1.66, 0.08],
-      dL: [-0.3, -0.4, -0.85],
-      eL: [1, -0.1, -0.4],
-      hR: [-0.44, 1.16, 0.22],
-      dR: [-0.2, -0.2, 0.95],
-    });
-    const S = I({
-      hip: [-0.01, -0.2, 0.15],
-      hipR: [0.18, -0.36, -0.02],
-      spR: [0.16, -0.22, -0.03],
-      chR: [0.16, -0.44, -0.05],
-      hdR: [-0.36, 0.92, 0],
-      hL: [0.2, 1.48, 0.8],
-      dL: [-0.85, 0.52, 0.0],
-      eL: [1, -0.4, 0],
-      hR: [-0.58, 1.12, -0.02],
-      dR: [-0.8, -0.1, -0.55],
-      eR: [-0.7, -0.3, -1],
-      fR: [-0.21, 0, -0.32],
-      aR: [0.4, -0.6],
-      fL: [0.15, 0, 0.36],
-      aL: [0, 0.05],
-    });
-    C.sk_rayo = {
-      dur: 0.6,
-      keys: [
-        { t: 0, ...mix(IDLE, W, 0.4) },
-        { t: 0.12, ...W, ease: 'out' },
-        ...blow(0.12, 0.23, 8, W, S, () => ({}), {
-          win: { hL: [0.25, 1], dL: [0.45, 1] },
-        }),
-        {
-          t: 0.27,
-          ...add(S, { hL: [-0.05, -0.03, 0.02], chR: [0.02, -0.08, 0] }),
-          ease: 'out',
-        },
-        { t: 0.31, ...add(S, { hL: [-0.02, 0.01, -0.02] }) },
-        { t: 0.35, ...add(S, { hL: [-0.04, -0.02, 0.01] }) },
-        { t: 0.6, ...IDLE },
-      ],
-      events: [
-        { t: 0.21, name: 'hit' },
-        { t: 0.36, name: 'end' },
-      ],
-    };
-  }
-
-  {
     // MANDIBULA: hoz arriba y garra abajo como dos quijadas; al abrir caen los colmillos y las cierra con todo el tronco
     const W = I({
       hip: [-0.02, -0.16, -0.06],
@@ -813,83 +683,6 @@ function makeClips() {
     };
   }
 
-  {
-    // RAYO PRISMA: canalizado. El hombro izquierdo sostiene el haz, el cuerpo cede hacia atras y se recupera
-    const W = I({
-      hip: [0.0, -0.18, -0.12],
-      hipR: [0.04, 0.24, 0],
-      spR: [0.0, 0.16, 0.02],
-      chR: [-0.1, 0.3, 0.04],
-      hdR: [-0.05, -0.5, 0],
-      hL: [0.28, 1.52, 0.22],
-      dL: [-0.7, -0.1, -0.7],
-      eL: [1, -0.4, -0.4],
-      hR: [-0.52, 1.3, 0.12],
-      dR: [-0.4, 0.5, 0.75],
-      fR: [-0.23, 0, -0.34],
-      aR: [0.1, -0.75],
-    });
-    const B = I({
-      hip: [0.03, -0.25, 0.12],
-      hipR: [0.2, -0.34, -0.02],
-      spR: [0.2, -0.2, -0.04],
-      chR: [0.2, -0.42, -0.06],
-      hdR: [-0.42, 0.88, 0.05],
-      hL: [0.17, 1.46, 0.8],
-      dL: [-0.98, 0.12, 0],
-      eL: [1, -0.5, 0],
-      hR: [-0.6, 1.28, 0.02],
-      dR: [-0.62, 0.55, -0.5],
-      eR: [-0.7, -0.4, -1],
-      fR: [-0.24, 0, -0.44],
-      aR: [0.55, -0.65],
-      fL: [0.17, 0, 0.38],
-      aL: [0, 0.05],
-      kL: [0.3, 0, 1],
-    });
-    const Kb = [];
-
-    for (let i = 0; i < 14; i++) {
-      const t = 0.36 + i * 0.07;
-      const q = Math.sin(i * 2.4);
-      const r = Math.cos(i * 3.7);
-      const d = 0.5 + 0.5 * Math.sin(i * 0.55);
-      Kb.push({
-        t,
-        ease: 'io',
-        ...add(B, {
-          hip: [0.004 * q, -0.012 * d, -0.03 * d + 0.006 * r],
-          hL: [0.012 * q, 0.014 * r, -0.03 * d],
-          chR: [0.015 * q - 0.03 * d, 0.03 * r, 0.01 * q],
-          hR: [0.012 * r, 0.02 * q, -0.02 * d],
-          hdR: [0.02 * r, 0.02 * q, 0.03 * q],
-        }),
-      });
-    }
-
-    C.sk_luz = {
-      dur: 1.62,
-      keys: [
-        { t: 0, ...mix(IDLE, W, 0.4) },
-        { t: 0.17, ...W, ease: 'out' },
-        ...blow(0.17, 0.3, 8, W, B, () => ({}), {
-          win: { hL: [0.22, 1], dL: [0.2, 0.9] },
-        }),
-        ...Kb,
-        {
-          t: 1.34,
-          ...add(B, { hL: [0.02, 0.03, -0.1], chR: [-0.1, 0.08, 0] }),
-          ease: 'out',
-        },
-        { t: 1.62, ...IDLE },
-      ],
-      events: [
-        { t: 0.3, name: 'hit' },
-        { t: 1.32, name: 'end' },
-      ],
-    };
-  }
-
   // GUARDIA: hoz cruzada ante el rostro y garra abierta detras
   const BL = {
     hR: [-0.12, 1.38, 0.52],
@@ -998,42 +791,6 @@ function makeClips() {
     };
   }
 
-  C.hurt = {
-    dur: 0.3,
-    keys: [
-      { t: 0, ...IDLE },
-      {
-        t: 0.05,
-        ...IDLE,
-        hip: [-0.02, -0.15, -0.16],
-        hipR: [-0.1, -0.3, 0.06],
-        spR: [-0.12, 0.1, 0.06],
-        chR: [-0.22, 0.3, 0.14],
-        hdR: [-0.3, -0.15, 0.25],
-        hR: [-0.58, 1.24, -0.1],
-        dR: [-0.7, 0.1, 0.6],
-        hL: [0.46, 1.56, 0.3],
-        dL: [-0.5, 0.5, 0.5],
-        fR: [-0.21, 0, -0.42],
-        aR: [0.2, -0.6],
-        fL: [0.16, 0.03, 0.12],
-        aL: [-0.2, 0.1],
-        ease: 'snap',
-      },
-      {
-        t: 0.13,
-        ...IDLE,
-        hip: [-0.02, -0.2, -0.15],
-        chR: [0.3, 0.1, 0.05],
-        hdR: [0.05, 0.1, 0.1],
-        hL: [0.24, 1.4, 0.46],
-        fR: [-0.21, 0, -0.4],
-        fL: [0.16, 0, 0.12],
-      },
-      { t: 0.3, ...IDLE },
-    ],
-    events: [{ t: 0.18, name: 'end' }],
-  };
   Object.assign(C, floor(IDLE, { hy: 0.91, px: 0.56, pz: 0.66 }));
   // MUERTE: se arquea, arana el aire, gira y se desploma hacia atras
   C.death = {
@@ -1280,6 +1037,8 @@ function additive(O, dt, f) {
   }
 }
 
+const CALMA = calm('brujo', IDLE);
+
 export default {
   id: 'brujo',
   /** color del párpado */
@@ -1291,10 +1050,19 @@ export default {
   hand: HAND,
   hands: { R: 'puno', L: 'garra' },
   idle: IDLE,
-  clips: { ...clips, ...strideClips(IDLE, { heft: 0.85 }) },
+  relax: CALMA.relax,
+  clips: {
+    ...clips,
+    ...morvaneSpells(IDLE),
+    ...strideClips(IDLE, { heft: 0.85 }),
+    ...flinchClips(IDLE, { heft: 0.85 }),
+    ...CALMA.clips,
+  },
   loco: { armSwing: 0.75, armSwingL: 1, lean: 0.8, bounce: 1.3, twist: 1.35, idleGain: 0.95 },
   calm: 1.25,
   breath: 1,
+  weight: 1.1,
+  push: 1.25,
   halt: true,
   additive,
   arcs: {

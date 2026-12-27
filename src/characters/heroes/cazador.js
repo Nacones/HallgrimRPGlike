@@ -1,5 +1,7 @@
 // YLVA, la cazadora: arco de cuchillas con cuerda viva. Dispara fuerte de lejos y, de cerca, gira con el arco como si fuera una hoja.
 import { strideClips } from './shared/stride-clips.js';
+import { calm } from './shared/calm.js';
+import { flinchClips } from './shared/flinch-clips.js';
 import { V, D, mix, chain } from '../fighter.js';
 import { HAND } from '../../data/cazador-data.js';
 import { falls, armSwing, spinner } from './shared/blade-clips.js';
@@ -1116,7 +1118,6 @@ function makeClips() {
     C[n].bow = [];
   }
 
-  C.hurt.bow = [];
   C.swap = {
     dur: 0.32,
     bow: [[-1, -1, 9]],
@@ -1927,6 +1928,8 @@ function weapon(kit) {
   return W;
 }
 
+const CALMA = calm('cazador', IDLE);
+
 export default {
   id: 'cazador',
   /** color del párpado */
@@ -1938,10 +1941,18 @@ export default {
   hand: HAND,
   hands: { R: 'relajada', L: 'puno' },
   idle: IDLE,
-  clips: { ...clips, ...strideClips(IDLE, { heft: 0.72 }) },
+  relax: CALMA.relax,
+  clips: {
+    ...clips,
+    ...strideClips(IDLE, { heft: 0.72 }),
+    ...flinchClips(IDLE, { heft: 0.72 }),
+    ...CALMA.clips,
+  },
   loco: { armSwing: 0.95, armSwingL: 0.9, lean: 0.8, bounce: 1.4, twist: 1.5, idleGain: 0.9 },
   calm: 1.15,
   breath: 1,
+  weight: 0.9,
+  push: 1.12,
   halt: true,
   /** se quedan como están */
   rigid: ['parry'],

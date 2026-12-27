@@ -1,5 +1,8 @@
 // ELDRID, la última runista: bastón a dos manos con cadena cinética larga; tres runas flotantes que se encienden con cada golpe.
 import { strideClips } from './shared/stride-clips.js';
+import { calm } from './shared/calm.js';
+import { eldridSpells } from './shared/spell-clips.js';
+import { flinchClips } from './shared/flinch-clips.js';
 import { lerp, mix } from '../fighter.js';
 import { blow, arcH, arcV, two, add } from './shared/staff-clips.js';
 import { falls } from './shared/blade-clips.js';
@@ -122,17 +125,19 @@ function makeClips() {
       aL: [0.45, 0.4],
     });
     const S = I({
-      hip: [-0.05, -0.09, 0.11],
-      hipR: [-0.01, -0.46, 0.04],
-      spR: [-0.02, -0.24, 0.04],
-      chR: [-0.08, -0.36, 0.07],
-      hdR: [0, 0.94, 0.03],
+      hip: [-0.05, -0.17, 0.15],
+      hipR: [0.03, -0.54, 0.05],
+      spR: [-0.02, -0.26, 0.05],
+      chR: [-0.12, -0.38, 0.09],
+      hdR: [0.04, 1.02, 0.03],
       eR: [-1, -0.3, -0.4],
       eL: [0.9, -0.6, 0.1],
-      fR: [-0.18, 0, -0.22],
-      aR: [0.3, -0.55],
-      fL: [0.13, 0, 0.28],
-      aL: [0, 0.05],
+      fR: [-0.24, 0, -0.3],
+      aR: [0.5, -0.6],
+      kR: [-0.5, 0, 1],
+      fL: [0.16, 0, 0.38],
+      aL: [0, 0.02],
+      kL: [0.3, 0, 1],
     });
     C.light2 = {
       dur: 0.46,
@@ -383,53 +388,6 @@ function makeClips() {
 
   {
     const A = I({
-      hip: [0, -0.1, -0.08],
-      hipR: [0.02, 0.34, 0],
-      spR: [0.02, 0.16, 0],
-      chR: [0, 0.3, 0],
-      hdR: [-0.03, -0.65, 0],
-      hL: [0.24, 1.18, 0.12],
-      dL: [-0.4, 0.2, -0.9],
-      eL: [1, -0.4, -0.7],
-      hR: [-0.42, 1.22, 0.06],
-      dR: [-0.25, 1, 0.05],
-      fR: [-0.17, 0, -0.24],
-    });
-    const B = I({
-      hip: [0, -0.18, 0.16],
-      hipR: [0.12, -0.3, 0],
-      spR: [0.12, -0.14, 0],
-      chR: [0.1, -0.26, 0],
-      hdR: [-0.16, 0.62, 0],
-      hL: [0.13, 1.32, 0.56],
-      dL: [-0.9, 0.15, 0],
-      eL: [1, -0.5, 0],
-      hR: [-0.5, 1.16, -0.06],
-      dR: [-0.35, 1, -0.2],
-      fR: [-0.18, 0, -0.32],
-      aR: [0.5, -0.5],
-      fL: [0.14, 0, 0.32],
-    });
-    C.sk_hielo = {
-      dur: 0.88,
-      hands: LA(0, 2, 2),
-      keys: [
-        { t: 0, ...IDLE },
-        { t: 0.2, ...A, ease: 'io' },
-        { t: 0.28, ...add(A, { hL: [0, 0, -0.03] }) },
-        ...blow(0.28, 0.38, 7, A, B, () => ({})),
-        { t: 0.5, ...add(B, { hL: [0, 0.01, -0.02] }) },
-        { t: 0.88, ...IDLE },
-      ],
-      events: [
-        { t: 0.355, name: 'hit' },
-        { t: 0.54, name: 'end' },
-      ],
-    };
-  }
-
-  {
-    const A = I({
       hip: [-0.03, -0.12, -0.1],
       hipR: [0.03, -0.55, 0],
       spR: [0.02, -0.22, 0],
@@ -617,6 +575,7 @@ function makeClips() {
 
     C.sk_luz = {
       dur: 2.0,
+      recoil: [0.28, 1.7, 0.9],
       keys: [
         { t: 0, ...mix(IDLE, W, 0.4) },
         { t: 0.17, ...W, ease: 'out' },
@@ -852,6 +811,8 @@ function weapon(kit) {
   };
 }
 
+const CALMA = calm('mago', IDLE);
+
 export default {
   id: 'mago',
   /** color del párpado */
@@ -864,10 +825,19 @@ export default {
   hand: HAND,
   hands: { R: 'puno', L: 'relajada' },
   idle: IDLE,
-  clips: { ...clips, ...strideClips(IDLE, { heft: 0.8 }) },
-  loco: { armSwing: 0.8, armSwingL: 1.05, lean: 0.75, bounce: 1.3, twist: 1.35, idleGain: 0.95 },
+  relax: CALMA.relax,
+  clips: {
+    ...clips,
+    ...eldridSpells(IDLE),
+    ...strideClips(IDLE, { heft: 0.8 }),
+    ...flinchClips(IDLE, { heft: 0.8 }),
+    ...CALMA.clips,
+  },
+  loco: { armSwing: 0.8, armSwingL: 1.05, lean: 1.15, bounce: 0.8, twist: 1.05, idleGain: 0.95 },
   calm: 1.25,
   breath: 1,
+  weight: 0.95,
+  push: 1.35,
   halt: true,
   torsoR: 0.17,
   arcs: {

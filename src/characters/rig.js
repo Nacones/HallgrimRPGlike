@@ -2504,6 +2504,35 @@ export function mocapClip(
   };
 }
 
+let NOISE = null;
+
+/** suma a la pose lo que se mueve una persona de verdad cuando cree estar quieta (captura de guardia menos su media) */
+export function idleNoise(O, t, k) {
+  if (!NOISE) {
+    const c = MOCAP.clips.idle_guardia;
+    const D = unpack(c);
+    const m = new Float32Array(N);
+
+    for (let i = 0; i < c.n; i++) {
+      for (let j = 0; j < N; j++) {
+        m[j] += D[i * N + j] / c.n;
+      }
+    }
+
+    const J = ['hip', 'hipR', 'spR', 'chR', 'hdR', 'hR', 'hL'].flatMap((n) =>
+      [0, 1, 2].map((i) => O_[n] + i),
+    );
+    NOISE = { c, D, m, J };
+  }
+
+  const { c, D, m, J } = NOISE;
+  const x = ((t * (c.n - 1)) / c.dur) % (c.n - 1);
+
+  for (const j of J) {
+    O[j] += (catm(D, c.n - 1, x, j, true) - m[j]) * k;
+  }
+}
+
 /** Locomocion con captura real: misma firma que makeLocomotion. state={vx,vz} local (m/s, escala 1).
  *  idle: pose de guardia (objeto vector) · arms:{run:{hR,dR,hL,dL..}} colocacion de brazos corriendo (sin ella se conserva la guardia) · armSwing: balanceo · free:true = brazos 100% capturados al moverse
  *  idleClip/idleGain: vida en reposo capturada (cambio de peso) · lean, crouch, width, bounce · yaw: giro maximo de cadera hacia la marcha · onStep(vel) en cada apoyo (tambien asignable: fn.onStep=)

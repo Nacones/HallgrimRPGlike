@@ -279,6 +279,7 @@ export function createFuego(X, R) {
             continue;
           }
 
+          s.f.mayBreak = true;
           s.f.update(dt * 2, dt * 2);
 
           if (s.mira > 0 && (s.mira -= dt * 2) <= 0) {

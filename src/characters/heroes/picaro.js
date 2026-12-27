@@ -1,5 +1,8 @@
 // SIGRUN, la picara: dos dagas curvas (derecha al derecho, izquierda en agarre inverso), postura baja y elastica.
+import { OFF } from '../rig.js';
 import { strideClips } from './shared/stride-clips.js';
+import { calm } from './shared/calm.js';
+import { flinchClips } from './shared/flinch-clips.js';
 import { mix } from '../fighter.js';
 import { HAND } from '../../data/picaro-data.js';
 import { cut, pose, poseL, reverseGrip, spinner, falls, armSwing } from './shared/blade-clips.js';
@@ -1200,6 +1203,24 @@ const LEN = 0.47;
 // Los dos tantos vienen de Blender (armaR, armaL).
 const weapon = () => ({ blade: [0.05, LEN], bladeL: [-0.05, -LEN] });
 
+/** a la carrera baja la cadera, tiende el tronco y clava los ojos al frente */
+function prowl(O, f) {
+  if (f.playing && f.anim.cur?.mask !== 'upper') {
+    return;
+  }
+
+  const v = Math.min(1, Math.max(0, (Math.hypot(f.loco.vx, f.loco.vz) - 2.4) / 2.6));
+
+  if (v > 0) {
+    O[OFF.hip + 1] -= 0.045 * v;
+    O[OFF.spR] += 0.17 * v;
+    O[OFF.chR] += 0.17 * v;
+    O[OFF.hdR] -= 0.32 * v;
+  }
+}
+
+const CALMA = calm('picaro', IB);
+
 export default {
   id: 'picaro',
   /** color del párpado */
@@ -1212,10 +1233,18 @@ export default {
   hand: HAND,
   hands: { R: 'puno', L: 'puno' },
   idle: IB,
-  clips: { ...clips, ...strideClips(IDLE, { heft: 0.7 }) },
-  loco: { armSwing: 1.05, armSwingL: 1.05, lean: 1, bounce: 1.35, twist: 1.55, idleGain: 0.95 },
+  relax: CALMA.relax,
+  clips: {
+    ...clips,
+    ...strideClips(IB, { heft: 0.7 }),
+    ...flinchClips(IB, { heft: 0.7 }),
+    ...CALMA.clips,
+  },
+  loco: { armSwing: 0.4, armSwingL: 0.4, lean: 1.5, bounce: 0.95, twist: 1.35, idleGain: 0.95 },
   calm: 1.2,
   breath: 1,
+  weight: 0.8,
+  push: 1.18,
   halt: true,
   clothKinds: { scarf: { stiff: 0.022, damp: 0.945, wind: 2.2, g: 5.5 } },
   arcs: {
@@ -1226,9 +1255,10 @@ export default {
   arms: {
     carry: { R: [-0.3, 0.1, 0.05], L: [-0.3, 0.1, 0.05] },
     run: {
-      hR: [-0.34, 1.02, 0.08],
-      dR: [-0.35, 0.3, 0.8],
-      hL: [0.34, 1.02, 0.08],
+      // corre como una sombra: tronco tendido y las hojas detrás
+      hR: [-0.46, 1.0, -0.2],
+      dR: [-0.25, -0.35, 0.9],
+      hL: [0.46, 1.0, -0.2],
       dL: [-0.55, 0.12, 0.8],
     },
   },
@@ -1236,6 +1266,7 @@ export default {
   emissive: 0xc4ff3a,
   additive(O, dt, f) {
     spinner(f, dt);
-    armSwing(O, f, 0.14, 0.14);
+    armSwing(O, f, 0.06, 0.06);
+    prowl(O, f);
   },
 };

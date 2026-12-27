@@ -143,12 +143,76 @@ function stagger(R, L) {
 }
 
 /**
+ * Empuja las poses: aleja el tronco, la cadera y los apoyos de la guardia para que la silueta se lea de lejos.
+ * Las manos y el arma viajan con el pecho y la mirada no se mueve del objetivo.
+ */
+function exaggerate(C, idle, k) {
+  const q = new THREE.Quaternion();
+
+  for (const { v } of C) {
+    const a = chestFrame(get(v, 'hip'), get(v, 'hipR'), get(v, 'spR'), get(v, 'chR'));
+    const inv = a.q.clone().invert();
+
+    for (const ch of ['hipR', 'spR', 'chR']) {
+      for (let i = 0; i < 3; i++) {
+        const j = OFF[ch] + i;
+        const d = v[j] - idle[j];
+        // una vuelta entera no se exagera
+        const more = d * (k - 1) * clamp((1.7 - abs(d)) / 0.7, 0, 1);
+        v[j] += more;
+        v[OFF.hdR + i] -= more;
+      }
+    }
+
+    // en cuclillas ya no baja más: se quedaría sin piernas
+    const low = clamp((v[OFF.hip + 1] + 0.34) / 0.14, 0, 1);
+
+    for (let i = 0; i < 3; i++) {
+      const j = OFF.hip + i;
+      v[j] += (v[j] - idle[j]) * (k - 1) * (i !== 1 ? 1 : v[j] > idle[j] ? 0.3 : low);
+    }
+
+    let wide = 0;
+
+    for (const s of 'RL') {
+      const j = OFF['f' + s];
+
+      if (v[j + 1] < 0.05) {
+        for (const i of [0, 2]) {
+          v[j + i] += (v[j + i] - idle[j + i]) * (k - 1);
+        }
+      }
+
+      wide += abs(v[j + 2] - idle[j + 2]);
+    }
+
+    // a más zancada, más peso abajo
+    v[OFF.hip + 1] -= min(0.05, wide * 0.09) * (k - 1) * 4 * low;
+    const b = chestFrame(get(v, 'hip'), get(v, 'hipR'), get(v, 'spR'), get(v, 'chR'));
+    q.copy(b.q).multiply(inv);
+
+    for (const ch of ['hR', 'hL']) {
+      const h = v3(get(v, ch));
+      const w = h.clone().sub(a.o).applyQuaternion(q).add(b.o);
+      h.lerp(w, 0.7);
+      v.set(h.toArray(), OFF[ch]);
+    }
+
+    for (const ch of ['dR', 'dL', 'sN', 'eR', 'eL']) {
+      const h = v3(get(v, ch));
+      h.lerp(h.clone().applyQuaternion(q), 0.7);
+      v.set(h.toArray(), OFF[ch]);
+    }
+  }
+}
+
+/**
  * @param clip  clip por claves (o ya encadenado con chain())
- * @param o     idle: pose de guardia · tail: segundos de recogida (0 = ninguna) · steps: pasos en el mundo · k: escala de los adelantos · ground: cuerpo en el suelo, sin pasos
+ * @param o     idle: pose de guardia · push: cuánto se exageran las poses (1 = tal cual) · tail: segundos de recogida (0 = ninguna) · steps: pasos en el mundo · k: escala de los adelantos · ground: cuerpo en el suelo, sin pasos
  */
 export function flow(
   clip,
-  { idle, tail = 0.3, steps = true, k = 1, lunge = null, ground = false, hit = 0 } = {},
+  { idle, tail = 0.3, steps = true, k = 1, lunge = null, ground = false, hit = 0, push = 1 } = {},
 ) {
   if (clip.free !== undefined || (clip.dense && !clip.sparse)) {
     return clip;
@@ -157,6 +221,10 @@ export function flow(
   const upper = clip.mask === 'upper';
   const loop = !!clip.loop;
   const C = controls(clip, NEUTRAL);
+  if (push !== 1 && !clip.spin) {
+    exaggerate(C, idle, push);
+  }
+
   const T0 = clip.dur;
   let T = T0;
 

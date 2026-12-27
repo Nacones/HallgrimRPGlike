@@ -3,11 +3,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import guerrero from '../../src/characters/heroes/guerrero.js';
+import { HEROES } from '../../src/characters/heroes/index.js';
 import { track } from '../../src/characters/gesture.js';
 import { Stepper, stride, travelled } from '../../src/characters/steps.js';
 import { OFF, POSE_N } from '../../src/characters/rig.js';
 
-const gestures = Object.entries(guerrero.clips).filter(([, c]) => c.free !== undefined);
+const gestures = Object.values(HEROES).flatMap((h) =>
+  Object.entries(h.clips)
+    .filter(([, c]) => c.dense && !c.sparse && c.free !== undefined)
+    .map(([n, c]) => [`${h.id}/${n}`, c]),
+);
 
 test('una curva pasa por sus claves sin detenerse en las de paso', () => {
   const f = track([
@@ -23,7 +28,7 @@ test('una curva pasa por sus claves sin detenerse en las de paso', () => {
 });
 
 test('ningún gesto da saltos entre cuadros', () => {
-  assert.ok(gestures.length >= 6);
+  assert.ok(gestures.length >= 60, `${gestures.length} gestos`);
 
   for (const [name, c] of gestures) {
     const dt = c.dur / (c.nf - 1);

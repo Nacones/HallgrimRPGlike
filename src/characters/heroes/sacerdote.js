@@ -1,5 +1,7 @@
 // OSVALD, el sacerdote: maza pesada con reborde de hierro. Corpulento: la cadera carga la maza y el cuerpo la acompana hasta que se frena.
 import { strideClips } from './shared/stride-clips.js';
+import { calm } from './shared/calm.js';
+import { flinchClips } from './shared/flinch-clips.js';
 import { D, lerp, mix, dirAz } from '../fighter.js';
 import { blow, arcH, arcV, two, add } from './shared/staff-clips.js';
 import { HAND } from '../../data/sacerdote-data.js';
@@ -137,19 +139,21 @@ function makeClips() {
       aL: [0.45, 0.45],
     });
     const S = I({
-      hip: [-0.045, -0.09, 0.14],
-      hipR: [-0.02, -0.4, 0.04],
-      spR: [-0.02, -0.24, 0.05],
-      chR: [-0.09, -0.36, 0.08],
-      hdR: [0.05, 0.88, 0],
+      hip: [-0.05, -0.18, 0.17],
+      hipR: [0.03, -0.52, 0.05],
+      spR: [-0.02, -0.26, 0.06],
+      chR: [-0.12, -0.38, 0.1],
+      hdR: [0.06, 1.0, 0],
       eR: [-0.9, -0.5, -0.6],
-      hL: [0.42, 1.1, 0.36],
-      dL: [0.3, 0.85, 0.3],
+      hL: [0.5, 1.0, 0.3],
+      dL: [0.45, 0.75, 0.3],
       eL: [0.9, -0.6, -0.5],
-      fR: [-0.23, 0, -0.26],
-      aR: [0.3, -0.6],
-      fL: [0.18, 0, 0.34],
-      aL: [0, 0.08],
+      fR: [-0.27, 0, -0.36],
+      aR: [0.55, -0.65],
+      kR: [-0.5, 0, 1],
+      fL: [0.2, 0, 0.44],
+      aL: [0, 0.05],
+      kL: [0.3, 0, 1],
     });
     C.light2 = {
       dur: 0.58,
@@ -161,8 +165,8 @@ function makeClips() {
           t: 0.345,
           ...S,
           ...a(1.09),
-          hip: [-0.06, -0.075, 0.15],
-          chR: [-0.13, -0.46, 0.1],
+          hip: [-0.07, -0.165, 0.18],
+          chR: [-0.18, -0.5, 0.13],
           hdR: [0.08, 1.0, 0],
           ease: 'out',
         },
@@ -1216,43 +1220,6 @@ function makeClips() {
     };
   }
 
-  C.hurt = {
-    dur: 0.34,
-    keys: [
-      { t: 0, ...IDLE },
-      {
-        t: 0.055,
-        ...IDLE,
-        hip: [-0.02, -0.12, -0.12],
-        hipR: [-0.14, -0.12, 0.05],
-        spR: [-0.12, 0.1, 0.04],
-        chR: [-0.2, 0.26, 0.1],
-        hdR: [-0.22, -0.25, 0.14],
-        hR: [-0.56, 1.16, 0.08],
-        dR: [-0.55, 0.8, 0.1],
-        hL: [0.34, 1.36, 0.36],
-        fR: [-0.24, 0, -0.36],
-        aR: [0.15, -0.5],
-        fL: [0.18, 0.03, 0.1],
-        aL: [-0.2, 0.1],
-        ease: 'snap',
-      },
-      {
-        t: 0.15,
-        ...IDLE,
-        hip: [-0.02, -0.17, -0.11],
-        chR: [0.14, 0.12, 0.05],
-        hdR: [0.18, -0.02, 0.05],
-        hR: [-0.5, 1.08, 0.16],
-        dR: [-0.4, 0.88, 0.2],
-        hL: [0.2, 1.16, 0.36],
-        fR: [-0.24, 0, -0.34],
-        fL: [0.18, 0, 0.1],
-      },
-      { t: 0.34, ...IDLE },
-    ],
-    events: [{ t: 0.2, name: 'end' }],
-  };
   Object.assign(C, floor(IDLE, { px: 0.5, pz: 0.58 }));
   // MUERTE: se le doblan las rodillas, se apoya en la maza y vence hacia delante
   C.death = {
@@ -1702,6 +1669,8 @@ const clips = makeClips();
 // El cetro del anj viene de Blender (armaR).
 const weapon = () => ({ blade: [0.46, 0.8] });
 
+const CALMA = calm('sacerdote', IDLE);
+
 export default {
   id: 'sacerdote',
   /** color del párpado */
@@ -1713,10 +1682,18 @@ export default {
   hand: HAND,
   hands: { R: 'puno', L: 'relajada' },
   idle: IDLE,
-  clips: { ...clips, ...strideClips(IDLE, { heft: 1 }) },
+  relax: CALMA.relax,
+  clips: {
+    ...clips,
+    ...strideClips(IDLE, { heft: 1 }),
+    ...flinchClips(IDLE, { heft: 1 }),
+    ...CALMA.clips,
+  },
   loco: { armSwing: 0.8, armSwingL: 1.05, lean: 0.75, bounce: 1.35, twist: 1.35, idleGain: 0.9 },
   calm: 1.2,
   breath: 1,
+  weight: 1.3,
+  push: 1.28,
   halt: true,
   arcs: {
     light1: [0.15, 0.29, 0.12, 0.31, 0],

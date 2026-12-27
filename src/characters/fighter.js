@@ -19,6 +19,7 @@ import {
   mirrorPose,
 } from './rig.js';
 import { Ragdoll } from './ragdoll.js';
+import { Dynamics } from './dynamics.js';
 import { Blink, Liveliness } from './liveliness.js';
 import { Stepper } from './steps.js';
 import { flow } from './flow.js';
@@ -685,6 +686,21 @@ class Cloth {
   update(dt) {
     const { P, O, T, v, w, cp, capL, ch } = this;
 
+    for (let k = 0; k < capL.length; k++) {
+      const K = capL[k];
+      const e = K.a.matrixWorld.elements;
+      const f = K.b.matrixWorld.elements;
+      const j = k * 8;
+      cp[j] = e[12];
+      cp[j + 1] = e[13];
+      cp[j + 2] = e[14];
+      cp[j + 3] = f[12] - e[12];
+      cp[j + 4] = f[13] - e[13];
+      cp[j + 5] = f[14] - e[14];
+      cp[j + 6] = K.r0;
+      cp[j + 7] = K.r1;
+    }
+
     for (let ci = 0; ci < ch.length; ci++) {
       const c = ch[ci];
 
@@ -705,6 +721,13 @@ class Cloth {
         T[j + 1] = v.y;
         T[j + 2] = v.z;
       }
+
+      c.seat = 0;
+
+      if (c.side) {
+        this.drape(c, c.K.k0);
+        this.drape(c, c.K.k0 + 1);
+      }
     }
 
     if (!this.first && Math.hypot(P[0] - T[0], P[1] - T[1], P[2] - T[2]) > 1.6) {
@@ -715,21 +738,6 @@ class Cloth {
       P.set(T);
       O.set(T);
       this.first = false;
-    }
-
-    for (let k = 0; k < capL.length; k++) {
-      const K = capL[k];
-      const e = K.a.matrixWorld.elements;
-      const f = K.b.matrixWorld.elements;
-      const j = k * 8;
-      cp[j] = e[12];
-      cp[j + 1] = e[13];
-      cp[j + 2] = e[14];
-      cp[j + 3] = f[12] - e[12];
-      cp[j + 4] = f[13] - e[13];
-      cp[j + 5] = f[14] - e[14];
-      cp[j + 6] = K.r0;
-      cp[j + 7] = K.r1;
     }
 
     if (dt > 1e-6) {
@@ -768,6 +776,62 @@ class Cloth {
       }
     }
   }
+  /** muslo levantado: la falda se tiende encima, llega a la rodilla y desde ahí cae */
+  drape(c, k) {
+    const { T, cp } = this;
+    const q = k * 8;
+    const L = Math.hypot(cp[q + 3], cp[q + 4], cp[q + 5]) || 1;
+    const ax = cp[q + 3] / L;
+    const ay = cp[q + 4] / L;
+    const az = cp[q + 5] / L;
+    const n = c.out;
+    const go = ax * n.x + az * n.z;
+
+    if (go < 0.58) {
+      return;
+    }
+
+    const s = c.s * 3;
+    const ox = T[s] - cp[q];
+    const oz = T[s + 2] - cp[q + 2];
+    const side = Math.abs(ox * n.z - oz * n.x) / this.sc;
+    const sm = (x) => {
+      x = clamp(x, 0, 1);
+      return x * x * (3 - 2 * x);
+    };
+    const g = sm((go - 0.58) / 0.32) * sm((0.27 - side) / 0.13);
+
+    if (g < 0.01) {
+      return;
+    }
+
+    // hacia arriba del muslo
+    let mx = n.x - ax * go;
+    let my = -ay * go;
+    let mz = n.z - az * go;
+    const m = Math.hypot(mx, my, mz) || 1;
+    mx /= m;
+    my /= m;
+    mz /= m;
+    const R = cp[q + 6] + c.lift + 0.015;
+    const rise = Math.max(0, R - (ox * mx + (T[s + 1] - cp[q + 1]) * my + oz * mz));
+    let len = 0;
+
+    for (let i = 1; i < c.m; i++) {
+      const j = s + i * 3;
+      len += c.len[i - 1];
+      const on = Math.min(len, L * 0.98);
+      const up = rise * Math.min(1, len / 0.16);
+      const x = T[s] + ax * on + mx * up;
+      const y = T[s + 1] + ay * on + my * up - (len - on);
+      const z = T[s + 2] + az * on + mz * up;
+      T[j] += (x - T[j]) * g;
+      T[j + 1] += (y - T[j + 1]) * g;
+      T[j + 2] += (z - T[j + 2]) * g;
+    }
+
+    c.seat = Math.max(c.seat, g);
+  }
   // h variable: velocidad reescalada por h/hAnterior => misma tela a 30, 60 o 144 Hz y en camara lenta
   step(h, f) {
     const { P, O, T, cp } = this;
@@ -804,7 +868,7 @@ class Cloth {
       for (let i = 1; i < c.m; i++) {
         const j = s + i * 3;
         const u = i / (c.m - 1);
-        const kf = Math.min(0.6, c.stiff * (1.25 - u * 0.8) * k2);
+        const kf = Math.min(0.6, (c.stiff * (1.25 - u * 0.8) + c.seat * 0.3) * k2);
 
         for (let a = 0; a < 3; a++) {
           const x = P[j + a];
@@ -874,16 +938,36 @@ class Cloth {
 
             if (n) {
               // falda: si la pierna se le adelantó, la tela vuelve por su lado
-              const en = ex * n.x + ey * n.y + ez * n.z;
+              let nx = n.x;
+              let ny = n.y;
+              let nz = n.z;
+
+              if (c.seat > 0.05 && k < K.k0 + 2) {
+                const l = 1 / Math.sqrt(bx * bx + by * by + bz * bz + 1e-9);
+                const go = (bx * nx + bz * nz) * l;
+
+                if (go > 0.58) {
+                  const f = go * l * Math.min(1, (go - 0.58) * 4);
+                  nx -= bx * f;
+                  ny -= by * f;
+                  nz -= bz * f;
+                  const m = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+                  nx *= m;
+                  ny *= m;
+                  nz *= m;
+                }
+              }
+
+              const en = ex * nx + ey * ny + ez * nz;
               const et = d2 - en * en;
               // como una lona sobre un poste: fuera del poste, la tela cae en pendiente
               const w = et < R * R ? 0 : Math.sqrt(et) - R;
               const need = w > R * 0.7 ? 0 : (w ? -3 * w : Math.sqrt(R * R - et)) - en;
 
               if (need > 0 && need < 0.6) {
-                P[j] += n.x * need;
-                P[j + 1] += n.y * need;
-                P[j + 2] += n.z * need;
+                P[j] += nx * need;
+                P[j + 1] += ny * need;
+                P[j + 2] += nz * need;
                 O[j] += (P[j] - O[j]) * 0.3;
                 O[j + 1] += (P[j + 1] - O[j + 1]) * 0.3;
                 O[j + 2] += (P[j + 2] - O[j + 2]) * 0.3;
@@ -1209,10 +1293,11 @@ export function createFighter(scene, def, model, opt = {}) {
   const IDL = toVec(def.idle, NEUTRAL);
   const clips = def.clips;
   Object.entries(def.arcs || {}).forEach(([n, q]) => {
-    if (clips[n] && !clips[n].arc) {
+    if (clips[n]?.keys && !clips[n].arc) {
       clips[n] = stretch(clips[n], q);
     }
   });
+  const PUSH = /^(light|bash|patada|heavy|sk_|puerta)/;
   const TAIL = [
     [/^(death|knock|getup)/, 0],
     [/^(light|bash|patada)/, 0.34],
@@ -1234,6 +1319,7 @@ export function createFighter(scene, def, model, opt = {}) {
       idle: IDL,
       tail: TAIL.find(([r]) => r.test(n))[1],
       k: c.bow ? 0.5 : 1,
+      push: PUSH.test(n) && !c.bow ? (def.push ?? 1) : 1,
       ground: /^(death|knock|getup)/.test(n),
       lunge: /^(light|heavy$|bash|patada)/.test(n) && hit ? [0, hit + 0.15] : null,
     });
@@ -1241,8 +1327,11 @@ export function createFighter(scene, def, model, opt = {}) {
 
   const WB = WRISTS[def.id] || {};
   const mst = { vx: 0, vz: 0 };
+  // la guardia se afloja cuando no hay peligro: esta pose viaja entre las dos
+  const RLX = def.relax ? toVec(def.relax, NEUTRAL) : null;
+  const guardia = Float32Array.from(IDL);
   const gait = mocapLoco(mst, {
-    idle: IDL,
+    idle: guardia,
     arms: def.arms,
     onStep: (v) => H.onStep?.(v),
     ...(def.loco || {}),
@@ -1349,7 +1438,11 @@ export function createFighter(scene, def, model, opt = {}) {
   const cw0 = CW.w ?? 0.55;
 
   const life = new Liveliness({ calm: def.calm, breath: def.breath });
+  const mass = new Dynamics({ weight: def.weight, tense: def.tense });
   const blink = new Blink();
+
+  const CHARGE = /^heavy_charge$/;
+  const still = { idle: IDL };
 
   anim.additive = (O, dt) => {
     life.apply(O, dt, anim, loco);
@@ -1373,6 +1466,16 @@ export function createFighter(scene, def, model, opt = {}) {
     }
 
     def.additive?.(O, dt, f);
+    {
+      const c = anim.cur;
+      still.yaw = root.rotation.y;
+      still.speed = Math.hypot(loco.vx, loco.vz);
+      still.clip = c;
+      still.time = anim.t;
+      still.charge = c && CHARGE.test(anim.name);
+      still.free = c && c.bow;
+      mass.apply(O, dt, still);
+    }
 
     {
       const c = anim.cur;
@@ -1449,6 +1552,7 @@ export function createFighter(scene, def, model, opt = {}) {
   };
 
   let hop = 0;
+  let struck = null;
   let lastPace = 0;
   let topPace = 0;
   const lastV = { x: 0, z: 0 };
@@ -1616,9 +1720,112 @@ export function createFighter(scene, def, model, opt = {}) {
   let held = null;
   let painted = false;
 
+  // ---- calma: baja la guardia, y si la espera se alarga hace algo suyo
+  // clip.twirl=[[t0,t1,vueltas]]: el arma da vueltas en el puño
+  const spun = wp.R ? wp.R.rotation.x : 0;
+  let spinning = false;
+
+  const twirl = () => {
+    const w = anim.cur?.twirl;
+
+    if (!wp.R || (!w && !spinning)) {
+      return;
+    }
+
+    let a = 0;
+
+    for (const [t0, t1, n] of w || []) {
+      const u = clamp((anim.t - t0) / (t1 - t0), 0, 1);
+
+      if (u > 0 && u < 1) {
+        a = n * Math.PI * 2 * (u * u * (3 - 2 * u));
+      }
+    }
+
+    spinning = a !== 0;
+    wp.R.rotation.x = spun + a;
+  };
+
+  // estirón: en los dos o tres cuadros más rápidos del tajo la hoja se alarga, como la pintaría un animador
+  const smears = [
+    [wp.R, rig.weaponR],
+    [wp.L, rig.weaponL],
+  ]
+    .filter(([m]) => m && def.smear !== false)
+    .map(([m, at]) => ({ m, at, z: m.scale.z, k: 0, last: V(), on: false }));
+  const edge = V();
+
+  const smear = (dt) => {
+    if (dt < 1e-4) {
+      return;
+    }
+
+    for (const s of smears) {
+      const e = s.at.matrixWorld.elements;
+      edge.set(e[8], e[9], e[10]).normalize();
+      const speed = s.on && anim.cur?.ev ? edge.distanceTo(s.last) / dt : 0;
+      s.last.copy(edge);
+      s.on = true;
+      const to = clamp((speed - 13) / 55, 0, 0.26);
+      s.k += (to - s.k) * (1 - Math.exp(-dt * (to > s.k ? 60 : 26)));
+      s.m.scale.z = s.z * (1 + s.k);
+    }
+  };
+
+  let rest = 3; // segundos sin pelear
+  let ease0 = 0;
+  let bored = 0;
+  let nextBreak = 4 + Math.random() * 5;
+  let lastBreak = 0;
+
+  const ease = (dt, pace) => {
+    if (!RLX) {
+      return;
+    }
+
+    const c = anim.cur;
+    const own = !c || /^(pausa|freno|giro)/.test(anim.name);
+    rest = own && !f.alert ? rest + dt : 0;
+
+    if (f.alert && c && /^pausa/.test(anim.name)) {
+      anim.stop(0.16);
+    }
+
+    const to = rest > 2.6 ? 1 : 0;
+
+    if (to !== ease0) {
+      ease0 += (to - ease0) * (1 - Math.exp(-dt * (to ? 2.2 : 9)));
+
+      if (Math.abs(to - ease0) < 2e-3) {
+        ease0 = to;
+      }
+
+      const u = ease0 * ease0 * (3 - 2 * ease0);
+
+      for (let j = 0; j < POSE_N; j++) {
+        guardia[j] = IDL[j] + (RLX[j] - IDL[j]) * u;
+      }
+    }
+
+    bored = !c && ease0 === 1 && pace < 0.05 && f.mayBreak ? bored + dt : 0;
+    f.mayBreak = false;
+
+    if (bored > nextBreak) {
+      const k = lastBreak === 1 ? 2 : 1;
+      lastBreak = Math.random() < 0.8 ? k : lastBreak || 1;
+      bored = 0;
+      nextBreak = 6 + Math.random() * 8;
+      anim.play('pausa' + lastBreak);
+    }
+  };
+
   const f = {
     def,
     rig,
+    /** hay peligro cerca: mantiene la guardia alta */
+    alert: false,
+    /** permiso, cuadro a cuadro, para distraerse mientras espera */
+    mayBreak: false,
     /** huecos con prenda puesta */
     worn,
     /** pone o quita una prenda: cambia la apariencia al instante */
@@ -1722,12 +1929,16 @@ export function createFighter(scene, def, model, opt = {}) {
         lift();
       }
 
-      const c = clips[name];
-      return anim.play(name, {
+      const real = name === 'hurt' && struck && clips[struck] ? struck : name;
+      const c = clips[real];
+      const time = anim.play(real, {
         fade: c?.fade ?? FADE[name] ?? 0.08,
         hold: name === 'death',
         ...o,
       });
+      anim.name = name; // de cara al juego es el mismo gesto
+      struck = null;
+      return time;
     },
     stop(x) {
       anim.stop(x);
@@ -1759,7 +1970,7 @@ export function createFighter(scene, def, model, opt = {}) {
         // la recuperación de un gesto se corta en cuanto hay que caminar
         const pace = Math.hypot(loco.vx, loco.vz);
 
-        if (anim.cur?.free && anim.t >= anim.cur.free && pace > 0.4 && pace >= lastPace) {
+        if (anim.cur?.free >= 0 && anim.t >= anim.cur.free && pace > 0.4 && pace >= lastPace) {
           anim.stop(0.2);
         }
 
@@ -1782,6 +1993,7 @@ export function createFighter(scene, def, model, opt = {}) {
           }
         }
 
+        ease(dt, pace);
         topPace = anim.cur ? 0 : Math.max(pace, topPace * Math.exp(-dt * 12));
 
         if (pace > 1) {
@@ -1813,6 +2025,8 @@ export function createFighter(scene, def, model, opt = {}) {
           rd.blend(dt);
         }
 
+        twirl();
+        smear(dt);
         const c = anim.cur;
         const on = c && c.back && anim.t >= c.back[0] && anim.t < c.back[1];
         bw = clamp(bw + (on ? dt / 0.13 : -dt / 0.12), 0, 1);
@@ -1820,6 +2034,7 @@ export function createFighter(scene, def, model, opt = {}) {
 
         if (Math.hypot(root.position.x - lx, root.position.z - lz) > 2) {
           rd.resetSample();
+          mass.reset();
         }
 
         rd.sample(dt);
@@ -1936,7 +2151,16 @@ export function createFighter(scene, def, model, opt = {}) {
     impact(dir, power = 1) {
       const c = Math.cos(root.rotation.y);
       const n = Math.sin(root.rotation.y);
-      life.impact(dir.x * c - dir.z * n, dir.x * n + dir.z * c, power);
+      const x = dir.x * c - dir.z * n;
+      const z = dir.x * n + dir.z * c;
+      life.impact(x, z, power);
+      // hacia dónde lo empuja: decide con qué gesto lo encaja
+      struck =
+        Math.abs(x) > Math.abs(z) * 1.2 ? (x > 0 ? 'hurt_r' : 'hurt_l') : z > 0 ? 'hurt_b' : null;
+    },
+    /** el golpe ha dado en carne: el arma se frena y el tirón sube por el brazo (0..1) */
+    bite(power = 1) {
+      mass.bite(clamp(power, 0, 1));
     },
     // ---- aspecto
     setSwordGlow(x) {
@@ -1998,6 +2222,7 @@ export function createFighter(scene, def, model, opt = {}) {
       loco.vx = o.loco.vx;
       loco.vz = o.loco.vz;
       rd.resetSample();
+      mass.reset();
       cloth?.reset();
       return f;
     },
@@ -2049,6 +2274,7 @@ export function createFighter(scene, def, model, opt = {}) {
       rd.stop();
       rd.blending = false;
       down = false;
+      mass.reset();
       anim.stop(0);
 
       for (const b in rig.B) {

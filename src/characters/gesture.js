@@ -246,6 +246,9 @@ export function gesture(g) {
     from: g.from,
     lunge: g.lunge,
     soft: g.soft,
+    hands: g.hands,
+    twirl: g.twirl,
+    recoil: g.recoil,
     fade: g.fade,
     steps: !fly && {
       home: [B.fR, B.fL],

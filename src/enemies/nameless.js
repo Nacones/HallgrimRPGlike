@@ -316,6 +316,7 @@ export async function loadLegend(scene) {
       m.userData.u.uRim.value = 2.1;
     }
 
+    f.alert = true;
     vestir(f, id);
     f.setVisible(false);
     pool[id] = f;

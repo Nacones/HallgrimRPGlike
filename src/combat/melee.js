@@ -80,6 +80,7 @@ export function meleeStrike(o) {
   }
 
   if (n) {
+    game.hero.bite?.(o.heavy ? 1 : o.big ? 0.8 : 0.55);
     hitStop(o.heavy ? 0.1 : o.big ? 0.075 : 0.045);
     shake(o.heavy ? 0.45 : o.big ? 0.32 : 0.18);
 

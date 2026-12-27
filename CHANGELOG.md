@@ -1,5 +1,37 @@
 # Cambios
 
+## 0.20.0
+
+Revisión de las animaciones de los seis campeones.
+
+### El cuerpo pesa
+
+- Tronco, cabeza, brazos y arma se comportan como masas: se retrasan al arrancar y se pasan un poco al frenar. Cada campeón tiene su peso: Hallgrim arrastra, Sigrun rebota.
+- Al cambiar de rumbo mandan los ojos, luego el pecho y al final la cadera. Al correr en curva el cuerpo se tumba hacia dentro.
+- Al acertar, el arma se frena en la carne y el tirón sube por el brazo.
+- Ninguna pose sostenida se congela: respira con el micromovimiento de una persona real, y las cargas se enroscan y tiemblan cuanto más se aguantan.
+- En los cuadros más rápidos del tajo la hoja se estira.
+
+### Golpes y conjuros
+
+- Osvald, Morvane y Eldrid golpean con poses más amplias y apoyos más anchos; el segundo golpe de los tres se rehace.
+- Morvane: Espectros, latigazo de rayo y rayo prisma, nuevos, con pasos de verdad. El haz lo empuja hacia atrás mientras aguanta.
+- Eldrid: conjuro de hielo nuevo, con un paso y todo el tronco detrás de la mano.
+- Encajar un golpe se nota: hay un gesto para cada lado del que llega, el cuerpo se dobla sobre la herida y un pie sale a buscar el equilibrio.
+
+### Personalidad
+
+- Sin enemigos cerca, los campeones bajan la guardia. Si la espera se alarga, cada uno hace algo suyo: Hallgrim golpea el escudo o se echa la espada al hombro, Ylva busca un rastro en el suelo, Osvald reza, Morvane olfatea el aire, Sigrun hace bailar la daga y Eldrid dibuja un círculo.
+- Sigrun corre baja, con el tronco tendido y las hojas detrás. Eldrid casi se desliza.
+
+### Ropa
+
+- Al agacharse, la falda se tiende sobre el muslo y cae desde la rodilla. Antes la pierna la atravesaba.
+
+### Arreglos
+
+- La frenada se corta en cuanto se vuelve a caminar.
+
 ## 0.19.1
 
 - El sacerdote recupera sus animaciones de la 0.18.0. Las que se hicieron en Blender deformaban el cuerpo al moverse de lado y se retiran.

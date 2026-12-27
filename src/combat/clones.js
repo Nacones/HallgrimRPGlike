@@ -32,6 +32,7 @@ export function prepareClones() {
         m.userData.u.uRim.value = 3.2;
       }
 
+      f.alert = true;
       f.setVisible(false);
       f.setShadow(false);
       pool.push(f);
