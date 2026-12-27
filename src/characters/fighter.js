@@ -609,6 +609,7 @@ class Cloth {
       const end = c.pts[c.pts.length - 1];
       o.side = K.caps === LEGS ? V(end[0], 0, end[2] - rig.J.hips.z).normalize() : null;
       o.out = V();
+      o.laps = [0, 0];
       o.lift = 0.012 + (c.nivel || 0) * 0.02;
 
       for (let i = 0; i < o.m - 1; i++) {
@@ -725,8 +726,8 @@ class Cloth {
       c.seat = 0;
 
       if (c.side) {
-        this.drape(c, c.K.k0);
-        this.drape(c, c.K.k0 + 1);
+        this.drape(c, 0, dt);
+        this.drape(c, 1, dt);
       }
     }
 
@@ -777,38 +778,41 @@ class Cloth {
     }
   }
   /** muslo levantado: la falda se tiende encima, llega a la rodilla y desde ahí cae */
-  drape(c, k) {
+  drape(c, leg, dt) {
     const { T, cp } = this;
-    const q = k * 8;
+    const q = (c.K.k0 + leg) * 8;
     const L = Math.hypot(cp[q + 3], cp[q + 4], cp[q + 5]) || 1;
     const ax = cp[q + 3] / L;
     const ay = cp[q + 4] / L;
     const az = cp[q + 5] / L;
     const n = c.out;
-    const go = ax * n.x + az * n.z;
-
-    if (go < 0.58) {
-      return;
-    }
-
+    // cuánto se ha levantado el muslo y si esta parte de la falda le cae encima
+    const flat = Math.hypot(ax, az);
+    const hx = ax / (flat || 1);
+    const hz = az / (flat || 1);
     const s = c.s * 3;
     const ox = T[s] - cp[q];
     const oz = T[s + 2] - cp[q + 2];
-    const side = Math.abs(ox * n.z - oz * n.x) / this.sc;
+    const side = Math.abs(ox * hz - oz * hx) / this.sc;
     const sm = (x) => {
       x = clamp(x, 0, 1);
       return x * x * (3 - 2 * x);
     };
-    const g = sm((go - 0.58) / 0.32) * sm((0.27 - side) / 0.13);
+    // se tiende deprisa y resbala despacio
+    const to =
+      sm((flat - 0.7) / 0.22) * sm((hx * n.x + hz * n.z - 0.25) / 0.4) * sm((0.27 - side) / 0.12);
+    const g = (c.laps[leg] +=
+      (to - c.laps[leg]) * (1 - Math.exp(-dt * (to > c.laps[leg] ? 30 : 9))));
 
     if (g < 0.01) {
       return;
     }
 
-    // hacia arriba del muslo
-    let mx = n.x - ax * go;
-    let my = -ay * go;
-    let mz = n.z - az * go;
+    // hacia arriba del muslo, un poco hacia el lado del que cuelga
+    const up0 = 0.5 * (ax * n.x + az * n.z) + ay;
+    let mx = 0.5 * n.x - ax * up0;
+    let my = 1 - ay * up0;
+    let mz = 0.5 * n.z - az * up0;
     const m = Math.hypot(mx, my, mz) || 1;
     mx /= m;
     my /= m;
@@ -822,9 +826,11 @@ class Cloth {
       len += c.len[i - 1];
       const on = Math.min(len, L * 0.98);
       const up = rise * Math.min(1, len / 0.16);
-      const x = T[s] + ax * on + mx * up;
-      const y = T[s + 1] + ay * on + my * up - (len - on);
-      const z = T[s + 2] + az * on + mz * up;
+      // dobla por delante de la rótula antes de caer
+      const knee = (cp[q + 7] + c.lift + 0.03) * sm((len / L - 0.72) / 0.36);
+      const x = T[s] + ax * on + mx * up + hx * knee;
+      const y = T[s + 1] + ay * on + my * up - Math.max(0, len - on - knee);
+      const z = T[s + 2] + az * on + mz * up + hz * knee;
       T[j] += (x - T[j]) * g;
       T[j + 1] += (y - T[j + 1]) * g;
       T[j + 2] += (z - T[j + 2]) * g;
@@ -943,19 +949,26 @@ class Cloth {
               let nz = n.z;
 
               if (c.seat > 0.05 && k < K.k0 + 2) {
-                const l = 1 / Math.sqrt(bx * bx + by * by + bz * bz + 1e-9);
-                const go = (bx * nx + bz * nz) * l;
+                // con el muslo levantado la tela sale por arriba, no por delante
+                const l = 1 / (bx * bx + by * by + bz * bz + 1e-9);
+                const f = c.laps[k - K.k0];
 
-                if (go > 0.58) {
-                  const f = go * l * Math.min(1, (go - 0.58) * 4);
-                  nx -= bx * f;
-                  ny -= by * f;
-                  nz -= bz * f;
-                  const m = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
-                  nx *= m;
-                  ny *= m;
-                  nz *= m;
+                // lo que cuelga más allá de la rodilla es cosa de la pantorrilla
+                if (u > 0.96 && f > 0.4) {
+                  continue;
                 }
+
+                nx *= 1 - 0.5 * f;
+                ny = f;
+                nz *= 1 - 0.5 * f;
+                const d = (bx * nx + by * ny + bz * nz) * l * f;
+                nx -= bx * d;
+                ny -= by * d;
+                nz -= bz * d;
+                const m = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+                nx *= m;
+                ny *= m;
+                nz *= m;
               }
 
               const en = ex * nx + ey * ny + ez * nz;

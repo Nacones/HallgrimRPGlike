@@ -153,19 +153,23 @@ function exaggerate(C, idle, k) {
     const a = chestFrame(get(v, 'hip'), get(v, 'hipR'), get(v, 'spR'), get(v, 'chR'));
     const inv = a.q.clone().invert();
 
+    // quien ya está doblado hacia delante no se dobla más: acabaría con la cara en el suelo
+    const bent = v[OFF.hipR] + v[OFF.spR] + v[OFF.chR];
+    const fold = clamp((0.75 - bent) / 0.4, 0, 1);
+
     for (const ch of ['hipR', 'spR', 'chR']) {
       for (let i = 0; i < 3; i++) {
         const j = OFF[ch] + i;
         const d = v[j] - idle[j];
         // una vuelta entera no se exagera
-        const more = d * (k - 1) * clamp((1.7 - abs(d)) / 0.7, 0, 1);
+        const more = d * (k - 1) * clamp((1.7 - abs(d)) / 0.7, 0, 1) * (i || d < 0 ? 1 : fold);
         v[j] += more;
         v[OFF.hdR + i] -= more;
       }
     }
 
     // en cuclillas ya no baja más: se quedaría sin piernas
-    const low = clamp((v[OFF.hip + 1] + 0.34) / 0.14, 0, 1);
+    const low = clamp((v[OFF.hip + 1] + 0.3) / 0.14, 0, 1);
 
     for (let i = 0; i < 3; i++) {
       const j = OFF.hip + i;

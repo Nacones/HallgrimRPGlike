@@ -14,9 +14,9 @@ const LEG_PUSH = `#ifdef USE_SKINNING
 {float cw=sup.w/255.;
 if(cw>.02){vec3 wq=(modelMatrix*vec4(transformed,1.)).xyz,n=vec3(position.x,0.,position.z-uFwd.z);n=normalize(vec3(n.x*uFwd.y+n.z*uFwd.x,0.,n.z*uFwd.y-n.x*uFwd.x)+1e-5);
 for(int i=0;i<4;i++){vec3 a=uLeg[i*2].xyz,b=uLeg[i*2+1].xyz-a;float t=clamp(dot(wq-a,b)/dot(b,b),0.,1.);vec3 e=wq-a-b*t;float d=length(e),R=mix(uLeg[i*2].w,uLeg[i*2+1].w,t)*(i<2?mix(.86,1.05,smoothstep(.0,.3,t)):1.)+sup.z*.00022;
-vec3 m=n;float lim=.6;if(i<2){vec3 bn=normalize(b);float go=dot(bn,n),f=clamp((go-.58)*4.,0.,1.);m=normalize(n-bn*go*f);lim=mix(.6,R*1.9,f);}
+vec3 m=n;float lim=.6,w=cw;if(i<2){vec3 bn=normalize(b);float h=length(bn.xz),f=smoothstep(.7,.92,h)*smoothstep(.1,.5,dot(bn.xz/max(h,.01),n.xz));m=mix(n,vec3(.5,1.,.5)*vec3(n.x,1.,n.z),f);m=normalize(m-bn*dot(bn,m)*f);lim=mix(.6,R*3.2,f);w*=1.-f*smoothstep(.86,1.,t);}
 float en=dot(e,m),et=sqrt(max(d*d-en*en,0.)),x=en-(et<R?sqrt(R*R-et*et):(R-et)*3.);
-if(x<.03&&et<R*1.7&&x>-lim)wq+=m*(.03*exp((x-.03)/.03)-x)*cw;}
+if(x<.03&&et<R*1.7&&x>-lim)wq+=m*(.03*exp((x-.03)/.03)-x)*w;}
 if(sup.z>120.)for(int i=0;i<2;i++){vec3 a=uTor[i].xyz,b=uTor[i+1].xyz-a;float t=clamp(dot(wq-a,b)/dot(b,b),0.,1.),R=mix(uTor[i].w,uTor[i+1].w,t)+.012;vec3 e=wq-a-b*t;
 float en=dot(e,uBack),et=sqrt(max(dot(e,e)-en*en,0.)),x=en-(et<.2?R:R-(et-.2)*2.);
 if(x<.03&&et<.34&&x>-.5)wq+=uBack*(.03*exp((x-.03)/.03)-x)*cw;}
@@ -142,7 +142,7 @@ if(uDis>0.)totalEmissiveRadiance+=vec3(1.,.35,.08)*4.*smoothstep(.06,0.,dN-uDis)
       );
   };
 
-  m.customProgramCacheKey = () => (legs ? 'champion8l' : 'champion4');
+  m.customProgramCacheKey = () => (legs ? 'champion11l' : 'champion4');
 
   /** cambia los mapas sin recompilar */
   m.userData.setMaps = (t) => {
