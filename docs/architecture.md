@@ -62,6 +62,9 @@ Las habilidades (`combat/skills.js`) no tocan el motor: reciben `abilityKit`, un
 | Premio de cuatro piezas y lobo de sombra                       | `combat/set-skills.js`, `combat/shadow-wolf.js`                       |
 | Barras y definitivas                                           | `combat/ultimate-rules.js`, `combat/ultimates.js`                     |
 | El instante detenido                                           | `combat/stillness.js`                                                 |
+| Equipo y baúl                                                  | `ui/equipment.js`, `core/dressing-room.js`                            |
+| Compañero en la puerta                                         | `combat/friend-rules.js`, `combat/friend-call.js`                     |
+| Agua, reflejos y piel                                          | `world/water-light.js`, `characters/skin-light.js`                    |
 | Dúos de habilidades                                            | `combat/duo-rules.js`, `combat/duos.js`                               |
 | Encargos del Usurero y balanza de Egipto                       | `run/deals.js` (reglas), `run/run.js` (cobros)                        |
 | La copia que guarda tus recuerdos                              | `enemies/fallen.js`, `run/memories.js`                                |

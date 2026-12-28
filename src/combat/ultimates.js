@@ -97,6 +97,7 @@ export const DO = {
 
         return true;
       },
+      end: () => wall.end(),
     });
   },
 
@@ -354,6 +355,7 @@ function flyArrow(from, order, onHit) {
 
       return true;
     },
+    end: () => (arrowMesh.visible = false),
   });
 }
 
@@ -400,6 +402,7 @@ function starHeart(p, fall) {
 
       return true;
     },
+    end: () => (star.visible = false),
   });
   return { beat: () => (k = 1), end: () => (on = false) };
 }

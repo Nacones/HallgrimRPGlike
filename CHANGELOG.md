@@ -1,5 +1,29 @@
 # Cambios
 
+## 0.23.4
+
+Ver lo que llevas y quién viene contigo.
+
+### Equipo y baúl
+
+- Pantalla de equipo con I (LT y cruceta derecha): el campeón en el centro, un hueco por pieza, sus cifras, los tres trajes y un baúl con todo lo comprado.
+- Cada pieza del baúl se pone o se esconde por separado, y la ficha la compara con la que llevas.
+- Las piezas de trajes distintos ya se ven mezcladas sobre el cuerpo.
+
+### Compañero en la puerta
+
+- Habla con alguien junto al fuego y esperará tu llamada. Una vez por tierra, con N (LT y cruceta arriba), entra, usa su definitiva y se va.
+
+### Imagen
+
+- Reflejos planos en el agua y los charcos, cáusticas sobre suelo, muros y cuerpos, niebla con volumen que respeta las sombras, luz que atraviesa la piel y borde teñido por la luz de la sala.
+- Reflejos y niebla se pueden apagar en Opciones, Imagen.
+
+### Arreglos
+
+- La estrella, el muro y la flecha de las definitivas ya no se quedan en pantalla al cambiar de sala.
+- La nota al margen del mapa ya no pisa los nombres de las salas.
+
 ## 0.23.0
 
 Cada campeón con lo suyo.

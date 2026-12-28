@@ -88,14 +88,14 @@ export function updateDressingRoom(dt) {
   const x = player.pos.x;
   const z = player.pos.z;
   f.root.position.set(x, UP, z);
-  f.root.rotation.y = Math.PI * 0.25 + turn;
+  f.root.rotation.y = Math.PI * 0.25 - 0.3 + turn;
   f.root.visible = true;
   f.alert = false;
   Object.assign(f.loco, { vx: 0, vz: 0 });
   f.lookAt = null;
   f.update(Math.min(dt, 0.05));
   stage.position.set(x, UP, z);
-  const D = 8.6;
+  const D = 9.1;
   camera.fov = 22;
   camera.position.set(x + D * Math.SQRT1_2, UP + 1.6, z + D * Math.SQRT1_2);
   camera.lookAt(x, UP + 0.9, z);
