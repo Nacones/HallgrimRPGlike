@@ -29,7 +29,7 @@ import {
   wrap,
 } from './god.js';
 import { only } from '../shared/ground.js';
-import { cube, disc, dome, plasma, water } from './props.js';
+import { cube, disc, dome, plasma, water, portal } from './props.js';
 
 const S = 8.6;
 const AMBAR = 0xffa640;
@@ -43,6 +43,8 @@ const W = (x, y, d) => V().addScaledVector(RT, x).addScaledVector(F, d).setY(y);
 const lat = (p) => p.x * RT.x + p.z * RT.z;
 const dep = (p) => p.x * F.x + p.z * F.z;
 const HOME = W(0, -8.4, -17.5);
+/** altura de la cabeza con la barbilla apoyada */
+const CHIN = 2.9;
 const D = {
   type: 'vharos',
   label: 'Vharos, el Perro de las Mil Ciegas',
@@ -57,6 +59,8 @@ const D = {
   poise: 1700,
   gates: [0.82, 0.62, 0.42, 0.22, 0.05],
   quiet: [5],
+  // el juicio rojo va con dos guardianes desde el principio
+  many: [1],
   bound: 13,
   openT: 5,
   rest: [0.7, 0.55, 0.4, 0.3],
@@ -982,15 +986,17 @@ export class Vharos extends God {
     this.move('R', this.inside(W(-8, 0, -3)), 7, 0.4);
     this.move('L', this.inside(W(8, 0, -3)), 9, 0.4);
     yield 0.35;
-    this.lean = { x: lat(p), d: dep(p) + 10.4 };
+    // cae de rodillas: los brazos aguantan el peso y la barbilla queda sobre las losas, con la cara a la vista
+    this.lean = { x: lat(p), d: dep(p) + 12 };
     this.leanK = 9;
-    this.set({ hy: -0.5, hp: 0.75, tp: 0.9, np: -0.5, jaw: 0.35, nr: 0.2 }, 10);
+    this.set({ hy: -0.46, hp: 0.6, tp: 0.46, np: -0.72, jaw: 0.55, nr: sgn() * 0.22 }, 10);
+    this.chin = true;
     yield 0.35;
     this.leanK = 0;
     this.impact(1.8);
     this.blow(p, 4);
     guide.point('cara', p.clone(), { kind: 'golpea', r: 3.2, h: 5, label: 'Golpea la cabeza' });
-    this.view(48, 0.5, 0.52, 4.8, 1.6);
+    this.view(50, 0.44, 0.52, 4.8, 1.6);
     this.face_.on(p, 3.3);
     this.hand.R.on(this.to.R, 2.4);
     this.hand.L.on(this.to.L, 2.4);
@@ -999,7 +1005,7 @@ export class Vharos extends God {
     this.say(text || 'Cayó: golpea su cabeza');
     this.limp = true;
     yield T - 0.5;
-    this.limp = false;
+    this.limp = this.chin = false;
     // sacude la cabeza antes de levantarse
     this.A.kick('nr', 3);
     this.A.kick('nw', -2);
@@ -1112,136 +1118,144 @@ export class Vharos extends God {
     b.end();
     this.beam = null;
   }
-  /** rojo: cúpula, amuleto y cúpula otra vez */
+  /** golpe de mano donde pisas, sin cortar lo que esté haciendo */
+  swat(p, r = 2.5, dmg = 34) {
+    const s = this.side(p);
+    this.move(s, p.clone().setY(11), 9, -0.6);
+    this.drop(p, r, 0.9, dmg, (q) => this.blow(q, r, 0.7), { marks: 0 });
+    this.run(
+      (function* (g) {
+        yield 0.7;
+        g.strike(s, p, 0.2, 0.3);
+        yield 0.2;
+        g.impact(0.6, s);
+        yield 0.3;
+        g.move(s, W(s === 'R' ? -9 : 9, 8, -8), 6, -0.6);
+      })(this),
+    );
+  }
+  /** rojo: cuatro gritos seguidos. Cada vez la cúpula está más lejos, engaña, huye o se encoge */
   *gate1() {
     yield* this.rise(0xff3a20);
-    const novice = !guide.known('vharos1');
-    const spot = () => this.inside(W(rnd(-8, 8), 0, rnd(-3, 7)), 3);
-    const mk = (p) => {
-      const d = dome(2.5, AMBAR);
+    const novice = !guide.known('vharos-gritos');
+    const far = (from) => {
+      let best = null;
+
+      for (let i = 0; i < 14; i++) {
+        const p = this.inside(W(rnd(-10, 10), 0, rnd(-4, 9)), 3);
+
+        if (!best || Math.abs(flat(p, from) - 11) < Math.abs(flat(best, from) - 11)) {
+          best = p;
+        }
+      }
+
+      return best;
+    };
+    const mk = (p, r = 2.5, color = AMBAR) => {
+      const d = dome(r, color);
       d.position.copy(p);
+      d.userData.r = r;
       this.scene.add(d);
       this.extra.push(d);
       return d;
     };
-    let charms = () => [];
-    const wait = function* (g, d, T, label, todo, step) {
-      guide.point('cupula', d.position.clone(), { kind: 'ir', r: 2.4, label: 'Entra aquí' });
+    const ROUNDS = [
+      { todo: 'Corre a la cúpula de luz antes del grito', T: 3.1 },
+      { todo: 'La morada es falsa: entra en la dorada', T: 3.3, fake: true },
+      { todo: 'La cúpula se mueve: ve con ella', T: 3.4, flee: 4.6 },
+      { todo: 'Se mueve y se encoge: no te salgas', T: 3.6, flee: 5.4, r: 2.7, end: 1.6 },
+    ];
+    let d = mk(far(player.pos));
+    guide.point('cupula', d.position, { kind: 'ir', r: 2.4, label: 'Entra aquí' });
+    yield* this.brief('vharos-gritos', 'El juicio rojo', ROUNDS[0].todo, 'Cuatro gritos seguidos');
+    let miss = 0;
+    let k = 0.5;
+
+    for (const [n, R] of ROUNDS.entries()) {
+      const step = `Grito ${n + 1} de 4`;
+      const T = R.T + (novice ? 0.9 : 0);
+      d ??= mk(far(player.pos), R.r);
+      const trap = R.fake ? mk(far(d.position), 2.5, 0xa040ff) : null;
+      const v = V(rnd(-1, 1), 0, rnd(-1, 1)).setLength(R.flee || 0);
       let t = 0;
 
       while (t < T) {
-        t += g.dt;
-        d.userData.tick(g.dt);
-        const safe = flat(player.pos, d.position) < 2.5;
-        g.ask(safe ? 'A salvo: quédate dentro' : todo(), step, safe ? 'bien' : '');
-        g.enc.set('rojo', {
-          label,
-          frac: 1 - t / T,
+        t += this.dt;
+        const f = t / T;
+        d.userData.tick(this.dt);
+        trap?.userData.tick(this.dt);
+
+        if (R.flee) {
+          // rebota en el borde de la sala
+          const q = d.position.clone().addScaledVector(v, this.dt);
+          const c = this.inside(q.clone(), 3);
+
+          if (Math.abs(c.x - q.x) > 1e-4) {
+            v.x *= -1;
+          }
+
+          if (Math.abs(c.z - q.z) > 1e-4) {
+            v.z *= -1;
+          }
+
+          d.position.copy(c);
+        }
+
+        const r = lerp(d.userData.r, R.end || d.userData.r, f);
+        d.scale.setScalar(r / d.userData.r);
+        guide.point('cupula', d.position, { kind: 'ir', r, label: 'Entra aquí' });
+        const safe = flat(player.pos, d.position) < r;
+        this.ask(safe ? 'A salvo: quédate dentro' : R.todo, step, safe ? 'bien' : '');
+        this.enc.set('rojo', {
+          label: 'Va a gritar',
+          frac: 1 - f,
           color: '#ff6a4a',
-          tone: T - t < 1.5 ? 'peligro' : '',
+          tone: T - t < 1.1 ? 'peligro' : '',
+        });
+        this.guards({
+          zones: [{ x: d.position.x, z: d.position.z, r: 2.5 }],
         });
 
-        if (T - t > 1.4) {
-          g.guards({
-            zones: [d.position, ...charms()].map(({ x, z }, i) => ({ x, z, r: i ? 1.4 : 2.5 })),
-          });
+        // las manos no paran mientras corres
+        if ((k -= this.dt) < 0 && T - t > 1) {
+          k = 1.25;
+          this.swat(this.aim(0.45));
         }
 
         yield;
       }
 
-      g.enc.clear('rojo');
+      const end = R.end || d.userData.r;
+      const safe = flat(player.pos, d.position) < end + 0.4;
+      this.enc.clear('rojo');
       guide.unpoint('cupula');
-    };
-    const shot = function* (g, d) {
-      const safe = flat(player.pos, d.position) < 3;
 
-      if (safe) {
-        // dentro, el ámbar te deja quieto mientras pasa
-        player.cine = { p: player.pos.clone(), ry: player.ry };
-        g.held = true;
+      if (!safe) {
+        miss++;
+        this.smite(novice ? 0.28 : 0.5);
+        this.addMark(1);
+        this.ask('Te alcanzó el grito: entra antes de que se vacíe la barra', step, 'mal');
       } else {
-        g.smite(novice ? 0.35 : 0.72);
-        g.ask('Te alcanzó la voz: entra en la cúpula antes de que se vacíe la barra', '', 'mal');
+        player.iframes = Math.max(player.iframes || 0, 1);
       }
 
-      yield* g.laser(1.7);
+      this.roar = 1;
+      this.set({ hp: -0.1, tp: -0.15, np: -0.7, jaw: 1 }, 8);
+      yield* this.laser(1.05);
+      d.removeFromParent();
+      trap?.removeFromParent();
+      d = null;
+    }
 
-      if (g.held) {
-        g.held = false;
-        player.cine = null;
-      }
-
-      return safe;
-    };
-    let d = mk(spot());
-    const go = () => 'Corre a la cúpula de luz antes de que hable';
-    guide.point('cupula', d.position.clone(), { kind: 'ir', r: 2.4, label: 'Entra aquí' });
-    yield* this.brief('vharos1', 'El juicio rojo', go(), 'Su voz arrasa todo lo demás');
-    yield* wait(this, d, novice ? 5.4 : 4.6, 'Va a hablar', go, 'Paso 1 de 3');
-    const a = yield* shot(this, d);
-    d.removeFromParent();
-    // tres amuletos: solo uno brilla de verdad
-    const take = 'Toma el amuleto grande que late; los otros dos son falsos';
-    this.ask(take, 'Paso 2 de 3');
-    let got = 0;
-    const good = (Math.random() * 3) | 0;
-    const L = [0, 1, 2].map((i) => {
-      const p = this.inside(W(-8 + i * 8, 0, rnd(-2, 7)), 2);
-      const m = plasma(0.42, i === good ? AMBAR : 0xc07a30);
-      return new Prop(this, m, p.setY(1.1), {
-        off: true,
-        tick: (q, dt) => {
-          m.userData.tick(dt * (i === good ? 2.4 : 0.5));
-          m.scale.setScalar(i === good ? 1 + 0.28 * Math.sin(q.t * 9) : 0.92);
-
-          if (flat(q.pos, player.pos) < 1.4) {
-            if (i === good) {
-              got = 1;
-              this.sfx('soul_in', q.pos);
-              this.sfx('barrier_gain', q.pos);
-              guide.unpoint('amuleto');
-              this.ask('Lo tienes: espera la próxima cúpula', 'Paso 2 de 3', 'bien');
-              L.forEach((z) => !z.dead && z.quit());
-            } else {
-              this.ctx.fx.nova(q.pos.clone().setY(0.05), { element: 'sombra', r: 3, dur: 0.4 });
-              this.sfx('explosion', q.pos);
-              this.addMark(2);
-              q.quit();
-            }
-          }
-        },
-      });
-    });
-    charms = () => L.filter((q) => !q.dead).map((q) => q.pos);
-    guide.point('amuleto', L[good].pos.clone(), { kind: 'toma', r: 1.4, h: 2.4, label: 'Este' });
-    yield* this.palma({ n: 2 });
-    this.set({ hp: -0.1, tp: -0.15, np: -0.7, jaw: 0.9 }, 5);
-    d = mk(spot());
-    yield* wait(
-      this,
-      d,
-      got ? 5 : 7,
-      'Va a hablar otra vez',
-      () => (got ? 'Lleva el amuleto a la cúpula' : `${take}. Luego, a la cúpula`),
-      'Paso 3 de 3',
-    );
-    guide.unpoint('amuleto');
-    L.forEach((z) => !z.dead && z.quit());
-    const b = yield* shot(this, d);
-    d.removeFromParent();
     this.fast = 0.94;
     this.paint();
 
-    if (a && b && got) {
+    if (miss < 2) {
       this.win('Su propia voz le volvió a la cara: ¡golpéalo ahora!');
       this.cleanMarks(4);
-      yield* this.open(7);
+      yield* this.open(miss ? 5.5 : 7.5);
     } else {
-      this.verdict(
-        false,
-        !got ? 'Te faltó tomar el amuleto que late' : 'La voz te alcanzó fuera de la cúpula',
-      );
+      this.verdict(false, `Te alcanzaron ${miss} de 4 gritos: corre a la luz dorada`);
       this.home();
       yield 0.6;
     }
@@ -1747,7 +1761,7 @@ export class Vharos extends God {
     this.ctx.slowmo(1.1);
     this.hp = 1;
     const p = W(0, 0, -2.5);
-    this.lean = { x: 0, d: dep(p) + 10.4 };
+    this.lean = { x: 0, d: dep(p) + 12 };
     // un brazo cede, luego el otro, y el cuerpo se viene abajo
     this.view(46, 0.46, 0.56, 5, 1.8);
     this.move('R', this.inside(W(-7.5, 0, -2)), 6, 0.3);
@@ -1759,8 +1773,9 @@ export class Vharos extends God {
     this.set({ hy: -0.25, hp: 0.55, tp: 0.6, tr: -0.16, np: -0.2, nr: -0.2, jaw: 0.5 }, 5);
     yield 0.6;
     this.blow(this.to.L, 3, 0.7);
-    this.lean = { x: 0, d: dep(p) + 10.4 };
-    this.set({ hy: -0.55, hp: 0.8, tp: 0.95, np: -0.35, jaw: 0.3, nr: 0.25 }, 7);
+    this.lean = { x: 0, d: dep(p) + 12 };
+    this.set({ hy: -0.46, hp: 0.62, tp: 0.48, np: -0.7, jaw: 0.4, nr: 0.25 }, 7);
+    this.chin = true;
     yield 0.6;
     this.impact(1.6);
     this.limp = true;
@@ -1784,7 +1799,6 @@ export class Vharos extends God {
     this.prompt = null;
     this.cine.bars(true);
     player.cine = { p: player.pos.clone(), ry: RY + Math.PI };
-    let u = 0;
     this.shot = () => ({
       p: player.pos.clone().addScaledVector(F, 11).addScaledVector(RT, 5).setY(4.4),
       l: this.cu.at('head', V()).setY(3.4),
@@ -1811,31 +1825,150 @@ export class Vharos extends God {
       in: 1.2,
       fov: 38,
     });
-    yield 1.6;
-
-    // se deshace hacia abajo, como arena de un reloj
-    while (u < 3.6) {
-      u += this.dt;
-      this.at.y = HOME.y - u * u * 2.4;
-      this.model.uniforms.uE.value = Math.max(0, 1.4 - u * 0.45);
-      this.ctx.shake(0.06);
-
-      if (Math.random() < this.dt * 16) {
-        this.ctx.fx.burst('dust', W(rnd(-9, 9), 0.2, rnd(-8.5, -5)), null, 2);
-      }
-
-      const { rift } = game.titan;
-      rift.u.uA.value.lerp(new THREE.Color(1.1, 0.8, 0.45), this.dt);
-      yield;
-    }
-
+    this.limp = this.chin = false;
+    yield 1.5;
+    yield* this.drag();
     this.shot = null;
-    this.cine.bars(false);
-    player.cine = null;
     this.dead = true;
     this.mode = 'muerto';
     this.clean();
     game.run?.giantDown?.(this);
+  }
+  /** último aliento: abre un hueco negro, atrapa al campeón y lo arroja dentro mientras se deshace */
+  *drag() {
+    const { hero } = game;
+    const hole = portal();
+    const Q = W(7.5, 8.2, -4);
+    hole.position.copy(Q);
+    hole.scale.setScalar(0.001);
+    this.scene.add(hole);
+    this.extra.push(hole);
+    let open = 0;
+    let size = 0;
+    let on = true;
+    // el hueco gira hacia la cámara y tira de todo lo suelto
+    this.run(
+      (function* (g) {
+        while (on) {
+          size += (open - size) * (1 - Math.exp(-g.dt * 4));
+          hole.scale.setScalar(Math.max(0.001, size));
+          hole.quaternion.copy(g.ctx.camera.quaternion);
+          hole.userData.tick(g.dt);
+
+          if (open > 1 && Math.random() < g.dt * 22) {
+            const p = Q.clone().add(V(rnd(-7, 7), rnd(-6, 4), rnd(-7, 7)));
+            g.ctx.fx.burst('embers', p, Q.clone().sub(p).normalize(), 1);
+          }
+
+          yield;
+        }
+      })(this),
+      'eco',
+    );
+    this.set({ hy: -0.12, hp: 0.35, tp: 0.35, np: -0.6, jaw: 0.5 }, 5);
+    this.cine.note('Su último aliento', 'No piensa irse solo');
+    this.sfx('enemy_wind', player.pos, { pitch: 0.4, vol: 1.2 });
+    yield 0.8;
+
+    // la mano sale de lado y se cierra sobre él
+    const at = player.pos.clone();
+    this.shot = () => ({
+      p: at.clone().addScaledVector(F, 9).addScaledVector(RT, 7).setY(4.2),
+      l: at.clone().setY(2.6),
+      in: 0.5,
+      fov: 44,
+    });
+    this.strike('R', at.clone().setY(0.4), 0.34, 0.9);
+    yield 0.34;
+    this.impact(1.2, 'R');
+    this.ctx.shake(0.8);
+    hitStop(0.1);
+    this.sfx('jaws', at, { pitch: 0.5 });
+    this.sfx('slam_huge', at);
+    this.ctx.fx.burst('dust', at, UP, 2.4);
+    hero.play('hurt', { speed: 0.25 });
+    this.T.gr = 1.1;
+    let free = null;
+    const palm = V();
+    player.cine = {
+      p: at.clone(),
+      ry: RY + Math.PI,
+      up: () => {
+        const C = player.cine;
+
+        if (free) {
+          free.t += game.frameDt;
+          const k = clamp(free.t / 0.62, 0, 1);
+          C.p.lerpVectors(free.a, Q, k * k * 0.4 + k * 0.6);
+          C.p.y += Math.sin(k * Math.PI) * 1.4;
+          C.ry += game.frameDt * 16;
+          hero.setDissolve(clamp((k - 0.55) / 0.45, 0, 1));
+          return;
+        }
+
+        this.cu.at('haR', palm);
+        C.p.lerp(palm.addScaledVector(F, 1.7).add(V(0, -1.5, 0)), 0.5);
+      },
+    };
+    yield 0.35;
+    // lo levanta hasta su cara
+    this.move('R', W(-2.6, 10.5, -4.5), 4, 1.1);
+    this.set({ hy: 0, hp: 0.1, tp: 0.12, np: -0.35, jaw: 0.7 }, 4);
+    let T = 0;
+    this.shot = () => {
+      T += game.frameDt;
+      const e = ease(clamp(T / 3, 0, 1));
+      return {
+        p: W(-7 + e * 9, 6.5 + e * 2.5, 13 + e * 3),
+        l: W(0.5 + e * 2.4, 8.2, -6),
+        in: 0.6,
+        fov: 46,
+      };
+    };
+    yield 1.1;
+    this.roar = 1;
+    this.sfx('brute_roar', player.pos, { pitch: 0.36 });
+    yield 0.5;
+    // detrás se abre la noche
+    open = 5.2;
+    this.sfx('blackhole', Q, { pitch: 0.55, vol: 1.3 });
+    this.sfx('zone_sombra', Q, { pitch: 0.5 });
+    this.ctx.shake(0.5);
+    yield 1.3;
+    // coge impulso y lo arroja
+    this.move('R', W(-8.5, 12, -7), 6, 1.1);
+    this.set({ hy: 0.02, hp: -0.1, tp: -0.1, tw: -0.5, np: -0.4, jaw: 0.4 }, 7);
+    yield 0.55;
+    this.set({ hy: -0.1, hp: 0.3, tp: 0.35, tw: 0.55, np: -0.5, jaw: 1 }, 16);
+    this.strike('R', W(3, 8.6, -3.4), 0.26, -0.8);
+    this.sfx('whirl', player.pos, { pitch: 0.5 });
+    yield 0.2;
+    free = { t: 0, a: player.cine.p.clone() };
+    this.sfx('leap', player.pos, { pitch: 0.7 });
+    yield 0.62;
+    this.sfx('explosion', Q, { pitch: 0.45 });
+    this.ctx.fx.nova(Q, { element: 'sombra', r: 8, dur: 0.6 });
+    this.ctx.shake(1);
+    open = 6.4;
+    yield 0.25;
+    // el hueco se cierra tras él y el coloso se vuelve arena
+    open = 0;
+    let u = 0;
+
+    while (u < 1.7) {
+      u += this.dt;
+      this.at.y = HOME.y - u * u * 5;
+      this.model.uniforms.uE.value = Math.max(0, 1.4 - u);
+      this.ctx.shake(0.08);
+
+      if (Math.random() < this.dt * 24) {
+        this.ctx.fx.burst('dust', W(rnd(-9, 9), 0.2, rnd(-8.5, -5)), null, 2);
+      }
+
+      yield;
+    }
+
+    on = false;
   }
   stopSoft() {
     for (const h of this.H) {
@@ -1940,7 +2073,7 @@ export class Vharos extends God {
 
   // ---------------- cada fotograma
   onStop() {
-    this.gold = this.limp = false;
+    this.gold = this.limp = this.chin = false;
     this.counter = null;
     this.prompt = null;
     this.leanK = 0;
@@ -2139,7 +2272,14 @@ export class Vharos extends God {
     const b = this.body;
     b.position.copy(this.at).addScaledVector(RT, v.lx).addScaledVector(F, v.ld);
     const breath = Math.sin(this.t * 1.35);
-    b.position.y += breath * 0.14 * live;
+    // caído, la barbilla descansa en el suelo: ni lo atraviesa ni se queda en el aire
+    const head = this.chin ? this.cu.at('head', V()).y : CHIN;
+    this.rest_ = clamp(
+      (this.rest_ || 0) * (this.chin ? 1 : Math.exp(-dt * 5)) + (CHIN - head) * dt * 5,
+      -3,
+      4,
+    );
+    b.position.y += this.rest_ + breath * 0.14 * live;
     b.rotation.y = RY;
     b.updateMatrixWorld(true);
     this.hands(dt);

@@ -369,21 +369,26 @@ export class God {
     if (this.guardOf !== this.gate) {
       this.guardOf = this.gate;
       this.guardN = 0;
-      this.guardT = 2.4;
+      this.guardT = this.D.many?.includes(this.gate) ? 0.4 : 2.4;
       this.guardZones = [];
     }
 
     const zones = this.guardZones;
     const alive = this.ctx.enemies.filter((e) => e.guardian && !e.dead).length;
     // de dos en dos desde la segunda mecánica; uno solo cuando hay que romperle la barra al dios
-    const together = this.gate > 1 && !this.brk && !this.D.few?.includes(this.gate) ? 2 : 1;
+    const together =
+      (this.gate > 1 || this.D.many?.includes(this.gate)) &&
+      !this.brk &&
+      !this.D.few?.includes(this.gate)
+        ? 2
+        : 1;
 
     if (alive >= together || this.guardN >= together * 2 || (this.guardT -= dt) > 0) {
       return;
     }
 
     if (this.sentry(this.guardSpot(zones))) {
-      this.guardT = 5;
+      this.guardT = this.D.many?.includes(this.gate) ? 1.2 : 5;
       this.guardN++;
     }
   }

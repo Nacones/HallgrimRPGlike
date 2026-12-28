@@ -416,7 +416,7 @@ export function createScenes(X) {
       });
     },
     /** caes sobre la arena, al otro lado */
-    arrival(done) {
+    arrival(done, o = {}) {
       const hero = getHero();
       const a = P.pos.clone().setY(0);
       const me = a.clone();
@@ -426,12 +426,20 @@ export function createScenes(X) {
         step() {
           const { t } = this;
           X.panels.fade(Math.max(0, 1 - t / 0.9));
+          hero.setDissolve(0);
           const f = clamp((t - 0.7) / 0.75, 0, 1);
           me.y = 11 * (1 - f * f);
           P.cine = { p: me, ry: P.ry, run: 0 };
 
           if (t < 3) {
-            shot(V(a.x + 3.1, 0.75, a.z + 3.4), V(a.x, 0.8 + (1 - f) * 3, a.z), 40, true);
+            // desde fuera o, si hay algo delante, desde dentro de la sala
+            const g = o.mud ? -1.25 : 1;
+            shot(
+              V(a.x + 3.1 * g, o.mud ? 1.3 : 0.75, a.z + 3.4 * g),
+              V(a.x, 0.8 + (1 - f) * 3, a.z),
+              40,
+              true,
+            );
           } else {
             // se abre la sala
             const q = soft((t - 3) / 4.2);
@@ -447,15 +455,21 @@ export function createScenes(X) {
           this.once('b', 1.45, () => {
             sfx('body_fall', a);
             sfx('slam_huge', a, { vol: 0.6 });
-            fx.burst('dust', a.clone().setY(0.1), UP, 2.6);
-            fx.ring(a.clone().setY(0.05), { color: 0xffc070, r0: 0.4, r1: 5, dur: 0.8 });
+            fx.burst(o.mud ? 'stone' : 'dust', a.clone().setY(0.1), UP, 2.6);
+
+            if (o.mud) {
+              fx.geyser?.(a, { element: 'tierra', scale: 1.1 });
+              sfx('wave', a, { pitch: 0.7, vol: 0.6 });
+            }
+
+            fx.ring(a.clone().setY(0.05), { color: o.color || 0xffc070, r0: 0.4, r1: 5, dur: 0.8 });
             shake(0.45);
             hero.play(hero.anim.clips.land ? 'land' : 'hurt', { speed: 0.5 });
           });
           this.once('c', 3.2, () =>
             ui.cine.title(
-              'Kemet, la arena sin relojes',
-              'Aquí también se partió el tiempo. Aquí lo enterraron',
+              o.name || 'Kemet, la arena sin relojes',
+              o.line || 'Aquí también se partió el tiempo. Aquí lo enterraron',
             ),
           );
         },

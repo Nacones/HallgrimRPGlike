@@ -2132,7 +2132,7 @@ export function createRun(X) {
       traeEgipto(Object.values(d.next).map((q) => ROOMS[q].dios)[0]);
     }
 
-    if (d.act === 3) {
+    if (d.act === 3 || id === 'juicio') {
       traeAnnwn(Object.values(d.next).map((q) => ROOMS[q].dios)[0]);
     }
 
@@ -3225,7 +3225,9 @@ export function createRun(X) {
       if (R.dev?.kind === 'jefe') {
         audio.setBoss?.(false);
         ctx.dim(1);
-        X.after(4, () => R.active && panels.victory(R));
+        getHero().setDissolve(0);
+        P.cine = null;
+        X.after(1.5, () => R.active && panels.victory(R));
         return;
       }
 
@@ -3233,11 +3235,39 @@ export function createRun(X) {
       recuerda('vharos', WORTH.vharos);
       audio.setBoss?.(false);
       ctx.dim(1);
-      ui.cine.title('Vharos', ADIOS.vharos[1]);
-      X.after(5, () => {
-        if (R.active) {
-          epi = 1;
-          finCanto();
+
+      if (R.trialOn) {
+        ui.cine.title('Vharos', ADIOS.vharos[1]);
+        X.after(5, () => {
+          if (R.active) {
+            epi = 1;
+            finCanto();
+          }
+        });
+        return;
+      }
+
+      // no hay pantalla de victoria: el hueco da directamente a la tercera tierra
+      save();
+      go(() => {
+        audio.nana?.(false, 0);
+        R.pot = R.potMax;
+        P.hp = P.maxHp;
+        R.pts += CROSSING_GIFT;
+        enter('escudos');
+        const llega = () =>
+          scenes.arrival(() => ui.toast('Un don más. Lo ganaste al cruzar'), {
+            name: 'Annwn, el fondo sin orilla',
+            line: ADIOS.vharos[1],
+            color: 0x9fd08a,
+            mud: true,
+          });
+
+        if (R.id === 'escudos' && !espera) {
+          llega();
+        } else {
+          getHero().setDissolve(0);
+          P.cine = null;
         }
       });
     },

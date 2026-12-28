@@ -458,6 +458,41 @@ export function seal(color, form, r = 1.8) {
   return g;
 }
 
+/** hueco a otro sitio: centro negro, brazos que caen girando y un borde que quema. Mide un metro de radio */
+export function portal(rim = 0x7a5cff, deep = 0x2f6b3a) {
+  const m = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uT: { value: 0 },
+      uA: { value: new THREE.Color(rim) },
+      uB: { value: new THREE.Color(deep) },
+    },
+    vertexShader:
+      'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec2 v;uniform float uT;uniform vec3 uA,uB;${NOISE}void main(){
+float r=length(v),a=atan(v.y,v.x);
+float w=n3(vec3(cos(a)*2.2,sin(a)*2.2,uT*.7))*.16;float R=.80+w;
+if(r>1.)discard;
+float s=a+log(r+.06)*3.4+uT*2.6;
+float arms=n3(vec3(cos(s)*2.4,sin(s)*2.4,r*5.-uT*1.8));arms=pow(arms,2.2)*smoothstep(.10,.55,r);
+float fine=n3(vec3(cos(s*1.0)*6.,sin(s*1.0)*6.,r*12.-uT*3.));
+vec3 c=mix(uB,uA,smoothstep(.25,.8,r))*(arms*2.6+fine*fine*.5*smoothstep(.2,.7,r));
+float edge=exp(-abs(r-R)*16.);c+=uA*edge*3.2+vec3(.9,.85,1.)*exp(-abs(r-R)*48.)*1.4;
+float al=smoothstep(R+.10,R-.01,r)+edge*.9;
+gl_FragColor=vec4(c,clamp(al,0.,1.));
+#include <colorspace_fragment>
+}`,
+  });
+  const q = mesh(new THREE.PlaneGeometry(2, 2), m, false);
+  q.renderOrder = 4;
+  q.frustumCulled = false;
+  q.userData.tick = (dt) => {
+    m.uniforms.uT.value += dt;
+  };
+  return q;
+}
+
 /** Una muestra de cada objeto de las mecánicas, escondida: así su material ya está preparado cuando haga falta. */
 export function samples() {
   const g = new THREE.Group();
@@ -475,6 +510,8 @@ export function samples() {
     water(1),
     dome(0.1, 0xffffff),
     disc(0, 0.1, 0xffffff),
+    seal(0xffffff, 'circulo', 0.1),
+    portal(),
   );
   g.position.y = -40;
   return g;
