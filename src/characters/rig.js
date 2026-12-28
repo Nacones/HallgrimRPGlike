@@ -1,5 +1,6 @@
 // Esqueleto humanoide + poses guiadas por IK + animador. Compartido por heroe y enemigos.
 import * as THREE from 'three';
+import { RIM_LIGHT, SKIN_LIGHT } from './skin-light.js';
 import { MOCAP } from '../data/mocap-data.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -3089,12 +3090,16 @@ if(uDis>0.){float d=n3(vP*14.)*.7+n3(vP*40.)*.3;if(d<uDis)discard;}`,
 if(uDis>0.){float d=n3(vP*14.)*.7+n3(vP*40.)*.3;totalEmissiveRadiance+=vec3(1.,.35,.08)*4.*smoothstep(.06,0.,d-uDis);}`,
       )
       .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>\n${SKIN_LIGHT('kd==1')}${RIM_LIGHT}`,
+      )
+      .replace(
         '#include <opaque_fragment>',
         'outgoingLight=mix(outgoingLight,uFlashC,uFlash);\n#include <opaque_fragment>',
       );
   };
 
-  m.customProgramCacheKey = () => 'sculpt4';
+  m.customProgramCacheKey = () => 'sculpt5';
   return m;
 }
 

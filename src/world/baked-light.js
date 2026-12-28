@@ -1,6 +1,7 @@
 // HALLGRIM — luz horneada. Todas las luces fijas de una sala (fuego, velas, lava, ventanales, setas…) se calculan UNA vez, con sus sombras, en un mapa visto desde arriba:
 // textura A = color de la luz + oclusión de contacto; textura B = dirección dominante. Suelo, muros, objetos y personajes la leen con dos muestras, cueste lo que cueste la sala.
 import * as THREE from 'three';
+import { CAUSTIC, MIRROR, NW, WU } from './water-light.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 export const NLAMP = 40;
@@ -23,8 +24,8 @@ export const LU = {
   uHe: { value: new THREE.Vector4(0, 0, 0, 0.7) },
 };
 
-const PARS = `uniform sampler2D tLA,tLB;uniform mat4 uVI;uniform float uLE,uLK;uniform vec4 uHe;`;
-const FLOORPARS = `uniform vec4 uCh[${NCH}];uniform int uChN;`;
+const PARS = `uniform sampler2D tLA,tLB;uniform mat4 uVI;uniform float uLE,uLK;uniform vec4 uHe;uniform vec4 uWa[${NW}];uniform int uWn;vec3 gLa=vec3(0.),gLd=vec3(0.,1.,0.);${CAUSTIC}`;
+const FLOORPARS = `uniform vec4 uCh[${NCH}];uniform int uChN;${MIRROR}`;
 const body = (
   floor,
 ) => `{ vec3 lW=(uVI*vec4(-vViewPosition,1.)).xyz,lN=normalize((uVI*vec4(normal,0.)).xyz),lV=normalize(uVI[3].xyz-lW);
@@ -38,7 +39,11 @@ const body = (
      : 'reflectedLight.directDiffuse+=vec3(.27,.36,.56)*max(0.,dot(lN,vec3(-.70,.46,-.54)))*.62*material.diffuseContribution;la.rgb=la.rgb*mix(1.35,.42,smoothstep(1.6,6.5,lW.y));'
  }
  float nd=dot(lN,lD);nd=mix(.42+.30*lN.y,max(0.,nd*${floor ? '.86+.14' : '.72+.28'}),conf);
- vec3 Hh=normalize(lD+lV);float gl=1.-roughnessFactor,sp=pow(max(0.,dot(lN,Hh)),mix(10.,150.,gl*gl))*(.10+2.6*gl*gl)*conf;${floor ? 'reflectedLight.indirectSpecular+=(la.rgb*.16+vec3(.020,.026,.036))*gWet*(.35+.65*pow(1.-max(0.,dot(lN,lV)),2.));' : ''}
+ vec3 Hh=normalize(lD+lV);float gl=1.-roughnessFactor,sp=pow(max(0.,dot(lN,Hh)),mix(10.,150.,gl*gl))*(.10+2.6*gl*gl)*conf;${floor ? 'reflectedLight.indirectSpecular+=(la.rgb*.16+vec3(.020,.026,.036))*gWet*(.35+.65*pow(1.-max(0.,dot(lN,lV)),2.));if(uRS>0.&&gWet>.03)reflectedLight.indirectSpecular+=mirror(lW.xz,lN.xz*.05)*smoothstep(.03,.7,gWet)*(.55+.45*pow(1.-max(0.,dot(lN,lV)),3.));' : ''}
+ gLa=la.rgb*uLK;gLd=normalize((vec4(lD,0.)*uVI).xyz+vec3(0.,0.,1e-4));
+ // cáusticas: el agua devuelve luz al suelo, los muros y los cuerpos que tiene cerca
+ for(int i=0;i<${NW};i++){if(i>=uWn)break;vec2 cq=max(abs(lW.xz-uWa[i].xy)-uWa[i].zw,vec2(0.));float cd=length(cq)+max(lW.y,0.)*.45;if(cd>2.8)continue;
+  float ck=smoothstep(2.8,.15,cd)*${floor ? '1.' : '(.35+.65*clamp(.55-lN.y*.6,0.,1.))'};reflectedLight.directDiffuse+=caustic(lW.xz+lW.y*vec2(.55,.8))*ck*(la.rgb*.5+vec3(.03,.05,.06))*material.diffuseContribution;}
  reflectedLight.directDiffuse+=la.rgb*uLK*nd*material.diffuseContribution;reflectedLight.directSpecular+=la.rgb*uLK*sp*mix(vec3(.10),material.specularColorBlended*2.2,metalnessFactor); }`;
 
 function patch(s, m) {
@@ -53,6 +58,10 @@ function patch(s, m) {
 
   for (const k in LU) {
     s.uniforms[k] = LU[k];
+  }
+
+  for (const k in WU) {
+    s.uniforms[k] = WU[k];
   }
 
   s.fragmentShader =
@@ -193,6 +202,7 @@ export function bakeLight(
 /** cada fotograma: cámara y personajes que proyectan sombra de antorcha */
 export function updateLight(camera, t, hero, foes, k = 0.7) {
   LU.uVI.value.copy(camera.matrixWorld);
+  WU.uWt.value = t;
   LU.uLK.value = 0.965 + 0.022 * Math.sin(t * 9.1) + 0.018 * Math.sin(t * 21.7);
 
   if (hero) {

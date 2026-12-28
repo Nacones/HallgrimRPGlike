@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LU } from './baked-light.js';
+import { CAUSTIC, MIRROR, WU } from './water-light.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -40,17 +41,17 @@ export function stageFx(room) {
   });
   const agua = new THREE.ShaderMaterial({
     name: 'agua_sala',
-    uniforms: { ...base, tLA: LU.tLA, tLB: LU.tLB, uLE: LU.uLE },
+    uniforms: { ...base, tLA: LU.tLA, tLB: LU.tLB, uLE: LU.uLE, ...WU },
     transparent: true,
     depthWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: -4,
     vertexShader: VW,
-    fragmentShader: `uniform float uT,uLE;uniform vec3 uHero;uniform sampler2D tN,tLA,tLB;varying vec3 vW;varying vec2 v;varying vec3 vC;void main(){vec2 p=vW.xz;float e=min(min(v.x,1.-v.x),min(v.y,1.-v.y));e=v.y>1.5?1.:e;float sh=smoothstep(0.,.05,e+(texture2D(tN,p*.21).r-.5)*.05);if(sh<.02)discard;
+    fragmentShader: `${CAUSTIC}${MIRROR}uniform float uT,uLE;uniform vec3 uHero;uniform sampler2D tN,tLA,tLB;varying vec3 vW;varying vec2 v;varying vec3 vC;void main(){vec2 p=vW.xz;float e=min(min(v.x,1.-v.x),min(v.y,1.-v.y));e=v.y>1.5?1.:e;float sh=smoothstep(0.,.05,e+(texture2D(tN,p*.21).r-.5)*.05);if(sh<.02)discard;
      vec2 g=(texture2D(tN,p*.12+uT*vec2(.011,-.008)).rg-.5)*.20+(texture2D(tN,p.yx*.27-uT*vec2(.014,.009)).gr-.5)*.14;vec2 d=p-uHero.xz;float r=length(d);if(r<3.){g+=d/(r+.01)*sin(r*11.-uT*7.)*exp(-r*1.3)*.34*smoothstep(.1,.5,r);}
      vec3 N=normalize(vec3(g.x,1.,g.y)),V=normalize(cameraPosition-vW);float F=.03+.97*pow(1.-max(0.,dot(N,V)),4.);vec2 lu=p/uLE+.5;vec3 la=texture2D(tLA,lu+g*.03).rgb,lb=normalize(texture2D(tLB,lu).xyz+vec3(0.,.001,0.));
-     float ca=texture2D(tN,p*.42+g+uT*.013).r,cb=texture2D(tN,p.yx*.42-g-uT*.011).r;float cau=pow(1.-min(1.,abs(ca-cb)*6.),4.);
-     vec3 c=vC*(.05+.16*cau)+la*vC*(.35+cau*1.1)+la*pow(max(0.,dot(N,normalize(lb+V))),180.)*.7+(la*.30+vC*.22)*F;gl_FragColor=vec4(c,sh*(.62+.3*F));}`,
+     vec3 cau=caustic(p+g*2.2);
+     vec3 c=vC*(.05+.10*cau)+la*vC*(.35+cau*.55)+la*pow(max(0.,dot(N,normalize(lb+V))),180.)*.7+(la*.30+vC*.22)*F;vec3 rf=mirror(p,g*.10);float rk=.62+.38*F;c=mix(c,c*.72,step(.001,uRS))+rf*rk;gl_FragColor=vec4(c,min(1.,sh*(.62+.3*F+min(.3,dot(rf,vec3(.33))*rk*1.5))));}`,
   });
   const bruma = new THREE.ShaderMaterial({
     name: 'bruma',
@@ -108,7 +109,7 @@ export function stageFx(room) {
 
   return {
     list() {
-      return { haz: [], lava: [], agua: [], bruma: [] };
+      return { haz: [], lava: [], agua: [], bruma: [], pools: [] };
     },
     /** haz de luz entre una abertura (centro alto, medio ancho) y el suelo; 3 láminas cruzadas */
     haz(L, x, y, z, tx, tz, w, w2, c, vert) {
@@ -169,6 +170,7 @@ export function stageFx(room) {
       }
     },
     agua(L, x, z, w, d, c, y = 0.012) {
+      L.pools.push({ x, z, w, h: d });
       L.agua.push(col(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y, z), c));
     },
     bruma(L, hx, hz, c, deep) {

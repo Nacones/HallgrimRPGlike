@@ -42,6 +42,8 @@ const DEF = {
   destellos: false,
   brillo: 0.5,
   resplandor: 0.5,
+  reflejos: true,
+  niebla: true,
   hud: 0.5,
   vibra: 0.7,
   padZona: 0.3,

@@ -1,5 +1,6 @@
 // Lo que los guardianes ponen en la sala: esferas, quistes, cubos, estatuas, islas y agua.
 import * as THREE from 'three';
+import { CAUSTIC, MIRROR, WU } from '../../world/water-light.js';
 import { piece } from '../../world/egypt-pieces.js';
 
 const STONE = 0xb08a58;
@@ -204,13 +205,14 @@ export function water(size = 34, color = 0x0a4a48) {
       uR: { value: 40 },
       uC: { value: new THREE.Color(color) },
       uA: { value: 0.86 },
+      ...WU,
     },
     vertexShader:
       'varying vec3 vP;void main(){vP=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}',
-    fragmentShader: `varying vec3 vP;uniform float uT,uR,uA;uniform vec3 uC;${NOISE}void main(){
+    fragmentShader: `varying vec3 vP;uniform float uT,uR,uA;uniform vec3 uC;${NOISE}${CAUSTIC}${MIRROR}void main(){
 vec2 q=vP.xz;float w=n3(vec3(q*1.1+vec2(uT*.35,-uT*.2),uT*.35)),w2=n3(vec3(q*2.7-vec2(uT*.5,uT*.3),uT*.6+7.));
 float d=length(q)+(w-.5)*.9-uR;if(d<0.)discard;float foam=exp(-d*3.2),l=pow(1.-abs(w*2.-1.),9.)+.6*pow(1.-abs(w2*2.-1.),12.);
-vec3 c=uC*(.55+.7*w)+vec3(.35,.75,.7)*l*.55+vec3(.75,.9,.86)*foam*.75;gl_FragColor=vec4(c,min(1.,uA*smoothstep(0.,.5,d)+foam*.6));
+vec3 c=uC*(.55+.7*w)+vec3(.35,.75,.7)*l*.55+vec3(.75,.9,.86)*foam*.75;c+=caustic(q+w)*vec3(.05,.13,.11)*exp(-max(d,0.)*.25)+mirror(q,vec2(w-.5,w2-.5)*.05)*.55;gl_FragColor=vec4(c,min(1.,uA*smoothstep(0.,.5,d)+foam*.6));
 #include <colorspace_fragment>
 }`,
   });

@@ -1,6 +1,7 @@
 // Material físico de los campeones: mapas PBR, piel con luz que se cuela, tela con pelusa, pelo con brillo alargado.
 import * as THREE from 'three';
 import { DQ_GLSL, DQ_NOR, DQ_POS } from './rig.js';
+import { RIM_LIGHT, SKIN_LIGHT } from './skin-light.js';
 import { BLANK } from './champion-assets.js';
 
 const NOISE = `
@@ -128,7 +129,8 @@ if(kd==1)material.specularColor=vec3(.028);if(kd==8){material.roughness=lidOn?.5
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
 if(kd==1){vec3 dd=reflectedLight.directDiffuse/max(material.diffuseColor,vec3(.02));float l=dot(dd,vec3(.33));
-reflectedLight.directDiffuse*=mix(vec3(1.35,.86,.72),vec3(1.),smoothstep(.0,.75,l));reflectedLight.indirectDiffuse*=vec3(1.08,.98,.94);}`,
+reflectedLight.directDiffuse*=mix(vec3(1.35,.86,.72),vec3(1.),smoothstep(.0,.75,l));reflectedLight.indirectDiffuse*=vec3(1.08,.98,.94);}
+${SKIN_LIGHT('kd==1')}${RIM_LIGHT}`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -142,7 +144,7 @@ if(uDis>0.)totalEmissiveRadiance+=vec3(1.,.35,.08)*4.*smoothstep(.06,0.,dN-uDis)
       );
   };
 
-  m.customProgramCacheKey = () => (legs ? 'champion11l' : 'champion4');
+  m.customProgramCacheKey = () => (legs ? 'champion12l' : 'champion5');
 
   /** cambia los mapas sin recompilar */
   m.userData.setMaps = (t) => {

@@ -1,6 +1,8 @@
 // HALLGRIM — posproceso propio, sin EffectComposer: escena MSAA → (½) oclusión + aire iluminado → resplandor progresivo → UN pase final.
 // setScale(s) solo cambia viewport y scissor: no recrea memoria. Todo son uniformes: cambiar de calidad no recompila.
 import * as THREE from 'three';
+import { WU, createMirror } from '../world/water-light.js';
+import { LU } from '../world/baked-light.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -16,7 +18,18 @@ vec3 vp(vec2 u){return vt(px2(u));}`;
 const SANO =
   'vec3 sano(vec3 c){return all(greaterThanEqual(c,vec3(-6e4)))&&all(lessThanEqual(c,vec3(6e4)))?c:vec3(0.);}';
 // rgb = luz dispersada en la bruma por fuegos y hechizos (integral analítica) · a = oclusión
-const AIR = `${VP}${SANO}uniform vec2 uP;uniform float uN,uAO;uniform vec4 uL[${NL}];uniform vec3 uC[${NL}];varying vec2 v;
+// Niebla con volumen: se recorre el tramo del rayo que cruza la bruma baja y en cada paso se pregunta si la luna llega
+// y cuánta luz de fuego hay. Lo que tapa un pilar deja su sombra en el aire.
+const FOG = `uniform highp sampler2DShadow tSh;uniform sampler2D tLA,tFN;uniform mat4 uVI,uSM;uniform vec3 uMoon,uFogC;uniform float uLE,uVol,uFT,uFogK;
+vec3 fog(vec3 p,float j){vec3 o=uVI[3].xyz,w=(uVI*vec4(p,1.)).xyz,d=w-o;float L=length(d);d/=L;float yt=4.6;if(o.y>yt&&w.y>yt)return vec3(0.);
+ float a=o.y>yt?(yt-o.y)/d.y:0.,s=min(L-a,11.);if(s<=0.)return vec3(0.);a=L-s;float st=s/uVol;vec3 c=vec3(0.);
+ for(int i=0;i<14;i++){float fi=float(i);if(fi>=uVol)break;vec3 q=o+d*(a+(fi+j)*st);
+  float n=texture2D(tFN,q.xz*.031+vec2(uFT*.006,-uFT*.004)+q.y*.02).r*.65+texture2D(tFN,q.zx*.083-vec2(uFT*.011,uFT*.003)+q.y*.05).g*.35;
+  float den=exp(-max(q.y,0.)*.52)*smoothstep(.30,.72,n)*2.2+.04;vec4 m=uSM*vec4(q,1.);vec3 u=m.xyz/m.w;
+  float lit=any(lessThan(u.xy,vec2(0.)))||any(greaterThan(u.xy,vec2(1.)))||u.z>1.?1.:texture(tSh,vec3(u.xy,u.z-.002));
+  vec2 lu=q.xz/uLE+.5,le=step(abs(lu-.5),vec2(.47));vec3 la=texture2D(tLA,lu).rgb*exp(-max(q.y-.6,0.)*.75)*le.x*le.y;la/=1.+dot(la,vec3(.35));c+=(uMoon*lit+uFogC+la*.045)*den;}
+ return c*st*uFogK;}`;
+const AIR = `${VP}${SANO}${FOG}uniform vec2 uP;uniform float uN,uAO;uniform vec4 uL[${NL}];uniform vec3 uC[${NL}];varying vec2 v;
 void main(){ivec2 T=px2(v);vec3 p=vt(T);float ao=1.;
  if(uAO>0.){
   vec3 r=vt(T+ivec2(1,0))-p,l=p-vt(T-ivec2(1,0)),t=vt(T+ivec2(0,1))-p,b=p-vt(T-ivec2(0,1));
@@ -30,6 +43,7 @@ void main(){ivec2 T=px2(v);vec3 p=vt(T);float ao=1.;
  float L=length(p);vec3 rd=p/L,air=vec3(0.);
  for(int i=0;i<${NL};i++){if(uL[i].w<=0.)continue;vec3 q=uL[i].xyz;float b=dot(q,rd);float h2=max(dot(q,q)-b*b,.0)+.12;float h=sqrt(h2);
   float I=(atan((L-b)/h)+atan(b/h))/h;float f=smoothstep(uL[i].w,0.,h);air+=uC[i]*I*f*f;}
+ if(uVol>0.)air+=fog(p,fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))));
  gl_FragColor=vec4(sano(air),ao>=0.&&ao<=1.?ao:1.);}`;
 const BLUR = `${VP}uniform sampler2D tS;uniform vec2 uPx;varying vec2 v;
 void main(){float z=vp(v).z;vec4 s=vec4(0.);float w=0.;
@@ -85,6 +99,8 @@ const Q = {
     msaa: 4,
     sh: 4096,
     ao: 10,
+    vol: 12,
+    ref: [0.5, 1],
     sharp: 0.13,
     fxaa: 0,
     cap: 2,
@@ -95,6 +111,8 @@ const Q = {
     msaa: 2,
     sh: 2048,
     ao: 6,
+    vol: 7,
+    ref: [0.34, 2],
     sharp: 0.12,
     fxaa: 1,
     cap: 1.25,
@@ -161,7 +179,21 @@ export function createPost(renderer, scene, camera) {
     uAO: U(1),
     uL: U(Lp),
     uC: U(Lc),
+    tSh: U(null),
+    tLA: LU.tLA,
+    uLE: LU.uLE,
+    uVI: U(camera.matrixWorld),
+    uSM: U(new THREE.Matrix4()),
+    uMoon: U(new THREE.Vector3()),
+    uFogC: U(new THREE.Vector3()),
+    tFN: U(null),
+    uVol: U(0),
+    uFT: U(0),
+    uFogK: U(0),
   });
+  const mirror = createMirror(renderer, scene, camera, LU);
+  /** lo que el jugador deja encendido en Opciones */
+  const wish = { reflejos: true, niebla: true };
   const mBlur = mat(BLUR, {
     tDepth: uD,
     uPI,
@@ -338,6 +370,7 @@ export function createPost(renderer, scene, camera) {
     u.uSharp.value = q.sharp;
     u.uFxaa.value = q.fxaa;
     mAir.uniforms.uN.value = q.ao || 1;
+    mirror.set(...(wish.reflejos && q.ref ? q.ref : [0]));
     scene.userData.setShadowQuality?.(q.sh, !!q.point);
     setSize(W, H, DPR);
   }
@@ -355,6 +388,7 @@ export function createPost(renderer, scene, camera) {
     const ac = renderer.autoClear;
     const sa = renderer.shadowMap.autoUpdate;
     renderer.autoClear = true;
+    mirror.update(fw * scale, fh * scale, !!scene.userData.mirror);
     renderer.setRenderTarget(main);
     renderer.render(scene, camera);
     renderer.autoClear = false;
@@ -376,6 +410,25 @@ export function createPost(renderer, scene, camera) {
       } else {
         Lp[i].w = 0;
       }
+    }
+
+    const moon = scene.userData.moon;
+    const sh = moon?.shadow.map?.depthTexture;
+    const fg = scene.userData.fog;
+    const vol = wish.niebla && fg && sh && scene.userData.noise ? q.vol || 0 : 0;
+    const M = mAir.uniforms;
+    M.uVol.value = wide ? Math.min(vol, 6) : vol;
+
+    if (vol) {
+      M.tSh.value = sh;
+      M.tFN.value = scene.userData.noise;
+      M.uSM.value.copy(moon.shadow.matrix);
+      const k = moon.intensity * 0.0135;
+      M.uMoon.value.set(moon.color.r * k, moon.color.g * k, moon.color.b * k);
+      M.uFogC.value.set(...(fg.warm ? [0.003, 0.0022, 0.0015] : [0.0014, 0.0019, 0.0028]));
+      M.uFT.value = WU.uWt.value;
+      M.uFogK.value = fg.k * 0.42;
+      any = true;
     }
 
     const ao = aoOn && q.ao > 0;
@@ -480,6 +533,9 @@ export function createPost(renderer, scene, camera) {
         u.uBloom.value = v;
       } else if (k === 'ao') {
         aoOn = !!v;
+      } else if (k in wish) {
+        wish[k] = !!v;
+        mirror.set(...(wish.reflejos && q.ref ? q.ref : [0]));
       } else if (k === 'sharp') {
         u.uSharp.value = v;
       } else if (u[k]) {

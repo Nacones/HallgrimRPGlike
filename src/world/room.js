@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V3, rnd, R, clamp, sm, block, hull, horn, xf, Bag, setSeed } from './room-geometry.js';
 import { bakeLight } from './baked-light.js';
+import { CAUSTIC, MIRROR, WU, setPools } from './water-light.js';
 import {
   NOISE,
   makeTextures,
@@ -31,6 +32,7 @@ export function createRoom(scene, renderer) {
   const T1 = performance.now();
   tex.runes = runeAtlas();
   const S = makeShared(tex);
+  scene.userData.noise = S.tN.value;
   const time = S.uT;
   const hero = S.uHero;
   const pix = { value: 360 };
@@ -111,6 +113,15 @@ export function createRoom(scene, renderer) {
   const colliders = [];
   const col = (x, z, r) => colliders.push({ x, z, r });
   const WATER = { x: 13.2, z: -12.8, rx: 7.2, rz: 6.6 };
+
+  /** la arena vuelve a mandar: su balsa, sus reflejos y su niebla */
+  function wetArena() {
+    setPools([{ x: WATER.x, z: WATER.z, w: WATER.rx * 1.6, h: WATER.rz * 1.6 }]);
+    scene.userData.mirror = true;
+    scene.userData.fog = { k: 1 };
+  }
+
+  wetArena();
   const wet = (x, z) =>
     sm(1.15, 0.75, Math.hypot((x - WATER.x) / WATER.rx, (z - WATER.z) / WATER.rz));
 
@@ -2275,10 +2286,11 @@ export function createRoom(scene, renderer) {
         tN: S.tN,
         uL: { value: [l0, l1] },
         uM: { value: V3(-0.42, 0.8, -0.43).normalize() },
+        ...WU,
       },
       vertexShader:
         'varying vec3 vW;varying vec2 vQ;void main(){vQ=uv*2.-1.;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}',
-      fragmentShader: `uniform float uT;uniform vec3 uHero,uL[2],uM;uniform vec4 uDr[${ND}];uniform sampler2D tN;varying vec3 vW;varying vec2 vQ;${RIPPLE_WATER}
+      fragmentShader: `uniform float uT;uniform vec3 uHero,uL[2],uM;uniform vec4 uDr[${ND}];uniform sampler2D tN;varying vec3 vW;varying vec2 vQ;${CAUSTIC}${MIRROR}${RIPPLE_WATER}
       void main(){vec2 p=vW.xz;float sh=1.-(length(vQ)*1.3+(texture2D(tN,p*.055).r-.5)*.9);if(sh<=0.)discard;
         vec4 a=texture2D(tN,p*.115+vec2(uT*.011,-uT*.007)),b=texture2D(tN,p.yx*.23+vec2(-uT*.013,uT*.010));
         vec2 g=(a.rg-.5)*.16+(b.gr-.5)*.12;float foam=0.;
@@ -2289,6 +2301,7 @@ export function createRoom(scene, renderer) {
         vec3 c=vec3(.0035,.0075,.012)+vec3(.012,.028,.045)+mix(vec3(.05,.075,.12),vec3(.02,.03,.05),smoothstep(.2,.9,R.y))*(F*2.2+.10+.45*(a.g*b.r-.22));
         c+=vec3(.42,.58,.85)*pow(max(0.,dot(R,uM)),260.)*.45;
         for(int i=0;i<2;i++){vec3 L=uL[i]-vW;float D=dot(L,L);c+=vec3(1.,.42,.12)*(pow(max(0.,dot(R,L*inversesqrt(D))),24.)*9./(6.+D)+.10/(4.+D));}
+        c+=caustic(p+g*2.)*vec3(.05,.085,.12)+mirror(p,g*.10)*(.24+.76*F);
         c+=vec3(.12,.2,.28)*(foam+smoothstep(.07,.015,sh)*.22);
         gl_FragColor=vec4(c,smoothstep(0.,.05,sh)*(.5+.3*smoothstep(.05,.45,sh)));}`,
     });
@@ -3300,6 +3313,7 @@ export function createRoom(scene, renderer) {
     S,
     sites,
     setStage,
+    wetArena,
     flameMat,
     clothMat,
     decalMap,

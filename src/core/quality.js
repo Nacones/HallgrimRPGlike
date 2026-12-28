@@ -109,6 +109,10 @@ export function applyOption(k, v) {
     post.set('exposure', 0.72 + 0.56 * v);
   }
 
+  if (k === 'reflejos' || k === 'niebla') {
+    post.set(k, v);
+  }
+
   if (k === 'resplandor') {
     post.set('bloom', 0.18 * v);
   }

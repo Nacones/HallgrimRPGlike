@@ -85,6 +85,8 @@ export const options = {
   destellos: false,
   brillo: 0.5,
   resplandor: 0.5,
+  reflejos: true,
+  niebla: true,
   vozVol: 0.85,
   subtitulos: true,
   vibra: 0.7,

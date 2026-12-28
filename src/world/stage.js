@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V3, R, rnd, clamp, sm, vn, block, horn, xf, Bag, setSeed } from './room-geometry.js';
 import { bond, medallion, frame, pave, cut } from './stage-floor.js';
+import { setPools } from './water-light.js';
 import { stageFx } from './stage-effects.js';
 import { canvas } from './room-textures.js';
 
@@ -1903,6 +1904,7 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
       decals,
       light: { ext: Math.max(hx, hz) * 2 + 2, hx, hz, lamps, gobos, cols: col },
       mask: maskTex(T, d.seed),
+      pools: L.pools,
     };
   }
 
@@ -1931,6 +1933,10 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
       q.geometry.dispose();
     }
 
+    setPools(s.pools);
+    // en la tierra del sol todo está seco: solo hay reflejo donde hay agua
+    scene.userData.mirror = d.act !== 2 || !!d.wet || s.pools.length > 0;
+    scene.userData.fog = { k: d.act === 2 ? 0.75 : 1, warm: d.act === 2 };
     CFG.hx = d.hx;
     CFG.hz = d.hz;
     CFG.cut = d.cut || 0;
@@ -1985,6 +1991,7 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
       leave();
       CFG.hx = CFG.hz = CFG.bounds = ctx.bounds = 19.3;
       CFG.cut = 0;
+      room.wetArena();
       room.setStage(null);
     },
     openGate(s, v = true) {

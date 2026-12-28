@@ -60,6 +60,18 @@ export const OPTS = {
     ],
     ['brillo', 'Brillo', 'Súbelo si las sombras te comen los detalles.', 's'],
     ['resplandor', 'Resplandor', 'Fuerza del halo de fuego, magia y grietas.', 's'],
+    [
+      'reflejos',
+      'Reflejos en el agua',
+      'La sala se refleja en charcos y estanques. En calidad alta y ultra.',
+      'b',
+    ],
+    [
+      'niebla',
+      'Niebla con volumen',
+      'La luz atraviesa la bruma y los pilares dejan su sombra en el aire. En calidad alta y ultra.',
+      'b',
+    ],
     ['hud', 'Tamaño de la interfaz', 'Escala de vida, habilidades y textos de combate.', 's'],
   ],
   Sonido: [

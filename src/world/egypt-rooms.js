@@ -786,6 +786,7 @@ export const EGYPT_ROOMS = {
 
   estanque: {
     act: 2,
+    wet: true,
     theme: 'estanque',
     name: 'El Estanque de Sobek',
     lema: 'El río le debe dientes. Él cobra en pies',
