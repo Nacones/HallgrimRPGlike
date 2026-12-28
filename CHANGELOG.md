@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.21.1
+
+- El golpe débil vuelve a encadenarse solo mientras el botón siga apretado, con todos los campeones y también con el control. Se quita el respiro obligado entre golpes.
+
 ## 0.21.0
 
 Volver a jugar: cada partida es distinta y deja algo para la siguiente.

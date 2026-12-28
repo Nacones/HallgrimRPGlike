@@ -11,8 +11,6 @@ export const CFG = {
   stamina: 100,
   staRegen: 20,
   parryWindow: 0.2,
-  /** respiro tras cada golpe débil, en segundos (el doble al cerrar la serie) */
-  lightPause: 0.14,
   maxEnemies: 40,
   cam: [14.6, 17.2, 14.6],
   radius: 0.42,

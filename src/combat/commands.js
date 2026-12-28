@@ -170,7 +170,7 @@ export const commands = {
     const k = game.basic.l[i];
     player.chain = (i + 1) % 3;
     player.chainT = 1.1;
-    const a = startAction('light' + (i + 1), {
+    startAction('light' + (i + 1), {
       speed: k.spd,
       trail: trailColor(),
       lunge: k.lunge,
@@ -194,8 +194,6 @@ export const commands = {
         }
       },
     });
-    // un golpe por clic: tras cada uno hay un respiro, más largo al cerrar la serie
-    player.lightCd = a.et + (i === 2 ? CFG.lightPause * 2 : CFG.lightPause);
   },
   heavyStart() {
     // repetir el clic no reinicia una flecha que ya se está tensando
@@ -413,15 +411,6 @@ export function flushCommandBuffer(rdt) {
 
   game.buffered.t -= rdt;
   const c = game.buffered.c;
-
-  if (c === 'light' && player.lightCd > 0) {
-    // guarda el clic: sale en cuanto pasa la espera
-    if (game.buffered.t <= 0) {
-      game.buffered = null;
-    }
-
-    return;
-  }
 
   if (canAct() || (c === 'dash' && canCancel())) {
     game.buffered = null;

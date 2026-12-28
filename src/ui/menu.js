@@ -93,7 +93,7 @@ export const OPTS = {
 const CTL = [
   ['Moverse', 'W A S D', 'LS'],
   ['Apuntar', 'Mouse', 'RS'],
-  ['Golpe ligero (cadena de 3)', 'Clic izq.', 'RB'],
+  ['Golpe ligero (apretado se repite)', 'Clic izq.', 'RB'],
   ['Golpe pesado (mantén para cargar)', 'Clic der.', 'RT'],
   ['Bloquear y parar', 'Shift', 'LB'],
   ['Esquivar', 'Espacio', 'A'],

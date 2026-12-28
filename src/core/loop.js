@@ -14,7 +14,9 @@ import {
   talents,
   tasks,
   timers,
+  mouse,
 } from './state.js';
+import { canAct, requestCommand } from '../combat/commands.js';
 import { tmp, tmp2 } from './scratch.js';
 import { audio, camera, fx, openDoor, post, room, scene } from './engine.js';
 import { buffs } from '../combat/ability-kit.js';
@@ -88,6 +90,18 @@ export function step(rdt) {
   enemyContext.time = game.time;
   updateAim();
   guide.update(rdt);
+
+  // con el botón apretado, el golpe débil se encadena solo
+  if (
+    mouse.l &&
+    !game.buffered &&
+    canAct() &&
+    !player.blocking &&
+    !player.cine &&
+    !player.act?.charge
+  ) {
+    requestCommand('light');
+  }
 
   updatePlayer(dt, rdt);
 

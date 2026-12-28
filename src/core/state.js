@@ -109,8 +109,6 @@ export const player = {
   /** patada que toca mientras el arco está en el aire */
   kick: 0,
   bowOut: false,
-  /** respiro entre golpes débiles: uno por clic */
-  lightCd: 0,
   /** tras un golpe fuerte del suelo, los siguientes casi no duelen */
   groundT: 0,
 };
