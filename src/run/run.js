@@ -1,7 +1,7 @@
 // Partida de mazmorra: mapa, encuentros, niveles, oro, talentos, tienda, puntos de control y mecánicas de los jefes con la sala.
 import { resetBond } from '../combat/summons.js';
 import { ECOS, slotsOf } from '../core/config.js';
-import { markEnemy } from '../enemies/marked.js';
+import { MARKS, markEnemy } from '../enemies/marked.js';
 import { godReady, loadEgypt, loadGod } from '../enemies/egypt.js';
 import { createScenes } from './scenes.js';
 import { LEMA } from '../ui/broken-clock.js';
@@ -43,6 +43,10 @@ import {
 } from './economy.js';
 import { powerFor, powerOf } from './power.js';
 import { createChest } from './chest.js';
+import { createDoors } from './doors.js';
+import { createTable } from './table.js';
+import { FAVOR, PRIZES, dice, doorsFor } from './paths.js';
+import { WORTH, createMemories, relicPool } from './memories.js';
 import { PLENTY, createWorkshop, depthOf, loadout } from './workshop.js';
 import { ENEMY_TYPES } from '../enemies/enemy.js';
 import { preloadSet, wearSet } from '../player/wardrobe.js';
@@ -84,6 +88,20 @@ const NUEVO = () => ({
   frascos: {},
   devueltas: false,
   nueve: false,
+  /** de aquí sale el reparto de las puertas */
+  semilla: (Math.random() * 2 ** 31) | 0,
+  /** la puerta elegida: { prize, to, risk, n }. Se borra al cobrarla */
+  paso: null,
+  /** veces que se cambiaron los premios de cada sala, y tierras donde ya se hizo */
+  cambios: {},
+  manos: {},
+  favor: false,
+  /** juramentos de esta partida, recuerdos ganados y salas que ya los dieron */
+  jura: [],
+  recuerdos: 0,
+  recordado: {},
+  /** tierras donde Mala hierba ya salvó una vez */
+  aguante: {},
   sn: Math.random() < 0.5 ? 'guerrero' : 'picaro',
 });
 const TAU = Math.PI * 2;
@@ -221,6 +239,12 @@ export function createRun(X) {
     ...NUEVO(),
   };
   let ent = null;
+  /** Hora corta: latidos que quedan en la acometida y refuerzos que ya vinieron */
+  const HORA = 50;
+  let prisa = HORA;
+  let tarde = 0;
+  /** la primera poción de la sala sigue sin beberse */
+  let sorbo = true;
   let cola = [];
   let gota = 0;
   let addT = 3;
@@ -595,7 +619,135 @@ export function createRun(X) {
       stats(0);
     },
     cards: (ops) => panels.botin(ops),
+    pool: () => reliquias(),
   });
+
+  // ---------------- recuerdos: lo que queda para la próxima partida
+  const memo = createMemories();
+  /** la mesa solo cuenta en las partidas de verdad */
+  const lleno = (id) => R.active && !R.dev && !R.trialOn && memo.has(id);
+  const jura = (id) => R.active && R.jura.includes(id);
+  const reliquias = () =>
+    relicPool(Object.keys(REL), R.rel, R.dev ? ['reliquias1', 'reliquias2'] : memo.bowls);
+
+  /** `que` se recuerda una sola vez por partida */
+  function recuerda(que, n) {
+    if (R.dev || R.trialOn || R.recordado[que]) {
+      return;
+    }
+
+    R.recordado[que] = 1;
+    const k = memo.earn(n, R.jura);
+    R.recuerdos += k;
+
+    if (n > 1) {
+      X.after(3.2, () => R.active && ui.toast(`+${Math.round(k)} recuerdos para La mesa larga`));
+    }
+  }
+
+  const mesaL = createTable(X, { open: () => panels.mesa(), bowls: () => memo.bowls });
+
+  // ---------------- las tres puertas
+  const premiosDe = (id) =>
+    doorsFor(R.semilla, id, { swap: R.cambios[id] || 0, relics: reliquias().length > 0 });
+  const masAlla = (to) => (lleno('vista') ? premiosDe(to).map((q) => q.prize) : null);
+  const puertas = createDoors(X, {
+    layer: X.ui.cine.layer,
+    cross(o) {
+      sfx('swap');
+      R.paso = { prize: o.prize, to: o.to, risk: o.risk, n: o.n };
+      go(() => enter(o.to, o.side));
+    },
+  });
+
+  /** abre la salida: tres puertas si lo de delante se elige, la reja si no */
+  function salida() {
+    const d = ROOMS[R.id];
+    const L = premiosDe(R.id);
+
+    if (L.length) {
+      puertas.rise(L, d, masAlla);
+      return true;
+    }
+
+    for (const s of d.exits) {
+      stage.openGate(s);
+    }
+
+    return false;
+  }
+
+  const tierra = () => ROOMS[R.id]?.act ?? 1;
+  const puedeCambiar = () => puertas.on && lleno('cambio') && !R.manos[tierra()];
+
+  function cambiaPremios() {
+    R.manos[tierra()] = 1;
+    R.cambios[R.id] = (R.cambios[R.id] || 0) + 1;
+    puertas.swap(premiosDe(R.id));
+    save();
+  }
+
+  /** lo que se cobra al cruzar, y el riesgo que se aceptó */
+  function cruza() {
+    const o = R.paso;
+
+    if (!o || o.to !== R.id || o.visto) {
+      return;
+    }
+
+    o.visto = true;
+
+    if (o.prize === 'descanso') {
+      X.after(0.9, () => R.active && G.heal(P.maxHp * 0.5));
+    } else if (o.prize === 'favor') {
+      R.favor = true;
+      ui.toast('El usurero te debe un favor');
+    }
+
+    if (o.risk === 'sed') {
+      R.pot = Math.max(0, R.pot - 1);
+      ui.toast('Un frasco se queda en la puerta');
+    }
+
+    if (PRIZES[o.prize].ya) {
+      R.paso = null;
+    }
+  }
+
+  /** lo prometido por la puerta, al dejar la sala en paz */
+  function cobra() {
+    const o = R.paso;
+
+    if (!o || o.to !== R.id) {
+      return;
+    }
+
+    R.paso = null;
+
+    if (o.prize === 'oro') {
+      gain(o.n);
+      ui.toast(`+${o.n} de oro, lo que prometía la puerta`);
+    } else if (o.prize === 'don') {
+      R.pts++;
+      ui.cine.note('Un don', 'Lo que prometía la puerta');
+    } else if (o.prize === 'cofre') {
+      X.after(1.2, () => R.active && chest.drop());
+    } else if (o.prize === 'reliquia') {
+      const L = reliquias();
+      const id = L[(dice(R.semilla, `rel${R.id}`) * L.length) | 0];
+
+      if (id) {
+        R.rel[id] = 1;
+        ui.cine.note(REL[id][0], inHisWords(REL[id][1]));
+        fx.pillar?.(P.pos.clone().setY(0.03), { color: 0x7de8d4, h: 5, dur: 1 });
+      }
+    }
+
+    sfx('level_up', P.pos, { vol: 0.6 });
+  }
+
+  /** precio de hoy: lo que se juró y lo que el usurero debe */
+  const precio = (n) => Math.round(n * (jura('precio') ? 4 / 3 : 1) * (R.favor ? 1 - FAVOR : 1));
 
   /** los ecos aparecen y dicen su canto en cuanto la sala queda en paz; después se pueden volver a oír */
   const ecoListo = (t = 1.1) => {
@@ -741,7 +893,7 @@ export function createRun(X) {
     }
 
     {
-      const q = !nearShop && (chest.near() || FU.cerca());
+      const q = !nearShop && (chest.near() || FU.cerca() || mesaL.near());
 
       if (q) {
         return q;
@@ -775,8 +927,8 @@ export function createRun(X) {
       };
     }
 
-    if (nearShop) {
-      return null;
+    if (!nearShop && puertas.close() && puedeCambiar()) {
+      return { p: t1.copy(P.pos).setY(2.6), l: 'Cambiar los premios', f: cambiaPremios };
     }
 
     return null;
@@ -785,13 +937,9 @@ export function createRun(X) {
   const despeja = () => {
     const d = ROOMS[R.id];
     R.cleared = true;
-
-    for (const s of d.exits) {
-      stage.openGate(s);
-    }
-
+    const elige = salida();
     sfx('parry', P.pos, { vol: 0.6, pitch: 0.6 });
-    G.heal(P.maxHp * 0.16);
+    G.heal(P.maxHp * (R.rel.costura ? 0.41 : 0.16));
     R.pot = Math.min(R.potMax, R.pot + 1);
 
     {
@@ -799,27 +947,31 @@ export function createRun(X) {
 
       if (i >= 0 && !R.frascos[R.id] && !R.trialOn) {
         const h = HEROES.filter((q) => q !== getCls())[i];
-        const L = Object.keys(REL).filter((q) => !R.rel[q]);
+        const L = reliquias();
         X.after(0.7, () => R.active && FU.pon({ h, rel: L[(Math.random() * L.length) | 0] }));
       }
     }
 
     avanza();
+    cobra();
+    recuerda(R.id, WORTH.sala);
     ecoListo();
     save();
     panels.banner(
-      cantoDe(R.id) || 'La reja se abre',
-      d.exits.length > 1
-        ? d.exits
-            .map(
-              (s) =>
-                (s === 'n' ? 'Al fondo' : 'A la izquierda') +
-                ': ' +
-                ROOMS[d.next[s]].name +
-                (ROOMS[d.next[s]].tag ? '. ' + ROOMS[d.next[s]].tag : ''),
-            )
-            .join('\n')
-        : 'La reja se ha abierto',
+      cantoDe(R.id) || (elige ? 'Tres puertas' : 'La reja se abre'),
+      elige
+        ? 'Cada una enseña lo que paga. Cruza una'
+        : d.exits.length > 1
+          ? d.exits
+              .map(
+                (s) =>
+                  (s === 'n' ? 'Al fondo' : 'A la izquierda') +
+                  ': ' +
+                  ROOMS[d.next[s]].name +
+                  (ROOMS[d.next[s]].tag ? '. ' + ROOMS[d.next[s]].tag : ''),
+              )
+              .join('\n')
+          : 'La reja se ha abierto',
     );
   };
 
@@ -1424,7 +1576,8 @@ export function createRun(X) {
           (1 + PASO.v * (+R.vup[OFICIO + 'v'] || 0)),
       ) +
       (R.devueltas ? Object.keys(R.piedras).length * 6 : 0) +
-      gb.hp;
+      gb.hp +
+      (lleno('vida') ? 10 : 0);
     P.pulsoMax = keepsVigil(getCls()) ? VIGIL.max : (R.nueve ? 125 : 100) + gb.pulse;
     P.staMax = CUERPO[getCls()].sta + gb.sta;
     P.pow = (1 + (vigor - 1) * 0.04) * (1 + (R.upg.filo || 0) * 0.08) * (1 + gb.pow);
@@ -1643,6 +1796,12 @@ export function createRun(X) {
       return 'Los ecos hablan';
     }
 
+    if (puertas.on) {
+      return puedeCambiar()
+        ? 'Cruza una puerta, o cambia los premios'
+        : 'Cruza una de las tres puertas';
+    }
+
     return d.hint || (d.exits.length > 1 ? 'Elige una puerta' : 'La reja está abierta');
   }
 
@@ -1773,6 +1932,7 @@ export function createRun(X) {
 
     quitaEntrada();
     clearAll();
+    puertas.clear();
     PR.usar(null);
     prueba = null;
     ecoOn = false;
@@ -1861,15 +2021,22 @@ export function createRun(X) {
     }
 
     if (d.shop || d.arena) {
-      const L = Object.keys(REL)
-        .filter((q) => !R.rel[q])
-        .sort(() => Math.random() - 0.5);
-      R.oferta = L.slice(0, 2);
+      const L = reliquias().sort(() => Math.random() - 0.5);
+      R.oferta = L.slice(0, lleno('mostrador') ? 3 : 2);
       R.precioRel = relicPrice(LEG[id] ?? 0);
     }
 
     FU.entra(id, d);
     chest.enters(id);
+    mesaL.enters(id === 'umbral' && !R.trialOn && !R.dev);
+    cruza();
+    sorbo = true;
+    prisa = HORA;
+    tarde = 0;
+
+    if (R.rel.vela) {
+      P.pulso = Math.max(P.pulso || 0, P.pulsoMax * 0.5);
+    }
 
     if (d.prueba) {
       prueba = PR.usar(d.prueba);
@@ -1907,9 +2074,7 @@ export function createRun(X) {
     }
 
     if (R.cleared) {
-      for (const s of d.exits) {
-        stage.openGate(s);
-      }
+      salida();
     }
 
     if (d.titan) {
@@ -1991,6 +2156,17 @@ export function createRun(X) {
     });
   }
 
+  /** se apagó la tercera vela: la partida termina y los recuerdos se quedan */
+  function ultimaVela() {
+    ui.hideDeath();
+
+    try {
+      localStorage.removeItem(KEY);
+    } catch {}
+
+    panels.victory(R, true);
+  }
+
   /** jefe suelto del modo desarrollo: cae, se despide y termina */
   function finSolo(e) {
     R.cleared = true;
@@ -2028,6 +2204,7 @@ export function createRun(X) {
     R.cleared = true;
     avanza();
     R.dioses = [...new Set([...R.dioses, e.type])];
+    recuerda(e.type, WORTH.dios);
     save();
 
     X.after(4.6, () => R.active && chest.drop());
@@ -2045,12 +2222,8 @@ export function createRun(X) {
 
           abierta = true;
 
-          for (const s of ROOMS[sala].exits) {
-            stage.openGate(s);
-          }
-
           sfx('quake', P.pos);
-          ui.toast('La reja está abierta');
+          ui.toast(salida() ? 'Tres puertas se alzan' : 'La reja está abierta');
         };
         scenes.fall(e, a[0], a[1], abre);
         // si algo corta la escena, la reja se abre igual
@@ -2075,6 +2248,8 @@ export function createRun(X) {
     const d = ROOMS[R.id];
     wave++;
     marcados = 0;
+    prisa = HORA;
+    tarde = 0;
 
     if (wave >= d.waves.length) {
       despeja();
@@ -2450,6 +2625,14 @@ export function createRun(X) {
         dev: s?.dev || null,
       });
 
+      if (!s && !R.dev && !R.trialOn) {
+        R.jura = memo.oaths;
+
+        if (memo.has('frasco')) {
+          R.pot = ++R.potMax;
+        }
+      }
+
       if (s) {
         if (s.tPhase) {
           R.tPhase = s.tPhase;
@@ -2544,6 +2727,8 @@ export function createRun(X) {
       panels.fade(0);
       espera = false;
       FU.entra('', {});
+      puertas.clear();
+      mesaL.enters(false);
       cola = [];
       audio.zona?.('');
       R.active = false;
@@ -2674,6 +2859,7 @@ export function createRun(X) {
       }
 
       avanza();
+      recuerda('vharos', WORTH.vharos);
       audio.setBoss?.(false);
       ctx.dim(1);
       ui.cine.title('Vharos', ADIOS.vharos[1]);
@@ -2696,6 +2882,7 @@ export function createRun(X) {
       }
 
       avanza();
+      recuerda('anomalia', WORTH.anomalia);
 
       if (R.trialOn) {
         X.after(1.4, () => panels.victory(R));
@@ -2733,6 +2920,12 @@ export function createRun(X) {
       });
     },
     respawn() {
+      if (jura('velas') && R.deaths >= 2) {
+        R.deaths = 3;
+        ultimaVela();
+        return;
+      }
+
       R.deaths++;
       R.penas[R.id] = (R.penas[R.id] || 0) + 1;
 
@@ -2798,6 +2991,12 @@ export function createRun(X) {
               ? 1.2 + (i - 14) * 0.07
               : 1.25 + R.bossI * 0.1
           : ritmo * (dos ? 1.2 + (i - 14) * 0.08 : 0.8 + i * 0.082)) * pena;
+      if (b && jura('dioses')) {
+        e.maxHp *= 1.2;
+        e.hp = e.maxHp;
+        e._dk *= 1.25;
+      }
+
       // al fondo de la mazmorra reaccionan antes y atacan más a la vez
       ctx.hurry = Math.min(1, i / 11);
 
@@ -2806,16 +3005,23 @@ export function createRun(X) {
       }
 
       // desde el tercer escalón, uno por oleada lleva una marca; al fondo, dos
-      if (!b && !refu && !e.leccion && wave >= 0 && i >= 3 && !ROOMS[R.id].prueba) {
-        const cupo = i >= 9 && wave > 0 ? 2 : 1;
+      const riesgo = R.paso?.to === R.id && R.paso.risk === 'marcas';
 
-        if (marcados < cupo && Math.random() < (marcados ? 0.3 : 0.6)) {
+      if (!b && !refu && !e.leccion && wave >= 0 && (riesgo || (i >= 3 && !ROOMS[R.id].prueba))) {
+        const cupo = (i >= 9 && wave > 0 ? 2 : 1) + (riesgo && i >= 5 ? 1 : 0);
+
+        if (marcados < cupo && Math.random() < (riesgo ? 0.9 : marcados ? 0.3 : 0.6)) {
           marcados++;
           const M = markEnemy(e, null, Math.min(1.7, 1.2 + i * 0.05));
 
+          if (jura('marcas')) {
+            const N = markEnemy(e, null, 1.15);
+            e.markName = `${M.name} y ${N.name.replace('Marca ', '')}`;
+          }
+
           if (!marcasVistas.has(e.marked)) {
             marcasVistas.add(e.marked);
-            ui.cine.note(M.name, M.tip);
+            ui.cine.note(MARKS[e.marked].name, MARKS[e.marked].tip);
           }
         }
       }
@@ -2846,10 +3052,15 @@ export function createRun(X) {
       if (e.type === 'faraon') {
         audio.setBoss?.(false);
         R.pts += KING_GIFT;
+        recuerda('faraon', WORTH.rey);
         ui.cine.note('El Rey sin Nombre ha caído', 'Te deja un don');
       }
 
       X.pulso(e.add ? 4 : 6);
+
+      if (R.rel.diezmo && e.marked) {
+        G.heal(P.maxHp * 0.15);
+      }
 
       if (R.rel.hambre) {
         X.regalaPulso(10);
@@ -2889,6 +3100,7 @@ export function createRun(X) {
         }
 
         R.bossI++;
+        recuerda(e.type, WORTH.jefe);
 
         if (R.bossI >= 4) {
           X.after(2.6, () => R.active && chest.drop());
@@ -2928,8 +3140,12 @@ export function createRun(X) {
         return;
       }
 
-      R.pot--;
-      G.heal(P.maxHp * 0.36);
+      if (!(R.rel.sorbo && sorbo)) {
+        R.pot--;
+      }
+
+      sorbo = false;
+      G.heal(P.maxHp * (jura('sinpan') ? 0.18 : 0.36));
 
       if (R.rel.brasa) {
         X.regalaPulso(keepsVigil(getCls()) ? 50 : 100);
@@ -2942,6 +3158,14 @@ export function createRun(X) {
     wearSet: cambiaConjunto,
     /** salta a una sala (consola y pruebas) */
     irA: (id) => enter(id),
+    /** deja la sala en paz sin pelear (consola y pruebas) */
+    pacifica() {
+      if (!R.cleared) {
+        clearAll();
+        cola = [];
+        despeja();
+      }
+    },
     toggleGear(slot) {
       R.oculta = R.oculta.includes(slot) ? R.oculta.filter((s) => s !== slot) : [...R.oculta, slot];
       viste();
@@ -2961,15 +3185,15 @@ export function createRun(X) {
       if (kind === 'skill') {
         const s = SKILLS[c][id];
 
-        if (R.owned[id] || R.gold < s.cost) {
+        if (R.owned[id] || R.gold < precio(s.cost)) {
           return false;
         }
 
-        R.gold -= s.cost;
+        R.gold -= precio(s.cost);
         R.owned[id] = true;
       } else if (kind === 'ropa') {
         // id: el traje. Siempre se compra la pieza que sigue
-        const cost = piecePrice(R.armario[id].length);
+        const cost = precio(piecePrice(R.armario[id].length));
 
         if (!nextGear(R.armario[id]) || R.gold < cost) {
           return false;
@@ -2978,21 +3202,21 @@ export function createRun(X) {
         R.gold -= cost;
         estrena(id);
       } else if (kind === 'rel') {
-        if (R.rel[id] || R.gold < R.precioRel) {
+        if (R.rel[id] || R.gold < precio(R.precioRel)) {
           return false;
         }
 
-        R.gold -= R.precioRel;
+        R.gold -= precio(R.precioRel);
         R.rel[id] = 1;
       } else {
         const u = UPG[id];
         const n = R.upg[id] || 0;
 
-        if (n >= u.max || R.gold < u.cost(n)) {
+        if (n >= u.max || R.gold < precio(u.cost(n))) {
           return false;
         }
 
-        R.gold -= u.cost(n);
+        R.gold -= precio(u.cost(n));
         R.upg[id] = n + 1;
 
         if (id === 'frasco') {
@@ -3003,6 +3227,7 @@ export function createRun(X) {
         stats(0);
       }
 
+      R.favor = false;
       sfx('barrier_gain');
       save();
       paint();
@@ -3069,6 +3294,56 @@ export function createRun(X) {
     /** recuerdos guardados: hacen más fuerte y más frecuente el vínculo */
     get bonds() {
       return R.active ? R.vinc.length : 0;
+    },
+    puertas,
+    memo,
+    precio,
+    cambiaPremios,
+    /** velas que quedan, si se juró */
+    get velas() {
+      return jura('velas') ? 3 - R.deaths : 0;
+    },
+    /** llena un cuenco de La mesa larga; lo del cuerpo se nota en el acto */
+    llena(id) {
+      if (!memo.fill(id)) {
+        return false;
+      }
+
+      if (id === 'frasco') {
+        R.potMax++;
+        R.pot++;
+      }
+
+      stats(0);
+      P.hp = P.maxHp;
+      sfx('fury_max');
+      save();
+      paint();
+      return true;
+    },
+    /** jurar o desdecirse, solo antes de salir de La Víspera */
+    jurar(id) {
+      if (R.id !== 'umbral' || !memo.swear(id)) {
+        return false;
+      }
+
+      R.jura = memo.oaths;
+      sfx('rune', P.pos, { pitch: 0.8 });
+      save();
+      return true;
+    },
+    /** Mala hierba: una vez por tierra, el golpe mortal no lo es */
+    resiste() {
+      if (!lleno('aguante') || R.aguante[tierra()]) {
+        return false;
+      }
+
+      R.aguante[tierra()] = 1;
+      fx.pillar?.(P.pos.clone().setY(0.03), { color: 0x9ccf6a, h: 5, dur: 0.9 });
+      sfx('guard_break', P.pos);
+      ui.cine.note('Mala hierba', 'Te levantas. En esta tierra no habrá otra');
+      save();
+      return true;
     },
     /** fuerza del campeón, la que usan daño y aliados */
     abreCofre: (i) => chest.take(i),
@@ -3275,6 +3550,8 @@ export function createRun(X) {
         s.visible = true;
       }
 
+      puertas.ver(true);
+      mesaL.ver(true);
       ember.visible = shopG.visible = true;
       stage.warm(draw);
       scenes.warm(draw, X.camera);
@@ -3282,6 +3559,8 @@ export function createRun(X) {
       PR.ver(false);
       ecos.ver(false);
       FU.ver(false);
+      puertas.ver(false);
+      mesaL.ver(false);
 
       for (const p of PIL) {
         p.up = false;
@@ -3346,6 +3625,8 @@ export function createRun(X) {
         return;
       }
 
+      puertas.update(rdt, performance.now() / 1000, !!fade);
+      mesaL.update(performance.now() / 1000);
       FU.update(rdt, performance.now() / 1000);
       chest.update(performance.now() / 1000);
       LEC.update(dt);
@@ -3403,6 +3684,23 @@ export function createRun(X) {
           pend = 1.3;
           nextWave();
         }
+      }
+
+      // Hora corta: quien se demora pelea contra más
+      if (
+        jura('hora') &&
+        d.waves &&
+        wave >= 0 &&
+        !R.cleared &&
+        !fade &&
+        (prisa -= dt) <= 0 &&
+        tarde < 4
+      ) {
+        prisa = 9;
+        tarde++;
+        ui.toast('Se acabó la hora: llegan refuerzos');
+        sale('melee', true);
+        sale('archer', true);
       }
 
       if (d.titan && foe && !foe.dead) {

@@ -4,8 +4,8 @@ import { weightOf } from './progress.js';
 
 /** lo que se lleva al empezar: una habilidad o dos piezas de traje */
 export const START_GOLD = 130;
-/** bolsa de cada tramo, de tienda a tienda. Tras la última no queda dónde gastar */
-export const PURSES = [340, 680, 480, 600, 560, 0];
+/** bolsa de cada tramo, de tienda a tienda. Tras la última no queda dónde gastar. Lo que falta lo ponen las puertas (paths.js) */
+export const PURSES = [310, 610, 430, 540, 500, 0];
 /** parte de la bolsa de una sala que sueltan sus enemigos; el resto llega al dejarla en paz */
 const FIGHT = 0.7;
 

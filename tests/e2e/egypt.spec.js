@@ -50,7 +50,8 @@ test('el fragmento lleva a la segunda mazmorra y se puede recorrer hasta Vharos'
 
       if (run.cleared) {
         run.escena.skip();
-        player.pos.set(0, 0, -room.hz + 1.1);
+        const door = run.puertas.on && run.puertas.list[(route.length + 2) % 3];
+        player.pos.set(door ? door.x : 0, 0, door ? door.z : -room.hz + 1.1);
         step(12);
         await wait(4);
       } else if (room.prueba) {

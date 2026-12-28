@@ -1,5 +1,30 @@
 # Cambios
 
+## 0.21.0
+
+Volver a jugar: cada partida es distinta y deja algo para la siguiente.
+
+### Tres puertas
+
+- Al dejar una sala en paz se alzan tres puertas y cada una enseña su premio: oro, descanso, un favor del usurero, un don, una reliquia o un cofre. Se elige unas siete veces en la mazmorra y seis en la tierra del sol.
+- Dos son tranquilas. La tercera paga mejor y cobra un riesgo: enemigos marcados, o un frasco menos.
+- Las salas de jefe, tienda e historia siguen fijas. El reparto sale de la semilla de la partida: recargar no lo cambia.
+- Las bolsas de oro bajan una décima parte, que es lo que ahora pagan las puertas. Ninguna regala trajes.
+
+### Recuerdos y La mesa larga
+
+- Cada sala, jefe y Anomalía deja recuerdos que no se pierden al terminar la partida.
+- En La Víspera, La mesa larga tiene nueve cuencos en tres hileras: Cuerpo, Suerte y Memoria.
+- Seis reliquias nuevas que solo aparecen al llenar su cuenco.
+
+### Juramentos
+
+- Seis retos que se eligen antes de salir y aumentan los recuerdos ganados. Con Tres velas, la tercera caída termina la partida.
+
+### Señales fijas
+
+- Arco pálido y limpio: se puede bloquear y desviar. Grieta roja: no se puede, hay que moverse. Vale para todos los enemigos y jefes.
+
 ## 0.20.4
 
 ### La portada

@@ -65,6 +65,14 @@ test('la mazmorra se puede recorrer desde La Víspera hasta la Herida', async ({
         step(3);
       }
 
+      // unas veces la puerta tranquila, otras la de riesgo
+      if (run.puertas.on) {
+        const door = run.puertas.list[turn % 3];
+        player.pos.set(door.x, 0, door.z);
+        step(12);
+        return;
+      }
+
       const north = room.exits[turn % room.exits.length] === 'n';
       player.pos.set(north ? 0 : -room.hx + 1.1, 0, north ? -room.hz + 1.1 : 0);
       step(12);

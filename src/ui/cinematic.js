@@ -23,6 +23,7 @@ export function createCine(root) {
   );
   const sk = mk('hc-skip', el, `${cue('Espacio')}<em>Saltar</em>`);
 
+  const layer = mk('hc-puertas', el);
   const tms = {};
 
   const pop = (id, e, ms) => {
@@ -42,6 +43,7 @@ export function createCine(root) {
   const lc = mk('hc-lec', el, '<small></small><b></b><span></span><p></p><i></i>');
   const api = {
     skipping: false,
+    layer,
     habla(q, t) {
       hb.children[0].textContent = q;
       hb.children[1].textContent = t;

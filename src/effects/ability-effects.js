@@ -15,10 +15,10 @@ void main(){int sh=int(vQ.x+.5);float t=vQ.y,un=vQ.z,I=vQ.w,R=vR.x,fl=vR.z,l=len
  else if(sh==1){d=min(R-l,l-vR.y);u=l-vR.y;f=(R-vR.y)*t;}
  else if(sh==2){d=min(min(vP.x,R-vP.x),vR.y*.5-abs(vP.y));u=vP.x;f=R*t;}
  else{float an=vR.y*.5-abs(atan(vP.y,vP.x));float sd=an>1.5707?l:an<-1.5707?-l:l*sin(an);d=vR.y>6.2?R-l:min(R-l,sd);if(vR.w>.01)d=min(d,l-vR.w);u=l;f=mix(vR.w,R,t);}
- vec2 np=vP*.11;float nA=textureLod(noise,np*1.3+.2,0.).r,nB=textureLod(noise,np*3.1,0.).g;d+=(nA-.5)*.16+(nB-.5)*.07; // el borde es una grieta, no un trazo de compás
+ vec2 np=vP*.11;float nA=textureLod(noise,np*1.3+.2,0.).r,nB=textureLod(noise,np*3.1,0.).g;d+=((nA-.5)*.16+(nB-.5)*.07)*mix(.12,1.25,un); // lo imparable es una grieta; lo que se para, un arco limpio
  float px=max(fwidth(vP.x),fwidth(vP.y))*.75,w=max(.05,px*1.5);if(d<-.32)discard;
  float late=S(.72,1.,t),pul=.5+.5*sin(uT*mix(9.,26.,late));
- vec3 base=mix(vec3(.95,.42,.06),vec3(.86,.050,.014),un),hot=mix(vec3(1.,.80,.46),vec3(1.,.40,.16),un);
+ vec3 base=mix(vec3(.80,.86,.94),vec3(.90,.045,.012),un),hot=mix(vec3(1.,1.,.98),vec3(1.,.36,.13),un); // señales fijas: pálido se para, rojo se esquiva
  float in1=S(-px,px,d),line=1.-S(w-px,w+px,abs(d-w)); // borde nítido, siempre hacia dentro
  float w2=max(.018,px*.8);float line2=(1.-S(w2-px*.7,w2+px*.7,abs(d-w*3.6)))*in1; // filo interior
  float shd=(1.-S(.0,.17+px,abs(d-w)-w)); // contorno negro: contraste sobre cualquier fondo
@@ -26,12 +26,12 @@ void main(){int sh=int(vQ.x+.5);float t=vQ.y,un=vQ.z,I=vQ.w,R=vR.x,fl=vR.z,l=len
  float done=S(px,-px,u-f)*in1;
  // textura: imparable = franjas diagonales; parable = muescas limpias
  float hx=(vP.x+vP.y)*.7071;float stripe=S(.5-px*2.,.5+px*2.,abs(fract(hx*1.25-uT*.35)-.5)*2.);float dots=S(.80,.9,sin(hx*7.)*sin((vP.x-vP.y)*.7071*7.));
- float vein=pow(max(0.,1.-abs(textureLod(noise,np*1.7+vec2(uT*.004,0.),0.).r-textureLod(noise,np.yx*2.3,0.).g)*3.2),5.);float pat=vein*(.55+.45*pul);float n=textureLod(noise,vP*.13,.5).r;float inner=exp(-max(d,0.)*2.3);
+ float vein=pow(max(0.,1.-abs(textureLod(noise,np*1.7+vec2(uT*.004,0.),0.).r-textureLod(noise,np.yx*2.3,0.).g)*3.2),5.);float pat=vein*(.55+.45*pul)*mix(.1,1.2,un);float n=textureLod(noise,vP*.13,.5).r;float inner=exp(-max(d,0.)*2.3);
  vec3 c;float a;
  vec3 lc=mix(base*1.12,hot*1.2,late*pul*.75);
  if(uTop>.5){float e=max(line*(.35+.75*S(.35,.6,nB*.6+nA*.45)),fr*.8);a=e*(.80+.2*late);c=mix(lc,hot*1.15,fr*(1.-line))*a;}
  else{float fa=in1*(.13+.34*pat+.17*inner)+done*(.15+.42*pat+.08*late*pul);
-  c=mix(base,hot,pat*(.25+.5*late))*(.16+.55*n*n+.9*pat)*fa;c+=vC*line2*.5;a=clamp(fa*1.05+line2*.4,0.,.72);
+  c=mix(base,hot,pat*(.25+.5*late))*(.16+.55*n*n+.9*pat)*fa;c+=mix(base*.5,vC*.5,un)*line2;a=clamp(fa*1.05+line2*.4,0.,.72);
   a=max(a,shd*.72);line*=.40+.70*S(.35,.6,nB*.6+nA*.45);c=mix(c,lc,line);a=max(a,line);c+=base*exp(-abs(d-w)*7.)*.20;c=mix(c,hot*1.15,fr*.9);a=max(a,fr*.9);c+=base*exp(-abs(u-f)*5.)*step(u,f)*in1*.28;}
  if(fl>0.){float k=1.-fl;k*=k;float fill=in1*k;float ex=exp(-max(-d,0.)*9.)*step(d,0.)*k;c=c*k+mix(base,hot,k*.75)*(fill*(.55+.5*n)+line*k*.8)*(1.-uTop*.55)+base*ex*.7*(1.-uTop);a=clamp(a*k+fill*.42,0.,1.);}
  c*=I;a*=I;if(a<.006&&c.r<.006)discard;gl_FragColor=vec4(c,a);

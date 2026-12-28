@@ -179,6 +179,12 @@ export function loseHealth(d, num, dir) {
     ui.damage(s.x, s.y, Math.round(d), 'hurt');
   }
 
+  if (player.hp <= 0 && game.run?.resiste?.()) {
+    player.hp = Math.round(player.maxHp * 0.3);
+    player.iframes = 1.4;
+    return;
+  }
+
   if (player.hp <= 0) {
     player.hp = 0;
     player.alive = false;

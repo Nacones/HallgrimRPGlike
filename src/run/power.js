@@ -27,9 +27,10 @@ const PER_COIN = 0.00063;
 
 /** poder con el que una sala se pelea de igual a igual */
 export function powerFor(id) {
+  // las puertas del camino valen más o menos una décima parte de las bolsas
   const [at] = SPANS[id] || [1];
   const leg = LEG[id] ?? 0;
-  const spent = START_GOLD + PURSES.slice(0, leg).reduce((a, n) => a + n, 0);
+  const spent = START_GOLD + 1.11 * PURSES.slice(0, leg).reduce((a, n) => a + n, 0);
   const base = powerOf({ lvl: Math.floor(at + 1e-6), dones: Math.round((at - 1) * 1.6) });
   return Math.round((base * (1 + spent * PER_COIN)) / 5) * 5;
 }

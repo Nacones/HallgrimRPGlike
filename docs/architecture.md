@@ -59,6 +59,8 @@ Las habilidades (`combat/skills.js`) no tocan el motor: reciben `abilityKit`, un
 | Nivel de entrada y salida de cada tierra, y cuánto da una sala | `run/progress.js` (`STAGES`)                                          |
 | Oro por tramo, precios y cifra de poder                        | `run/economy.js`, `run/power.js`                                      |
 | Trajes: elemento, piezas y mejora completa; cofres             | `run/gear.js`, `combat/set-perks.js`, `run/chest.js`                  |
+| Tres puertas: premios, riesgos y reparto por semilla           | `run/paths.js` (reglas), `run/doors.js` (arcos)                       |
+| Recuerdos, La mesa larga y juramentos                          | `run/memories.js` (reglas), `run/table.js` (la mesa)                  |
 | Dones: qué cuestan, qué piden y qué dan                        | `combat/talent-tree.js`, `combat/craft.js`                            |
 | Pantallas de dones, mapa y tienda                              | `ui/gifts.js`, `ui/route-map.js`, `ui/counter-art.js`, `ui/panels.js` |
 | Placa del héroe: retrato, camino de niveles y cenefas          | `ui/hero-plate.js`, `ui/styles/plate.css`, `public/retratos/`         |

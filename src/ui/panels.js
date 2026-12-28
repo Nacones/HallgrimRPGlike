@@ -23,6 +23,8 @@ import { REL } from '../combat/resources.js';
 import { OFICIO, cabenEn, gastado } from '../combat/talent-tree.js';
 import { MAX_LEVEL } from '../run/workshop.js';
 import { ROOMS } from '../world/dungeon-rooms.js';
+import { BOWLS, OATHS, ROWS, bonusOf } from '../run/memories.js';
+import { FAVOR } from '../run/paths.js';
 import { inHisWords } from '../combat/vigil.js';
 import { QUIEN, JARRA } from '../story/dialogues.js';
 import { glyph, keyLabel } from './glyphs.js';
@@ -360,6 +362,16 @@ export function createPanels({
       return n > 0 ? `<em class="mas">+${n} poder</em>` : '';
     };
     gasto = 0;
+
+    if (R.favor) {
+      h(
+        'p',
+        'hgp-favor',
+        puesto,
+        `Te debe un favor: tu próxima compra cuesta un ${FAVOR * 100} % menos`,
+      );
+    }
+
     const pend = [];
     let cur = null;
 
@@ -411,7 +423,7 @@ export function createPanels({
     SETS[c].forEach((s, n) => {
       const tiene = R.armario[n];
       const pieza = nextGear(tiene);
-      const precio = piecePrice(tiene.length);
+      const precio = R.precio(piecePrice(tiene.length));
       const falta = precio - R.gold;
       const puesto = n === R.conj;
       const usa = mias.filter((e) => !SKILLS[c][e].ult && TAL[c][e].el === s.el);
@@ -473,7 +485,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
         efecto: U.desc,
         cambio: lleno ? null : [U.now(n), U.now(n + 1)],
         hecho: lleno ? 'Al máximo' : '',
-        precio: U.cost(n),
+        precio: R.precio(U.cost(n)),
         verbo: 'Mejorar',
         extra: u === 'frasco' ? null : { [u]: 1 },
         compra: () => R.buy('up', u),
@@ -497,7 +509,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
         pie: k.ult
           ? 'Definitiva: seis o doce velas'
           : `${k.vigil ? `Quema ${k.vigil / 10} velas · recarga` : 'Recarga'} ${k.cd} latidos`,
-        precio: k.cost,
+        precio: R.precio(k.cost),
         verbo: 'Aprender',
         extra: { sk: 1 },
         compra: () => R.buy('skill', s),
@@ -521,7 +533,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
         nombre: n,
         efecto: d,
         hecho: R.rel[id] ? 'Es tuya' : '',
-        precio: R.precioRel,
+        precio: R.precio(R.precioRel),
         extra: { rel: 1 },
         compra: () => R.buy('rel', id),
       });
@@ -551,6 +563,8 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
     let resto = R.gold;
     const caben = [...pend]
       .sort((x, y) => x - y)
+      // el favor solo rebaja la primera
+      .map((p, i) => (R.favor && i ? p / (1 - FAVOR) : p))
       .filter((p) => resto >= p && ((resto -= p), true)).length;
     b.querySelector('.hgp-bolsa small').textContent = !pend.length
       ? 'Ya lo tienes todo'
@@ -650,6 +664,67 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
         'buy',
       );
     });
+  }
+
+  /** La mesa larga: lo que queda entre partidas, y los juramentos */
+  function mesa() {
+    const R = getRun();
+    const M = R.memo;
+    const jurar = M.has('juramentos');
+    const b = frame(
+      'La mesa larga',
+      'Lo que vences deja un recuerdo. Aquí se sirve, y ya no se pierde.',
+      false,
+    );
+    b.classList.add('mesa');
+    B(box.querySelector('header'), `<kbd>${keyLabel('Esc', 'B')}</kbd> Volver`, close, 'hgp-x');
+    h('p', 'hgp-rec', b, `<b>${M.n}</b><span>${M.n === 1 ? 'recuerdo' : 'recuerdos'}</span>`);
+    const filas = h('div', 'hgp-filas', b);
+
+    for (const row of ROWS) {
+      const col = h('section', '', filas, `<h3>${row}</h3>`);
+
+      for (const q of BOWLS.filter((o) => o.row === row)) {
+        const full = M.has(q.id);
+        const turno = M.next(row) === q;
+        const falta = q.cost - M.n;
+        const c = B(
+          col,
+          `<i></i><span><b>${q.name}</b><small>${q.tip}</small></span><em>${full ? 'Lleno' : !turno ? 'Antes, el de arriba' : falta > 0 ? `Te faltan ${falta}` : `Llenar: ${q.cost}`}</em>`,
+          () => {
+            R.llena(q.id);
+            redibuja(mesa);
+          },
+          `cuenco${full ? ' lleno' : turno ? ' turno' : ''}`,
+          full || !turno || falta > 0,
+        );
+        c.ariaLabel = `${q.name}. ${q.tip}. ${full ? 'Lleno' : `Cuesta ${q.cost}`}`;
+      }
+    }
+
+    if (jurar) {
+      const mas = Math.round((bonusOf(R.jura) - 1) * 100);
+      const s = h(
+        'section',
+        'hgp-jura',
+        b,
+        `<h3>Juramentos</h3><p>${mas ? `Con lo jurado ganas un ${mas} % más de recuerdos.` : 'Cada uno hace esta partida más dura y te da más recuerdos.'} Se fijan al cruzar la reja.</p>`,
+      );
+      const g = h('div', '', s);
+
+      for (const [id, o] of Object.entries(OATHS)) {
+        const on = R.jura.includes(id);
+        B(
+          g,
+          `<b>${o.name}</b><small>${o.tip}</small><em>+${o.more * 100} %</em>`,
+          () => {
+            R.jurar(id);
+            redibuja(mesa);
+          },
+          on ? 'on' : '',
+        ).ariaPressed = String(on);
+      }
+    }
   }
 
   let cofre = null;
@@ -984,19 +1059,27 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
     }
   }
 
-  function victory(R) {
+  function victory(R, perdida) {
     mode = 'fin';
     box.hidden = false;
     box.className = 'hgp-box fin';
     const c = getCls();
     const solo = R.dev?.kind === 'jefe' && R.dev;
     const b = frame(
-      solo ? `${solo.name} ha caído` : R.trialOn ? 'Anomalía duerme' : 'Dos',
-      solo
-        ? `${LABEL[c][1]}, nivel ${R.lvl}`
-        : R.trialOn
-          ? 'Tiene los ojos apretados, como quien hace trampas al dormirse.'
-          : EPILOGO[c],
+      perdida
+        ? 'La última vela'
+        : solo
+          ? `${solo.name} ha caído`
+          : R.trialOn
+            ? 'Anomalía duerme'
+            : 'Dos',
+      perdida
+        ? `Se apaga en ${ROOMS[R.id].name}. Lo que venciste se queda contigo.`
+        : solo
+          ? `${LABEL[c][1]}, nivel ${R.lvl}`
+          : R.trialOn
+            ? 'Tiene los ojos apretados, como quien hace trampas al dormirse.'
+            : EPILOGO[c],
       false,
     );
     h(
@@ -1011,12 +1094,13 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
         ['Nivel', R.lvl],
         ['Bajas', R.kills],
         ['Muertes', R.deaths],
+        ...(R.recuerdos ? [['Recuerdos ganados', Math.round(R.recuerdos)]] : []),
       ]
         .map(([a, v]) => `<div><dt>${a}</dt><dd>${v}</dd></div>`)
         .join(''),
     );
 
-    if (!R.trialOn) {
+    if (!R.trialOn && !perdida) {
       h(
         'p',
         'hgp-mem',
@@ -1070,7 +1154,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
     mode = m;
     box.className = 'hgp-box';
     box.hidden = false;
-    ({ t: talents, x: shop, m: map, h: cronica, j: frasco, c: botin, y: taller })[m]();
+    ({ t: talents, x: shop, m: map, h: cronica, j: frasco, c: botin, y: taller, l: mesa })[m]();
 
     if (conControl() || m === 'j' || m === 'c') {
       focus.first();
@@ -1101,6 +1185,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
     shop: () => open('x'),
     map: () => open('m'),
     workshop: () => open('y'),
+    mesa: () => open('l'),
     cronica: () => open('h'),
     libro,
     victory,
@@ -1220,7 +1305,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
 
         // la letra de otra pestaña lleva directo a ella
         const otra =
-          !/^(c|j|fin)$/.test(mode) &&
+          !/^(c|j|l|fin)$/.test(mode) &&
           TABS().find(([id, , k]) => id !== mode && e.code === 'Key' + k);
 
         if (otra) {

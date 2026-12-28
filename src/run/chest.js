@@ -1,13 +1,12 @@
 // El cofre de los guardianes: se abre cuando cae uno y deja elegir una cosa de tres. Si te vas sin abrirlo, te espera en la siguiente tienda.
 import * as THREE from 'three';
 import { ROOMS } from '../world/dungeon-rooms.js';
-import { REL } from '../combat/resources.js';
 import { LEG, PURSES } from './economy.js';
 
 /** oro de la bolsa que puede salir en un cofre */
 export const CHEST_GOLD = 140;
 
-export function createChest(X, R, { gain, upgrade, cards }) {
+export function createChest(X, R, { gain, upgrade, cards, pool }) {
   const { P, V, fx, sfx, room, scene } = X;
   const g = new THREE.Group();
   const iron = new THREE.MeshStandardMaterial({
@@ -84,7 +83,7 @@ export function createChest(X, R, { gain, upgrade, cards }) {
 
   /** tres cosas distintas: una reliquia, una mejora y oro (o más reliquias si ya no hay tiendas) */
   function roll() {
-    const rel = Object.keys(REL).filter((id) => !R.rel[id]);
+    const rel = pool();
     const ops = [];
     const relic = () => {
       const id = pick(rel);

@@ -75,6 +75,16 @@ export const REL = {
   cuerda: ['Cuerda Tensa', 'Tus recargas son un 20 % más cortas.'],
   raiz: ['Raíz Amarga', 'El golpe fuerte deja en el enemigo la marca de tu último elemento.'],
   brasa: ['Brasa Bebida', 'Tus pociones también te llenan el pulso.'],
+  // las seis que esperan en La mesa larga
+  vela: ['Cabo de Vela', 'Entras en cada sala con el pulso a la mitad, como poco.'],
+  costura: ['Costura de Barro', 'Dejar una sala en paz te cura un 25 % más de vida.'],
+  clavo: ['Clavo de Ataúd', 'Haces un 25 % más de daño a quien le queda menos de un tercio.'],
+  sorbo: ['Primer Sorbo', 'La primera poción de cada sala no se gasta.'],
+  diezmo: ['Diezmo', 'Cada enemigo marcado que cae te cura un 15 % de la vida.'],
+  obolo: [
+    'Óbolo del Barquero',
+    'Cada 100 de oro que llevas encima dan un 4 % de daño, hasta un 20 %.',
+  ],
 };
 
 /** esquirlas que giran alrededor de quien lleva costra: una sola malla para todos */

@@ -81,6 +81,14 @@ export function damageEnemy(e, dmg, o = {}) {
     dmg *= 1.3;
   }
 
+  if (hasRelic('clavo') && e.hp < e.maxHp / 3) {
+    dmg *= 1.25;
+  }
+
+  if (hasRelic('obolo')) {
+    dmg *= 1 + 0.04 * Math.min(5, Math.floor(game.run.gold / 100));
+  }
+
   if (e.costra > 0) {
     if (!o.dot) {
       damageShell(
