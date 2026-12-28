@@ -1,4 +1,5 @@
 // Acceso global para la consola y las pruebas.
+import { updateDressingRoom } from './dressing-room.js';
 import { favors } from '../combat/favors.js';
 import { vec3 } from './math.js';
 import { CFG, options } from './config.js';
@@ -134,6 +135,7 @@ export function exposeDebugApi() {
       }
     },
     draw() {
+      updateDressingRoom(1 / 60);
       post.openSky(!!game.titan?.rift.g.visible);
       post.render(1 / 60);
     },

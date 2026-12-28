@@ -131,6 +131,7 @@ export function createSystems() {
     EL,
     LABEL: HERO_LABELS,
     getCls: () => game.heroId,
+    getPlayer: () => player,
     sfx,
     canvas,
     refresh: paintSlots,

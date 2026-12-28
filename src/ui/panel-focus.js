@@ -8,7 +8,8 @@ const START = [
   '.hgp-shop .puede .buy',
   '.hgp-jar .buy',
   '.lb-i .on',
-  '.hgp-conj .on',
+  '.eq-col .eq-slot:not(.vacio)',
+  '.hgp-aequipo',
   '.hgp-body button',
 ];
 

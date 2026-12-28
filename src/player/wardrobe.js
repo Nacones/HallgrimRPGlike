@@ -56,6 +56,33 @@ export async function wearSet(id, n, done) {
   }
 }
 
+let mix = 0;
+
+/**
+ * Viste al campeón pieza a pieza: `worn` dice de qué traje sale cada hueco. Lo del traje principal se ve ya;
+ * lo prestado de otro aparece en cuanto se descarga.
+ */
+export function wearMixed(id, slots, worn, conj) {
+  const mine = ++mix;
+  const f = fighters[id];
+  const lent = slots.filter((s) => (worn[s] ?? conj) !== conj);
+
+  if (!lent.length) {
+    f.setOutfit(slots);
+    return;
+  }
+
+  const name = (n) => (n ? `${id}_${n + 1}` : id);
+  Promise.all(lent.map((s) => loadChampion(name(worn[s])))).then(
+    (L) => {
+      if (mine === mix && fighters[id] === f) {
+        f.setOutfit(slots, Object.fromEntries(lent.map((s, i) => [s, L[i]])));
+      }
+    },
+    (e) => console.warn('mezcla', id, e.message),
+  );
+}
+
 /** descarga con calma los conjuntos que se pueden conseguir pronto, para que cambiar sea inmediato */
 export function preloadSet(id, n) {
   loadChampion(`${id}_${n + 1}`).catch(() => {});

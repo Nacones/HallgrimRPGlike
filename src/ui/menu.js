@@ -112,9 +112,11 @@ const CTL = [
   ['Fuego · Hielo · Rayo', 'Q · E · R', 'X · Y · B'],
   ['Tierra · Sombra · Luz', 'F · C · V', 'LT + X · Y · B'],
   ['Acción: asalto, rematar, ecos, velas, usurero', 'X', 'UP'],
+  ['Llamar al compañero que espera', 'N', 'LT + UP'],
   ['Poción', '1', 'DOWN'],
   ['Dones', 'T', 'LEFT'],
   ['Mapa', 'M', 'RIGHT'],
+  ['Equipo y baúl', 'I', 'LT + RIGHT'],
   ...(ECOS ? [['Libro de Horas: los cantos ya oídos', 'H', 'R3']] : []),
   ['Guía de combate', 'G', 'SEL'],
   ['Pausa', 'Esc', 'START'],
@@ -899,6 +901,15 @@ export function createMenu(root, U) {
         U.cb('onPanel', 't');
       },
       { key: 'T', tip: 'Cambia variantes y elementos de tus habilidades.' },
+    );
+    item(
+      s,
+      'Equipo',
+      () => {
+        resume();
+        U.cb('onPanel', 'i');
+      },
+      { key: 'I', tip: 'Lo que llevas puesto y todo lo que has comprado.' },
     );
     const map = item(
       s,

@@ -147,5 +147,5 @@ export function drawRoute(R, nota) {
     .join('')}</g>
 <g class="cap"><path class="cj" d="M78 50h50v50H78z"/><text class="ini" x="103" y="91">${letra[0].toUpperCase()}</text><text class="tit" x="134" y="90">${letra.slice(1)}</text><text class="sub" x="922" y="70">Nivel ${st.from} a ${st.to} · vas en el ${R.lvl}</text></g>
 <g class="cam">${camino}</g>${salas}
-${nota ? `<text class="nota" x="500" y="594">${nota[0]} <tspan class="fir">${nota[1]}</tspan></text>` : ''}</svg>`;
+${nota ? `<text class="nota" x="500" y="622">${nota[0]} <tspan class="fir">${nota[1]}</tspan></text>` : ''}</svg>`;
 }

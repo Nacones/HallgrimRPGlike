@@ -224,55 +224,6 @@
   font-size: 16px;
   color: #cfc4b0;
 }
-.hgp .hgp-lado .hgp-conj,
-.hgp .hgp-lado .hgp-equipo {
-  margin: 0;
-  gap: 6px;
-}
-.hgp .hgp-lado .hgp-conj {
-  grid-template-columns: 1fr;
-}
-.hgp .hgp-lado .hgp-equipo {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.hgp .hgp-lado .hgp-conj button {
-  grid-template-columns: 40px 1fr auto;
-  gap: 0 12px;
-  padding: 8px 14px 9px 10px;
-  border: 0;
-  border-left: 3px solid #57483b;
-  background: linear-gradient(90deg, #211a1b, #171317);
-}
-.hgp .hgp-lado .hgp-conj button.on {
-  border-left-color: #e2b45e;
-  background: linear-gradient(90deg, #3a2a1a, #1c1517);
-}
-.hgp .hgp-lado .hgp-conj .ico {
-  grid-row: 1/3;
-  width: 38px;
-  height: 38px;
-}
-.hgp .hgp-lado .hgp-conj span {
-  grid-column: 2/4;
-  font-size: 15px;
-  font-weight: 500;
-  color: #d3c8b5;
-}
-.hgp .hgp-lado .hgp-equipo button {
-  grid-template-columns: 32px 1fr;
-  gap: 0 10px;
-  align-content: center;
-  min-height: 62px;
-  padding: 7px 10px;
-  border: 0;
-  border-left: 3px solid #3d342d;
-  background: #17131a;
-}
-.hgp .hgp-lado .hgp-equipo button.on {
-  border-left-color: #c9a25e;
-  background: linear-gradient(90deg, #2c2219, #19141a);
-}
-.hgp-equipo .ico,
 .hgp-lleva .ico {
   grid-row: 1/3;
   width: 32px;
@@ -282,14 +233,6 @@
   stroke-width: 2.8;
   stroke-linejoin: round;
   stroke-linecap: round;
-}
-.hgp .hgp-lado .hgp-equipo b {
-  font-size: 15.5px;
-  line-height: 1.12;
-}
-.hgp .hgp-lado .hgp-equipo span {
-  font-size: 14px;
-  line-height: 1.2;
 }
 .hgp .hgp-lado .hgp-lleva {
   grid-template-columns: 1fr;
@@ -713,11 +656,6 @@
   color: #9fe07a;
   font-size: 18px;
 }
-.hgp .hgp-lado .hgp-conj button > svg {
-  grid-row: 1/3;
-  width: 32px;
-  height: 32px;
-}
 
 /* ── cofre ── */
 .hgp .botin {
@@ -874,6 +812,14 @@
   background: #cfe6ff;
   border-color: #fff;
   box-shadow: 0 0 8px #9fcbff;
+}
+.hgp-hud .amigo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 12px;
+  font: 700 16px/1 var(--texto);
+  color: #ffe2a0;
 }
 .hgp-hud .peso {
   display: inline-flex;

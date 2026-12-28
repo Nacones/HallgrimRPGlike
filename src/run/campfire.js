@@ -1,6 +1,7 @@
 // Lo que hace que la partida pese: los cinco compañeros junto al fuego, los frascos con su recuerdo, las nueve piedras de Ebbe y el oro que se queda donde caes.
 import * as THREE from 'three';
 import { game } from '../core/state.js';
+import { FRIENDS } from '../combat/friend-rules.js';
 import { JUNTO, QUIEN, PIEDRAS } from '../story/dialogues.js';
 
 const TAU = Math.PI * 2;
@@ -267,6 +268,15 @@ export function createFuego(X, R) {
       ui.cine.habla(QUIEN[s.id], t);
       s.f.lookAt = P.pos;
       s.mira = 7;
+
+      if (R.amigo !== s.id && !R.bebi.includes(s.id)) {
+        R.amigo = s.id;
+        X.after(1.2, () =>
+          ui.toast(`${QUIEN[s.id]} esperará tu llamada: ${FRIENDS[s.id].deed}, una vez por tierra`),
+        );
+        R.guardar();
+      }
+
       sfx('ui_click');
     },
     update(dt, t) {

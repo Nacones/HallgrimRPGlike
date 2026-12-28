@@ -1,4 +1,5 @@
 // Bucle principal: simulación por paso, interfaz de cada fotograma y ajuste automático de resolución.
+import { updateDressingRoom } from './dressing-room.js';
 import { clamp } from './math.js';
 import { CFG, options, slotsOf } from './config.js';
 import {
@@ -482,6 +483,8 @@ export function runFrame(now) {
 
   if (!ui.guideOpen && !game.panels?.open && !ui.paused) {
     step(r);
+  } else {
+    updateDressingRoom(r);
   }
 
   post.openSky(!!game.titan?.rift.g.visible);

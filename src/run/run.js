@@ -1,5 +1,6 @@
 // Partida de mazmorra: mapa, encuentros, niveles, oro, talentos, tienda, puntos de control y mecánicas de los jefes con la sala.
 import { resetBond } from '../combat/summons.js';
+import { FRIENDS, landOf, waiting } from '../combat/friend-rules.js';
 import { ECOS, slotsOf } from '../core/config.js';
 import { MARKS, markEnemy } from '../enemies/marked.js';
 import { godReady, loadEgypt, loadGod } from '../enemies/egypt.js';
@@ -70,7 +71,7 @@ import { FAVOR, PRIZES, dice, doorsFor } from './paths.js';
 import { WORTH, createMemories, fallSpot, fallsHere, relicPool } from './memories.js';
 import { PLENTY, createWorkshop, depthOf, loadout } from './workshop.js';
 import { ENEMY_TYPES } from '../enemies/enemy.js';
-import { preloadSet, wearSet } from '../player/wardrobe.js';
+import { preloadSet, wearMixed, wearSet } from '../player/wardrobe.js';
 import { createFuego } from './campfire.js';
 import { createLeccion, aprendido } from './tutorial.js';
 import { RECUERDO } from '../enemies/nameless.js';
@@ -102,6 +103,8 @@ const NUEVO = () => ({
   estante: {},
   /** piezas pasadas por el yunque: { traje+hueco: { t, el } } */
   temple: {},
+  /** pieza elegida a mano para un hueco: hueco → traje */
+  pone: {},
   /** encargo aceptado: { id, de, n }, y tiendas donde ya se trató */
   encargo: null,
   tratos: {},
@@ -114,6 +117,9 @@ const NUEVO = () => ({
   rel: {},
   bebi: [],
   vinc: [],
+  /** con quién se habló por última vez junto al fuego, y tierras donde ya se le llamó */
+  amigo: null,
+  llamadas: {},
   piedras: {},
   huella: null,
   /** guardianes vencidos y fase alcanzada con el gigante */
@@ -139,6 +145,7 @@ const NUEVO = () => ({
   aguante: {},
   sn: Math.random() < 0.5 ? 'guerrero' : 'picaro',
 });
+const FRIEND_IDS = Object.keys(FRIENDS);
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -250,7 +257,7 @@ export function createRun(X) {
     },
     /** hueco → traje que lo cubre */
     get puesto() {
-      return wornSlots(R.conj, R.armario);
+      return wornSlots(R.conj, R.armario, R.pone);
     },
     active: false,
     safe: false,
@@ -1603,7 +1610,7 @@ export function createRun(X) {
   const stats = (heal) => {
     const old = P.maxHp;
     const vigor = vigorOf(R.lvl);
-    const gb = gearBonus(getCls(), R.conj, R.armario, R.temple);
+    const gb = gearBonus(getCls(), R.conj, R.armario, R.temple, R.pone);
     P.gear = gb;
     P.maxHp =
       Math.round(
@@ -1625,7 +1632,13 @@ export function createRun(X) {
   };
 
   /** lo que se ve puesto: lo hallado menos lo que el jugador prefiere ocultar */
-  const viste = () => getHero().setOutfit(R.ropa.filter((s) => !R.oculta.includes(s)));
+  const viste = () =>
+    wearMixed(
+      getCls(),
+      R.ropa.filter((s) => !R.oculta.includes(s)),
+      R.puesto,
+      R.conj,
+    );
 
   /** cambia de conjunto entre los que ya son suyos */
   function cambiaConjunto(n) {
@@ -1634,6 +1647,13 @@ export function createRun(X) {
     }
 
     R.conj = n;
+    // el traje principal manda: lo que él tenga vuelve a su sitio
+    for (const k in R.pone) {
+      if (R.armario[n].includes(k)) {
+        delete R.pone[k];
+      }
+    }
+
     stats();
     P.hp = Math.min(P.hp, P.maxHp);
     save();
@@ -1781,6 +1801,7 @@ export function createRun(X) {
             pot: R.pot,
             carga: enEgipto() ? R.carga : null,
             inst: P.instantes,
+            amigo: R.espera && FRIENDS[R.espera].name,
             encargo: R.encargo && [
               ERRANDS[R.encargo.id].name,
               errandState(R.encargo.id, R.encargo.n),
@@ -3436,6 +3457,25 @@ export function createRun(X) {
         despeja();
       }
     },
+    /** pone en un hueco la pieza de un traje; repetir sobre la puesta la muestra u oculta */
+    ponePieza(slot, n) {
+      if (!R.armario[n].includes(slot)) {
+        return;
+      }
+
+      if (R.puesto[slot] === n) {
+        return API.toggleGear(slot);
+      }
+
+      R.pone[slot] = n;
+      R.oculta = R.oculta.filter((s) => s !== slot);
+      stats();
+      P.hp = Math.min(P.hp, P.maxHp);
+      viste();
+      sfx('barrier_gain');
+      save();
+      paint();
+    },
     toggleGear(slot) {
       R.oculta = R.oculta.includes(slot) ? R.oculta.filter((s) => s !== slot) : [...R.oculta, slot];
       viste();
@@ -3539,11 +3579,16 @@ export function createRun(X) {
         }
 
         // antes lo que otro traje ya tapa
-        const w = wornSlots(R.conj, R.armario);
+        const w = wornSlots(R.conj, R.armario, R.pone);
         const k = L.findLast((x) => w[x] !== id) ?? L[L.length - 1];
         R.gold += pieceWorth(L.length);
         L.splice(L.indexOf(k), 1);
         delete R.temple[id + k];
+
+        if (R.pone[k] === id) {
+          delete R.pone[k];
+        }
+
         viste();
       } else {
         if (!R.rel[id]) {
@@ -3689,6 +3734,38 @@ export function createRun(X) {
       save();
       paint();
     },
+    /** quién espera la llamada en esta tierra */
+    get espera() {
+      if (R.dev) {
+        return FRIEND_IDS.find((h) => h === R.amigo) || FRIEND_IDS.find((h) => h !== getCls());
+      }
+
+      return R.active && !R.trialOn
+        ? waiting({ espera: R.amigo, llamadas: R.llamadas, bebi: R.bebi }, landOf(ROOMS[R.id]))
+        : null;
+    },
+    /** por qué no acude nadie */
+    get sinEspera() {
+      return R.llamadas[landOf(ROOMS[R.id])]
+        ? 'Ya acudió una vez en esta tierra'
+        : R.amigo && R.bebi.includes(R.amigo)
+          ? `${FRIENDS[R.amigo].name} ya no te recuerda`
+          : 'Habla con alguien junto al fuego y acudirá cuando lo llames';
+    },
+    gastaLlamada() {
+      if (R.dev) {
+        const i = FRIEND_IDS.indexOf(API.espera);
+        R.amigo =
+          FRIEND_IDS[(i + 1) % FRIEND_IDS.length] === getCls()
+            ? FRIEND_IDS[(i + 2) % FRIEND_IDS.length]
+            : FRIEND_IDS[(i + 1) % FRIEND_IDS.length];
+        return;
+      }
+
+      R.llamadas[landOf(ROOMS[R.id])] = 1;
+      save();
+      paint();
+    },
     /** recuerdos guardados: hacen más fuerte y más frecuente el vínculo */
     get bonds() {
       return R.active ? R.vinc.length : 0;
@@ -3760,7 +3837,13 @@ export function createRun(X) {
         lvl: R.lvl,
         filo: (R.upg.filo || 0) + (extra.filo || 0),
         malla: (R.upg.malla || 0) + (extra.malla || 0),
-        b: gearBonus(c, n, closet, extra.forja ? { ...R.temple, ...extra.forja } : R.temple),
+        b: gearBonus(
+          c,
+          n,
+          closet,
+          extra.forja ? { ...R.temple, ...extra.forja } : R.temple,
+          n === R.conj ? R.pone : {},
+        ),
         sk: Object.keys(R.owned).length + (R.definitiva ? 1 : 0) + (extra.sk || 0),
         dones,
         rel: Object.keys(R.rel).length + (extra.rel || 0),

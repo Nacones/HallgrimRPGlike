@@ -679,7 +679,7 @@ class Cloth {
   /** solo se simula la tela de las prendas puestas */
   wear(on) {
     for (const c of this.ch) {
-      c.on = c.slot === 'pelo' || on(c.slot);
+      c.on = on(c.slot);
     }
 
     this.first = true;
@@ -1155,7 +1155,7 @@ export function createFighter(scene, def, model, opt = {}) {
   const extraM = model.extra ? mkChampion({ rim: 0.45 }) : null;
   const body = [];
 
-  const skinned = ({ geometry }, material) => {
+  const skinned = ({ geometry }, material, bones = skeleton) => {
     const g = new THREE.BufferGeometry();
 
     for (const n in geometry.attributes) {
@@ -1167,7 +1167,7 @@ export function createFighter(scene, def, model, opt = {}) {
     s.castShadow = s.receiveShadow = true;
     s.frustumCulled = false;
     rig.model.add(s);
-    s.bind(skeleton, new THREE.Matrix4());
+    s.bind(bones, new THREE.Matrix4());
     body.push(s);
     return s;
   };
@@ -1706,16 +1706,93 @@ export function createFighter(scene, def, model, opt = {}) {
 
   // ---- equipo
   const worn = new Set(SLOTS);
+  /** prendas de otro traje sobre el mismo esqueleto: modelo → capa. Los tres trajes comparten cuerpo y huesos */
+  const layers = new Map();
+  /** hueco → modelo del que sale la prenda, cuando no es la de este traje */
+  let borrowed = {};
+
+  function layerOf(m) {
+    if (!layers.has(m)) {
+      const cl = new Cloth(rig, m.chains, def.clothKinds, m.legs);
+      const mat = mkChampion({ rim: 0.55, legs: m.legs ? legs : null, torso });
+      mat.userData.u.uBack = gearM.userData.u.uBack;
+      mat.userData.u.uFwd = gearM.userData.u.uFwd;
+      const mesh = skinned(
+        m.gear,
+        mat,
+        new THREE.Skeleton(
+          [...rig.skeleton.bones, ...cl.bones],
+          [...rig.skeleton.boneInverses, ...cl.inverses],
+        ),
+      );
+      layers.set(m, { model: m, cloth: cl, mat, mesh, tex: null });
+    }
+
+    return layers.get(m);
+  }
+
+  const paintLayers = () => {
+    for (const l of layers.values()) {
+      const size = l.mesh.visible && held ? held.size : 0;
+
+      if ((l.tex?.size || 0) === size) {
+        continue;
+      }
+
+      const old = l.tex;
+      const t = (l.tex = size ? { size, set: acquireTextures(l.model.id, 'ropa', size) } : null);
+
+      if (t) {
+        t.set.ready.then((x) => {
+          if (l.tex === t) {
+            l.mat.userData.setMaps(x);
+          }
+
+          old?.set.release();
+        });
+      } else {
+        l.mat.userData.setMaps(BLANK);
+        old.set.release();
+      }
+    }
+  };
 
   const dress = () => {
     let bits = 0;
+    const lent = new Map();
     SLOTS.forEach((s, i) => {
-      bits |= worn.has(s) ? 1 << i : 0;
+      if (!worn.has(s)) {
+        return;
+      }
+
+      if (borrowed[s]) {
+        lent.set(borrowed[s], (lent.get(borrowed[s]) || 0) | (1 << i));
+      } else {
+        bits |= 1 << i;
+      }
     });
 
+    // la piel se esconde bajo lo que de verdad lleva encima
+    const covers = [[model.body.mask, bits], ...[...lent].map(([m, b]) => [m.body.mask, b])];
+    const skin = model.body.mask;
+    const hidden = skin && lent.size ? new Uint8Array(skin.length) : null;
+
+    if (hidden) {
+      for (const [mask, b] of covers) {
+        for (let i = 0; i < hidden.length; i++) {
+          hidden[i] |= mask[i] & b;
+        }
+      }
+    }
+
     for (const [mesh, source, test] of [
-      [skinMesh, model.body, (x) => !(x & bits)],
+      [
+        skinMesh,
+        hidden ? { ...model.body, mask: hidden } : model.body,
+        hidden ? (x) => !x : (x) => !(x & bits),
+      ],
       [gearMesh, model.gear, (x) => x & bits],
+      ...[...lent].map(([m, b]) => [layerOf(m).mesh, m.gear, (x) => x & b]),
     ]) {
       if (source.mask) {
         const r = filterIndex(source.geometry.index.array, source.mask, test);
@@ -1727,7 +1804,14 @@ export function createFighter(scene, def, model, opt = {}) {
     }
 
     gearMesh.visible = bits !== 0;
-    cloth.wear((s) => worn.has(s));
+    cloth.wear((s) => s === 'pelo' || (worn.has(s) && !borrowed[s]));
+
+    for (const l of layers.values()) {
+      l.mesh.visible = lent.has(l.model);
+      l.cloth.wear((s) => s !== 'pelo' && worn.has(s) && borrowed[s] === l.model);
+    }
+
+    paintLayers();
   };
 
   let held = null;
@@ -1849,8 +1933,13 @@ export function createFighter(scene, def, model, opt = {}) {
       }
     },
     /** deja puestas exactamente estas prendas */
-    setOutfit(slots) {
+    setOutfit(slots, from = {}) {
       worn.clear();
+      borrowed = Object.fromEntries(
+        Object.entries(from).filter(
+          ([, m]) => m && m !== model && m.body.mask?.length === model.body.mask?.length,
+        ),
+      );
 
       for (const s of slots) {
         worn.add(s);
@@ -1869,6 +1958,7 @@ export function createFighter(scene, def, model, opt = {}) {
       const gear = acquireTextures(model.id, 'ropa', size);
       const extra = extraM && acquireTextures(model.skin, model.extra.kind, size);
       const mine = (held = { size, skin, gear, extra });
+      paintLayers();
       mine.done = Promise.all([skin.ready, gear.ready, extra?.ready]).then(([a, b, c]) => {
         if (held !== mine) {
           return;
@@ -1920,6 +2010,7 @@ export function createFighter(scene, def, model, opt = {}) {
       held?.gear.release();
       held?.extra?.release();
       held = null;
+      paintLayers();
     },
     root,
     anim,
@@ -2060,9 +2151,11 @@ export function createFighter(scene, def, model, opt = {}) {
       if (cloth) {
         if (Math.hypot(root.position.x - lx, root.position.z - lz) > 2) {
           cloth.reset();
+          layers.forEach((l) => l.cloth.reset());
         }
 
         cloth.update(dt);
+        layers.forEach((l) => l.mesh.visible && l.cloth.update(dt));
 
         if (model.legs) {
           const e = rig.B.hips.matrixWorld.elements;
@@ -2321,6 +2414,10 @@ export function createFighter(scene, def, model, opt = {}) {
       const own = new Map();
 
       for (const m of body) {
+        if (!m.visible) {
+          continue;
+        }
+
         let s = own.get(m.skeleton);
 
         if (!s) {

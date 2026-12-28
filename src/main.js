@@ -13,6 +13,7 @@ import { showMenuScene } from './ui/menu-scene.js';
 // Módulos que solo se registran: añaden las órdenes de habilidad y escuchan la entrada.
 import './combat/skill-commands.js';
 import './combat/ultimates.js';
+import './combat/friend-call.js';
 import './core/input.js';
 import './ui/styles/base.css';
 import './ui/styles/hud.css';
@@ -21,6 +22,7 @@ import './ui/styles/plate.css';
 import './ui/styles/altar.css';
 import './ui/styles/gifts.css';
 import './ui/styles/pages.css';
+import './ui/styles/equipment.css';
 import './ui/styles/front.css';
 
 await showProgress(0.93, 'Templando el acero…');

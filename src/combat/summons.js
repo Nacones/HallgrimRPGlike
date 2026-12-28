@@ -35,7 +35,7 @@ const DEEDS = {
 };
 const REST = { noReact: true, noMark: true, shared: true, noCrit: true };
 
-export const bond = { charge: 0, need: 3, active: null, id: null, el: null };
+export const bond = { charge: 0, need: 3, active: null, id: null, el: null, deed: null };
 
 const show = () =>
   game.panels?.bond?.({
@@ -43,7 +43,7 @@ const show = () =>
     need: bond.need,
     el: bond.el,
     name: bond.active ? NAMES[bond.id] : null,
-    deed: bond.active ? DEEDS[bond.el] : null,
+    deed: bond.active ? bond.deed || DEEDS[bond.el] : null,
   });
 
 export function resetBond() {
@@ -213,6 +213,54 @@ function summon(el, e) {
     return false;
   }
 
+  // dos conjuros seguidos: una andanada y después el grande
+  const other = el === 'rayo' || el === 'luz' ? 'sk_fuego' : 'sk_rayo';
+  const one = timing(id, other, 1.3);
+  const two = timing(id, 'sk_' + el, 1);
+  const START = 0.34;
+  const SECOND = START + one.hit + Math.min(0.55, one.dur - one.hit);
+  bond.charge = 0;
+  enter({
+    id,
+    el,
+    e,
+    end: Math.max(SECOND + two.dur, SECOND + two.hit + (el === 'sombra' ? 1.7 : 0.9)),
+    casts: [
+      { at: START, ...one, fire: (f, c) => opening(f, el, c, power()) },
+      { at: SECOND, ...two, fire: (f, c) => DEED[el](f, c, power()) },
+    ],
+  });
+  return true;
+}
+
+const timing = (id, n, sp) => {
+  const clip = fighters[id].CLIPS[n];
+  return {
+    n,
+    sp,
+    dur: clip.dur / sp,
+    hit: (clip.events?.find((q) => q.name === 'hit')?.t ?? clip.dur * 0.4) / sp,
+  };
+};
+
+/** ¿hay alguien acudiendo ahora mismo? */
+export const attending = (id) => !!bond.active || fighters[id].root.visible;
+
+/** un compañero entra, lanza una sola cosa (`fire`) y se va */
+export function callFriend({ id, el, deed, e, stay, fire }) {
+  const one = timing(id, 'sk_' + el, 0.9);
+  enter({
+    id,
+    el,
+    e,
+    deed,
+    end: 0.4 + one.hit + stay,
+    casts: [{ at: 0.4, ...one, fire }],
+  });
+}
+
+/** la llegada, los conjuros y la marcha de un compañero */
+function enter({ id, el, e, deed = null, casts, end: END }) {
   const f = fighters[id];
   let c = centre(e);
   // entra a un costado del campeón, a la vista de la cámara y sin tapar la pelea
@@ -227,7 +275,7 @@ function summon(el, e) {
   f.loco.vx = f.loco.vz = 0;
   f.setVisible(true, 1024);
   f.setAlpha(0);
-  Object.assign(bond, { active: f, id, el, charge: 0 });
+  Object.assign(bond, { active: f, id, el, deed });
   const base = p.clone().setY(0.04);
   fx.swap(base, color);
   fx.pillar?.(base, { color, h: 5.5, dur: 0.9 });
@@ -237,26 +285,6 @@ function summon(el, e) {
   sfx('fury_max', p, { vol: 0.7 });
   hitStop(0.05);
   show();
-  // dos conjuros seguidos: una andanada y después el grande
-  const time = (n, sp) => {
-    const clip = f.CLIPS[n];
-    return {
-      n,
-      sp,
-      dur: clip.dur / sp,
-      hit: (clip.events?.find((q) => q.name === 'hit')?.t ?? clip.dur * 0.4) / sp,
-    };
-  };
-  const other = el === 'rayo' || el === 'luz' ? 'sk_fuego' : 'sk_rayo';
-  const one = time(other, 1.3);
-  const two = time('sk_' + el, 1);
-  const START = 0.34;
-  const SECOND = START + one.hit + Math.min(0.55, one.dur - one.hit);
-  const END = Math.max(SECOND + two.dur, SECOND + two.hit + (el === 'sombra' ? 1.7 : 0.9));
-  const casts = [
-    { at: START, ...one, fire: () => opening(f, el, c, power()) },
-    { at: SECOND, ...two, fire: () => DEED[el](f, c, power()) },
-  ];
   let t = 0;
   let done = false;
 
@@ -300,7 +328,7 @@ function summon(el, e) {
           q.done = true;
           fx.castHand?.(f.handPos('R', vec3()), el);
           c = aimAt(c);
-          q.fire();
+          q.fire(f, c);
         }
       }
 
@@ -326,7 +354,6 @@ function summon(el, e) {
     },
     end: leave,
   });
-  return true;
 }
 
 /** cada reacción entre elementos suma una carga */

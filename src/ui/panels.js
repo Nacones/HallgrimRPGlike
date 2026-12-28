@@ -3,7 +3,6 @@ import { ECOS, slotKey, slotsOf } from '../core/config.js';
 import { itemIcon } from './item-icons.js';
 import {
   GEAR_ORDER,
-  GEAR_SLOT,
   SETS,
   describe,
   CORTE,
@@ -22,6 +21,7 @@ import { FOUR } from '../combat/set-skills.js';
 import { DYE_PRICE, RELIC_WORTH, piecePrice, pieceWorth } from '../run/economy.js';
 import { DEBT, ERRANDS } from '../run/deals.js';
 import { pintarArbol } from './gifts.js';
+import { closeDressingRoom, paintEquipment } from './equipment.js';
 import { drawRoute } from './route-map.js';
 import { counterArt } from './counter-art.js';
 import { HISTORIA, CANTO, PARTES } from '../story/verses.js';
@@ -73,6 +73,7 @@ export function createPanels({
   EL,
   LABEL,
   getCls,
+  getPlayer,
   sfx,
   canvas,
   refresh,
@@ -215,6 +216,7 @@ export function createPanels({
 
     mode = null;
     box.hidden = true;
+    closeDressingRoom();
     canvas.focus();
     f?.();
   };
@@ -259,7 +261,13 @@ export function createPanels({
     const R = getRun();
     return [
       ['t', 'Dones', 'T'],
-      ...(R.active ? [['m', 'Mapa', 'M'], ...(ECOS ? [['h', 'Libro de Horas', 'H']] : [])] : []),
+      ...(R.active
+        ? [
+            ['i', 'Equipo', 'I'],
+            ['m', 'Mapa', 'M'],
+            ...(ECOS ? [['h', 'Libro de Horas', 'H']] : []),
+          ]
+        : []),
       ...(R.canShop() ? [['x', R.id === 'antesala' ? 'Ebbe' : 'Usurero', 'X']] : []),
       ...(R.dev ? [['y', 'Taller', 'Y']] : []),
     ];
@@ -971,40 +979,13 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
       `<i><img src="${RETRATOS}${c}_${R.cara}.webp" alt=""></i><div><h3>${LABEL[c][1]}</h3><p>${LABEL[c][0]} · nivel ${R.lvl}</p><p class="pod">Poder <b>${R.poder()}</b>${R.pide ? ` · la sala pide ${R.pide}` : ''}</p></div>`,
     );
 
-    const cj = h('div', 'hgp-conj', lado, '<h3>Trajes</h3>');
-    SETS[c].forEach((s, n) => {
-      const k = GEAR_ORDER.filter((p) => R.puesto[p] === n).length;
-      const mio = n === R.conj || R.armario[n].length > 0;
-      const q = B(
-        cj,
-        `${svg(s.el, EL)}<b>${s.name}</b><small>${k}/6${n === R.conj ? ' · puesto' : ''}</small><span>${EL[s.el].label} +${Math.round((k * ELEM_PIECE + (k > 1 ? ELEM_TWO : 0)) * 100)} %${k > 3 ? `. ${FOUR[c][n].text}` : ''}${k === 6 ? ` ${PERK[s.el][0]}: ${inHisWords(PERK[s.el][1])}` : `${k > 3 ? ' Con' : ' · con'} seis, ${PERK[s.el][0]}`}</span>`,
-        () => {
-          R.wearSet(n);
-          redibuja(map);
-        },
-        n === R.conj ? 'on' : '',
-      );
-      cierra(q, !mio);
-      q.title = mio ? 'Ponértelo' : 'Sus piezas las vende el usurero';
-    });
-
-    const eq = h('div', 'hgp-equipo', lado, '<h3>Piezas</h3>');
-
-    for (const s of GEAR_ORDER) {
-      const de = R.puesto[s];
-      const on = de !== undefined;
-      const q = B(
-        eq,
-        `${itemIcon(s, 'ropa')}<b>${on ? SETS[c][de].pieces[s] : GEAR_SLOT[s]}</b><span>${on ? cap(inHisWords(describe(pieceEffect(c, de, s, R.templeDe(de, s).t)))) + (R.oculta.includes(s) ? ' · oculta' : '') : 'Sin comprar'}</span>`,
-        () => {
-          R.toggleGear(s);
-          redibuja(map);
-        },
-        on ? (R.oculta.includes(s) ? 'off' : 'on') : '',
-      );
-      cierra(q, !on);
-      q.title = on ? 'Mostrar u ocultar' : 'La vende el usurero';
-    }
+    const van = GEAR_ORDER.filter((s) => R.puesto[s] !== undefined).length;
+    B(
+      lado,
+      `${itemIcon('torso', 'ropa')}<b>Equipo y baúl</b><small>${van} de 6 piezas puestas</small><kbd class="tc">I</kbd>`,
+      () => open('i'),
+      'hgp-aequipo',
+    );
 
     const L = Object.keys(R.rel || {});
     const gente = (t, G) =>
@@ -1033,6 +1014,28 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
         },
       );
     }
+  }
+
+  /** lo que se lleva puesto y todo lo comprado */
+  function equipo() {
+    const R = getRun();
+    const c = getCls();
+    const b = frame('Equipo', '');
+    paintEquipment(b, {
+      h,
+      B,
+      R,
+      P: getPlayer(),
+      c,
+      EL,
+      REL,
+      UPG,
+      svg,
+      hex,
+      cap,
+      inHisWords,
+      again: () => redibuja(equipo),
+    });
   }
 
   /** el taller del modo desarrollo: nivel, dones, equipo y ayudas sin pasar por el juego */
@@ -1382,10 +1385,24 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
   };
 
   const open = (m) => {
+    if (m !== 'i') {
+      closeDressingRoom();
+    }
+
     mode = m;
-    box.className = 'hgp-box';
+    box.className = m === 'i' ? 'hgp-box vestidor' : 'hgp-box';
     box.hidden = false;
-    ({ t: talents, x: shop, m: map, h: cronica, j: frasco, c: botin, y: taller, l: mesa })[m]();
+    ({
+      i: equipo,
+      t: talents,
+      x: shop,
+      m: map,
+      h: cronica,
+      j: frasco,
+      c: botin,
+      y: taller,
+      l: mesa,
+    })[m]();
 
     if (conControl() || m === 'j' || m === 'c') {
       focus.first();
@@ -1550,6 +1567,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
           (mode === 't' && e.code === 'KeyT') ||
           (mode === 'x' && e.code === 'KeyX') ||
           (mode === 'm' && e.code === 'KeyM') ||
+          (mode === 'i' && e.code === 'KeyI') ||
           (mode === 'h' && e.code === 'KeyH') ||
           (mode === 'y' && e.code === 'KeyY')
         ) {
@@ -1570,6 +1588,11 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
 
       if (e.code === 'KeyM') {
         open('m');
+        return true;
+      }
+
+      if (e.code === 'KeyI') {
+        open('i');
         return true;
       }
 
@@ -1664,7 +1687,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
       }
 
       last = s;
-      hudEl.innerHTML = `<div class="re"><p class="oro"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5"/><path d="M10 4.5l3.4 5.5-3.4 5.5L6.6 10z"/></svg><b>${d.gold}</b></p></div><div class="pot" aria-label="Pociones"><kbd>${keyLabel('1')}</kbd>${'<i class="on"></i>'.repeat(d.pot)}${'<i></i>'.repeat(Math.max(0, d.potMax - d.pot))}${`<span class="inst${d.inst ? ' on' : ''}" title="Instantes guardados"><kbd>${keyLabel('B')}</kbd>${'<u class="on"></u>'.repeat(d.inst || 0)}${'<u></u>'.repeat(3 - (d.inst || 0))}</span>`}${d.carga === null || d.carga === undefined ? '' : `<span class="peso${d.carga ? ' on' : ''}" title="Peso de tu corazón"><svg viewBox="0 0 24 24"><path d="M12 3v17M7 21h10M4 7h16M4 7l-3 7h6zM20 7l-3 7h6z"/></svg>${d.carga}</span>`}</div>`;
+      hudEl.innerHTML = `<div class="re"><p class="oro"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5"/><path d="M10 4.5l3.4 5.5-3.4 5.5L6.6 10z"/></svg><b>${d.gold}</b></p></div><div class="pot" aria-label="Pociones"><kbd>${keyLabel('1')}</kbd>${'<i class="on"></i>'.repeat(d.pot)}${'<i></i>'.repeat(Math.max(0, d.potMax - d.pot))}${`<span class="inst${d.inst ? ' on' : ''}" title="Instantes guardados"><kbd>${keyLabel('B')}</kbd>${'<u class="on"></u>'.repeat(d.inst || 0)}${'<u></u>'.repeat(3 - (d.inst || 0))}</span>`}${d.amigo ? `<span class="amigo" title="Espera tu llamada"><kbd>${keyLabel('N')}</kbd>${d.amigo}</span>` : ''}${d.carga === null || d.carga === undefined ? '' : `<span class="peso${d.carga ? ' on' : ''}" title="Peso de tu corazón"><svg viewBox="0 0 24 24"><path d="M12 3v17M7 21h10M4 7h16M4 7l-3 7h6zM20 7l-3 7h6z"/></svg>${d.carga}</span>`}</div>`;
       goalEl.innerHTML = `<small>${d.room || ''}</small><b></b>`;
       goalEl.lastChild.textContent = d.goal;
 

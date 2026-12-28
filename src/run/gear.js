@@ -386,12 +386,19 @@ const ZERO = {
 /**
  * Qué traje cubre cada hueco del cuerpo: primero el principal, y los otros dos rellenan lo que le falta,
  * empezando por el que tenga más piezas.
+ * `pick`: lo que el jugador eligió a mano para un hueco.
  */
-export function wornSlots(conj, closet) {
+export function wornSlots(conj, closet, pick = {}) {
   const rest = [0, 1, 2]
     .filter((n) => n !== conj)
     .sort((a, b) => closet[b].length - closet[a].length || a - b);
   const w = {};
+
+  for (const k in pick) {
+    if (closet[pick[k]]?.includes(k)) {
+      w[k] = pick[k];
+    }
+  }
 
   for (const n of [conj, ...rest]) {
     for (const k of closet[n]) {
@@ -403,8 +410,8 @@ export function wornSlots(conj, closet) {
 }
 
 /** suma de todo lo puesto. `elems`: daño de cada elemento; `four`: trajes con premio de cuatro; `perk`: elemento del traje completo */
-export function gearBonus(hero, conj, closet, forge) {
-  const w = wornSlots(conj, closet);
+export function gearBonus(hero, conj, closet, forge, pick) {
+  const w = wornSlots(conj, closet, pick);
   const b = { ...ZERO, elems: {}, four: [], perk: null, worn: w };
   const add = (e) => {
     for (const k in e) {

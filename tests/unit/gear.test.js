@@ -95,3 +95,11 @@ test('comprar y vender nunca da oro, ni con el favor del usurero', () => {
 
   assert.ok(RELIC_WORTH < relicPrice(0) * (1 - FAVOR) && RELIC_WORTH < START_GOLD);
 });
+
+test('la pieza elegida a mano manda en su hueco, si de verdad se tiene', () => {
+  const closet = [['torso', 'pies'], ['torso'], []];
+  assert.equal(wornSlots(0, closet).torso, 0);
+  assert.equal(wornSlots(0, closet, { torso: 1 }).torso, 1);
+  assert.equal(wornSlots(0, closet, { pies: 1 }).pies, 0);
+  assert.equal(gearBonus('guerrero', 0, closet, {}, { torso: 1 }).worn?.torso ?? 1, 1);
+});

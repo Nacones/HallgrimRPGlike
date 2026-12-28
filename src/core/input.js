@@ -376,7 +376,7 @@ export function pollGamepad(rdt) {
   }
 
   if (pr(12)) {
-    synth('KeyX');
+    synth(L ? 'KeyN' : 'KeyX');
   }
 
   if (pr(13)) {
@@ -388,7 +388,7 @@ export function pollGamepad(rdt) {
   }
 
   if (pr(15)) {
-    synth('KeyM');
+    synth(L ? 'KeyI' : 'KeyM');
   }
 
   if (pr(8)) {
@@ -598,6 +598,10 @@ addEventListener('keydown', (e) => {
 
   if (e.code === 'KeyB') {
     return requestCommand('instante');
+  }
+
+  if (e.code === 'KeyN') {
+    return requestCommand('llamada');
   }
 
   if (e.code === 'KeyZ') {

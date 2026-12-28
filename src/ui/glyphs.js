@@ -45,6 +45,8 @@ export const PAD_FOR = {
   Z: 'L3',
   B: 'LT L3',
   G: 'SEL',
+  I: 'LT RIGHT',
+  N: 'LT UP',
 };
 
 export const glyph = (name) => {

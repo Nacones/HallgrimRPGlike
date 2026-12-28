@@ -17,13 +17,21 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const dirOf = (a) => V(Math.sin(a), 0, Math.cos(a));
 const REST = { noReact: true, shared: true };
 
+/** desde dónde sale: el campeón, o el compañero que acude */
+const ME = {
+  pos: () => G.pos(),
+  fwd: () => G.fwd(),
+  hand: () => G.hand(),
+  aim: () => G.aimPoint(13),
+};
+
 /** lo que hace cada una al soltarse */
-const DO = {
+export const DO = {
   /** El Muro de Escudos: ocho escudos de luz se alzan a su lado y avanzan empujando todo */
-  guerrero() {
-    const d = G.fwd();
+  guerrero(who = ME) {
+    const d = who.fwd();
     const s = V(d.z, 0, -d.x);
-    const from = G.pos().addScaledVector(d, 0.6).setY(0);
+    const from = who.pos().addScaledVector(d, 0.6).setY(0);
     const wall = shieldWall(from, d, s);
     const L = 13;
     const seen = new Set();
@@ -93,9 +101,9 @@ const DO = {
   },
 
   /** La Última Flecha: marca hasta doce blancos y una sola flecha los cruza en orden */
-  cazador() {
+  cazador(who = ME) {
     const L = [];
-    let p = G.pos();
+    let p = who.pos();
 
     // siempre al más cercano de los que faltan: la línea nunca se cruza sin motivo
     while (L.length < 12) {
@@ -130,7 +138,7 @@ const DO = {
         }
       }),
     );
-    const from = G.hand();
+    const from = who.hand();
     G.after(0.65, () => {
       sfx('bow_heavy', from);
       shake(0.4);
@@ -144,15 +152,18 @@ const DO = {
   },
 
   /** Cobro: la vida que pagó vuelve como un estallido */
-  brujo() {
-    const debt = Math.min(260, player.deuda || 0);
-    const p = G.pos().setY(0.05);
+  brujo(who = ME) {
+    const debt = Math.min(260, who.debt ?? (player.deuda || 0));
+    const p = who.pos().setY(0.05);
     const r = 5.5 + debt * 0.008;
-    player.deuda = 0;
+    if (who === ME) {
+      player.deuda = 0;
+    }
+
     G.zone('blackhole', p, { r, dur: 0.6, el: 'sombra', dps: 0, pull: 18 });
     sfx('blackhole', p);
     G.after(0.6, () => {
-      const q = G.pos().setY(0.05);
+      const q = who.pos().setY(0.05);
       fx.nova(q, { element: 'sombra', r, dur: 0.6 });
 
       for (let i = 0; i < 9; i++) {
@@ -211,8 +222,8 @@ const DO = {
   },
 
   /** La Que Faltaba: cae una estrella donde apunta y se queda latiendo */
-  mago() {
-    const p = G.aimPoint(13).setY(0.03);
+  mago(who = ME) {
+    const p = who.aim().setY(0.03);
     fx.ring(p.clone().setY(0.05), { color: 0xffe9a8, r0: 5.5, r1: 0.6, dur: 0.75 });
     sfx('cast_luz', p, { pitch: 0.7 });
     const heart = starHeart(p, 0.75);

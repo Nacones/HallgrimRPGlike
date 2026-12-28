@@ -2198,6 +2198,10 @@ export function createUI(opts = {}, cb = {}) {
       'Los frascos',
       'Cada frasco guarda lo que un compañero recuerda de ti. Beberlo te da una reliquia, y esa persona te olvida. Guardarlo hace que pelee a tu lado cuando combinas.',
     ],
+    [
+      'El que espera',
+      'Habla con uno de los cinco junto al fuego y esperará tu llamada. Una vez en cada tierra, entra, usa su definitiva y se va. Si cambias de idea, habla con otro.',
+    ],
     ['Caer', 'Al caer dejas parte del oro en el sitio. Vuelve por él antes de caer otra vez.'],
   ]) {
     h('div', '', rec, `<dt>${t}</dt><dd>${d}</dd>`);

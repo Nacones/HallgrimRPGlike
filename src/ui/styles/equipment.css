@@ -1,0 +1,428 @@
+/* Equipo: el campeón al centro, lo puesto a los lados, sus cifras y el baúl. */
+.hgp-box.vestidor {
+  background:
+    linear-gradient(90deg, transparent 46%, rgb(10 8 13 / 0.93) 58%),
+    radial-gradient(ellipse 44% 78% at 27% 54%, transparent 42%, rgb(10 8 13 / 0.8) 100%);
+  backdrop-filter: none;
+}
+/* el marcador sobra mientras se mira el equipo */
+.en-vestidor .hg > :not(.hgp-box) {
+  visibility: hidden !important;
+}
+.hgp-win:has(> .equipo) {
+  width: min(1620px, 97vw);
+}
+.hgp-body.equipo {
+  min-height: 0;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1.55fr) minmax(250px, 0.72fr) minmax(290px, 0.8fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+  gap: 28px;
+  padding: 16px 0 0;
+}
+.eq-doll {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(180px, 232px) minmax(0, 1fr) minmax(180px, 232px);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 14px 6px;
+}
+.eq-col {
+  display: grid;
+  align-content: center;
+  gap: 16px;
+}
+.eq-hero {
+  position: relative;
+  cursor: grab;
+  touch-action: none;
+}
+.eq-hero:active {
+  cursor: grabbing;
+}
+.eq-hero small {
+  position: absolute;
+  inset: auto 0 0;
+  text-align: center;
+  font-size: 14px;
+  color: #a99c88;
+}
+.hgp .eq-slot {
+  --el: #57483b;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 62px;
+  padding: 0;
+  text-align: left;
+  border: 0;
+  background: none;
+  color: #f0e6d3;
+}
+.hgp .eq-col.der .eq-slot {
+  grid-template-columns: minmax(0, 1fr) 58px;
+  text-align: right;
+}
+.eq-col.der .eq-slot > i {
+  order: 2;
+}
+.eq-slot > i {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 2px solid var(--el);
+  background:
+    radial-gradient(
+      circle at 50% 36%,
+      color-mix(in srgb, var(--el) 34%, transparent),
+      transparent 72%
+    ),
+    #120e14;
+}
+.eq-slot > i svg {
+  width: 40px;
+  height: 40px;
+}
+.eq-slot .ico,
+.eq-obj .ico {
+  fill: rgb(255 255 255 / 0.05);
+  stroke: #ecd9b4;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.eq-slot b {
+  display: block;
+  font-size: 16.5px;
+  line-height: 1.12;
+  text-shadow: 0 1px 6px #000;
+}
+.eq-slot small {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  color: #cbbfa9;
+  text-shadow: 0 1px 6px #000;
+}
+.eq-slot.vacio > i {
+  border-style: dashed;
+  background: rgb(18 14 20 / 0.6);
+  opacity: 0.6;
+}
+.eq-slot.vacio b {
+  color: #a99c88;
+}
+.eq-slot.oculta > i svg {
+  opacity: 0.35;
+}
+.hgp .eq-slot:is(:hover, :focus-visible, .pf) > i,
+.hgp .eq-obj:is(:hover, :focus-visible, .pf) {
+  box-shadow:
+    0 0 0 2px #0b090d,
+    0 0 0 4px #f3e3bf;
+}
+.eq-doll .tm,
+.eq-ficha .tm {
+  font-style: normal;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #e2b45e;
+}
+.eq-armas {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: center;
+  gap: 34px;
+}
+.eq-cifras,
+.eq-baul {
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 0 4px 10px;
+}
+.eq-cifras h3,
+.eq-baul h3 {
+  margin: 0;
+  font: 600 24px/1.1 var(--lapida);
+  color: #f0e6d3;
+}
+.eq-baul h3 small {
+  margin-left: 8px;
+  font: 500 15px var(--texto);
+  color: #a99c88;
+}
+.eq-poder {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 16px;
+  color: #cbbfa9;
+}
+.eq-poder small {
+  font-size: 16px;
+}
+.eq-poder b {
+  font: 600 46px/1 var(--lapida);
+  color: #f6dfae;
+}
+.eq-cifras dl {
+  margin: 0;
+}
+.eq-cifras dl div {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid rgb(236 226 205 / 0.1);
+  font-size: 16px;
+}
+.eq-cifras dt {
+  color: #cbbfa9;
+}
+.eq-cifras dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.eq-els {
+  display: grid;
+  gap: 8px;
+}
+.eq-els p {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  gap: 3px 8px;
+  align-items: center;
+  margin: 0;
+  font-size: 15.5px;
+}
+.eq-els svg {
+  width: 18px;
+  height: 18px;
+}
+.eq-els i {
+  grid-column: 1/-1;
+  height: 4px;
+  background: rgb(236 226 205 / 0.1);
+}
+.eq-els u {
+  display: block;
+  height: 100%;
+  background: var(--el);
+}
+.eq-trajes {
+  display: grid;
+  gap: 7px;
+}
+.hgp .eq-trajes button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 10px;
+  align-items: center;
+  padding: 8px 12px 9px;
+  text-align: left;
+  border: 0;
+  border-left: 3px solid var(--el);
+  background: #17131a;
+}
+.hgp .eq-trajes button.on {
+  background: linear-gradient(90deg, #3a2a1a, #1c1517);
+}
+.eq-trajes .pips {
+  grid-row: 2;
+  grid-column: 1/-1;
+  display: flex;
+  gap: 5px;
+}
+.eq-trajes small {
+  font-size: 13.5px;
+  color: #e2b45e;
+}
+.eq-trajes i {
+  flex: 1;
+  height: 5px;
+  background: rgb(236 226 205 / 0.14);
+}
+.eq-trajes i.hito {
+  height: 9px;
+  margin-top: -2px;
+}
+.eq-trajes i.on {
+  background: var(--el);
+}
+.eq-baul nav {
+  display: flex;
+  gap: 4px;
+}
+.hgp .eq-baul nav button {
+  flex: 1;
+  padding: 6px 4px;
+  font-size: 15px;
+  text-align: center;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: #cbbfa9;
+}
+.hgp .eq-baul nav button.on {
+  color: #f6dfae;
+  border-color: #e2b45e;
+}
+.eq-red {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid #4a3a2b;
+  background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.16) 0 1px, transparent 1px 22px),
+    linear-gradient(#2a1d15, #1b130f);
+}
+.hgp .eq-obj {
+  --el: #57483b;
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid color-mix(in srgb, var(--el) 72%, #1a1210);
+  background:
+    radial-gradient(
+      circle at 50% 40%,
+      color-mix(in srgb, var(--el) 26%, transparent),
+      transparent 74%
+    ),
+    #120e12;
+}
+.hgp .eq-obj.nada {
+  border: 1px solid rgb(0 0 0 / 0.5);
+  background: rgb(0 0 0 / 0.28);
+}
+.eq-obj .ico {
+  width: 72%;
+  height: 72%;
+}
+.eq-obj em {
+  position: absolute;
+  inset: 0 2px auto auto;
+  font: 700 13px var(--texto);
+  color: #bfe89a;
+  text-shadow: 0 0 3px #000;
+}
+.eq-obj u {
+  position: absolute;
+  inset: auto 3px 0 auto;
+  font: 700 13px var(--texto);
+  text-decoration: none;
+  color: #ffe2a0;
+  text-shadow:
+    0 0 3px #000,
+    0 0 3px #000;
+}
+.eq-ficha {
+  min-height: 150px;
+  padding: 12px 14px;
+  background: rgb(20 16 22 / 0.96);
+  border-top: 2px solid #57483b;
+  font-size: 15.5px;
+  line-height: 1.35;
+}
+.eq-ficha small {
+  font-size: 14px;
+  color: #a99c88;
+}
+.eq-ficha h4 {
+  margin: 2px 0 6px;
+  font-size: 18px;
+}
+.eq-ficha p {
+  margin: 0 0 5px;
+}
+.eq-ficha p.no {
+  opacity: 0.58;
+}
+.eq-ficha p.si b,
+.eq-ficha p.no b {
+  display: inline-block;
+  width: 18px;
+  color: #e2b45e;
+}
+.eq-ficha .vs {
+  padding-top: 5px;
+  border-top: 1px solid rgb(236 226 205 / 0.12);
+  color: #cbbfa9;
+}
+.eq-ficha em {
+  font-style: normal;
+  font-size: 14.5px;
+  color: #e2b45e;
+}
+.eq-oro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+}
+.eq-oro svg {
+  width: 20px;
+  fill: #e2b45e;
+}
+.eq-oro path {
+  fill: #8a5f1f;
+}
+.hgp .hgp-aequipo {
+  display: grid;
+  grid-template-columns: 46px 1fr auto;
+  gap: 0 14px;
+  align-items: center;
+  padding: 12px 14px;
+  text-align: left;
+  border: 0;
+  border-left: 3px solid #e2b45e;
+  background: linear-gradient(90deg, #3a2a1a, #1c1517);
+}
+.hgp-aequipo .ico {
+  grid-row: 1/3;
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: #ecd9b4;
+  stroke-width: 2.6;
+}
+.hgp-aequipo b {
+  font-size: 18px;
+}
+.hgp-aequipo small {
+  grid-column: 2;
+  font-size: 15px;
+  color: #cbbfa9;
+}
+.hgp-aequipo kbd {
+  grid-area: 1/3/3/4;
+}
+@media (width <= 1180px) {
+  .hgp-body.equipo {
+    overflow: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(430px, 1fr) auto;
+  }
+  .eq-doll {
+    grid-column: 1/-1;
+  }
+  .eq-cifras,
+  .eq-baul {
+    overflow: visible;
+  }
+}
+@media (height <= 780px) {
+  .eq-col {
+    gap: 8px;
+  }
+}
