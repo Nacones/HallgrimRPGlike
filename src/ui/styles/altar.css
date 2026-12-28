@@ -785,3 +785,12 @@
     display: none;
   }
 }
+
+/* con el altar abajo, el vínculo sube una fila para no pisar las velas */
+.es-altar .hgp-lazo {
+  left: calc(22px + 134px * var(--hs));
+  bottom: calc(66px + 154px * var(--hs));
+}
+.es-altar .hg-buffs {
+  bottom: calc(106px + 154px * var(--hs)) !important;
+}

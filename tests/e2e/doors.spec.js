@@ -164,6 +164,13 @@ test('las tres puertas pagan lo que prometen y los recuerdos quedan para la pró
   const kept = result.recuerdos[1];
   await page.reload();
   await page.waitForFunction(() => window.__game, null, { timeout: 180_000 });
-  expect(await page.evaluate(() => window.__game.RUN.memo.n)).toBeGreaterThanOrEqual(kept);
+  // lo que no guarda la mesa lo guarda la copia, en la sala donde cayó
+  const memo = await page.evaluate(() => {
+    const { n, fall } = window.__game.RUN.memo;
+    return { n, left: fall?.n || 0, cls: fall?.cls };
+  });
+  expect(memo.cls).toBe('guerrero');
+  expect(memo.left).toBeGreaterThan(0);
+  expect(Math.ceil(memo.n + memo.left)).toBeGreaterThanOrEqual(kept);
   expect(errors).toEqual([]);
 });

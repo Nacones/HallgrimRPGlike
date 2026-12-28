@@ -60,6 +60,9 @@ Las habilidades (`combat/skills.js`) no tocan el motor: reciben `abilityKit`, un
 | Oro por tramo, precios y cifra de poder                        | `run/economy.js`, `run/power.js`                                      |
 | Trajes: elemento, piezas y mejora completa; cofres             | `run/gear.js`, `combat/set-perks.js`, `run/chest.js`                  |
 | Premio de cuatro piezas y lobo de sombra                       | `combat/set-skills.js`, `combat/shadow-wolf.js`                       |
+| Barras y definitivas                                           | `combat/ultimate-rules.js`, `combat/ultimates.js`                     |
+| El instante detenido                                           | `combat/stillness.js`                                                 |
+| Dúos de habilidades                                            | `combat/duo-rules.js`, `combat/duos.js`                               |
 | Encargos del Usurero y balanza de Egipto                       | `run/deals.js` (reglas), `run/run.js` (cobros)                        |
 | La copia que guarda tus recuerdos                              | `enemies/fallen.js`, `run/memories.js`                                |
 | Tres puertas: premios, riesgos y reparto por semilla           | `run/paths.js` (reglas), `run/doors.js` (arcos)                       |

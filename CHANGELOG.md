@@ -1,5 +1,23 @@
 # Cambios
 
+## 0.23.0
+
+Cada campeón con lo suyo.
+
+### Una barra y una definitiva
+
+- Cinco barras nuevas que se llenan jugando como mejor sabe cada uno: Furia, Rastro, Deuda, Olvido y Constelación. La de Osvald sigue siendo su Vigilia.
+- Cinco definitivas: El Muro de Escudos, La Última Flecha, Cobro, Nadie Estuvo Aquí y La Que Faltaba. Se compran en la tienda y salen con Z o apretando el stick izquierdo.
+
+### El instante detenido
+
+- Un desvío o una esquiva perfecta guarda un instante; caben tres. Con B (LT y stick izquierdo) el mundo se para dos latidos y los golpes caen todos juntos al volver.
+- Contra el gigante no sirve. Entre uno y otro hay que esperar doce latidos.
+
+### Dúos
+
+- Dieciocho dúos, tres por campeón: dos habilidades seguidas en el orden justo y la segunda trae algo más. La tienda y los dones dicen con cuál se junta cada una.
+
 ## 0.22.0
 
 La tienda pasa de lista de compras a lugar donde se decide, y los trajes cambian cómo se pelea.
