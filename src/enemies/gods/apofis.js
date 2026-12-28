@@ -216,9 +216,6 @@ export class Apofis extends God {
       yield;
     }
   }
-  dirTo(p) {
-    return V(p.x - this.pos.x, 0, p.z - this.pos.z).normalize();
-  }
 
   // ---------------- ataques
   *colmillo() {
@@ -719,13 +716,7 @@ export class Apofis extends God {
         tone: T - t < 8 ? 'peligro' : '',
       });
 
-      this.skyfall({
-        every: 2.3,
-        r: 1.8,
-        dur: 0.95,
-        dmg: 27,
-        zones: spots.map(([x, z]) => ({ x, z, r: 1.8 })),
-      });
+      this.guards({ zones: spots.map(([x, z]) => ({ x, z, r: 1.8 })) });
 
       if (open && !this.puff) {
         this.puff = true;
@@ -781,13 +772,7 @@ export class Apofis extends God {
         this.pos.set(Math.sin(c.a) * c.r, 0, Math.cos(c.a) * c.r);
         this.ry = c.a + Math.PI / 2 + 0.75;
 
-        this.skyfall({
-          every: 2.5 - f * 0.5,
-          r: 1.7,
-          dur: 0.85,
-          dmg: 26,
-          zones: [{ x: this.pos.x, z: this.pos.z, r: 2 }],
-        });
+        this.guards({ zones: [{ x: this.pos.x, z: this.pos.z, r: 2 }] });
       },
     });
     guide.unpoint('cabeza');

@@ -4,7 +4,147 @@ import { CAUSTIC, MIRROR, WU } from '../../world/water-light.js';
 import { piece } from '../../world/egypt-pieces.js';
 
 const STONE = 0xb08a58;
-const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, ...o });
+
+/** relieves dibujados una sola vez: grano de piedra, columnas de signos y venas */
+const reliefs = {};
+
+function relief(kind) {
+  if (reliefs[kind]) {
+    return reliefs[kind];
+  }
+
+  const N = 512;
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const x = c.getContext('2d');
+  let seed = 7;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  x.fillStyle = kind === 'venas' ? '#000' : '#a8a8a8';
+  x.fillRect(0, 0, N, N);
+
+  if (kind !== 'venas') {
+    for (let i = 0; i < 5200; i++) {
+      const g = 110 + r() * 120;
+      x.fillStyle = `rgba(${g},${g},${g},.35)`;
+      const s = 1 + r() * r() * 9;
+      x.fillRect(r() * N, r() * N, s, s);
+    }
+
+    // grietas y desconchones
+    x.strokeStyle = '#4a4a4a';
+
+    for (let i = 0; i < 16; i++) {
+      let a = r() * N;
+      let b = r() * N;
+      let w = r() * 6.28;
+      x.lineWidth = 1 + r() * 1.6;
+      x.beginPath();
+      x.moveTo(a, b);
+
+      for (let j = 0; j < 9; j++) {
+        w += (r() - 0.5) * 1.3;
+        a += Math.cos(w) * 22;
+        b += Math.sin(w) * 22;
+        x.lineTo(a, b);
+      }
+
+      x.stroke();
+    }
+  }
+
+  if (kind === 'signos') {
+    // cuatro caras, una columna de signos en cada una
+    x.strokeStyle = x.fillStyle = '#383838';
+    x.lineWidth = 5;
+
+    for (let f = 0; f < 4; f++) {
+      const o = (f + 0.5) * (N / 4);
+      x.strokeRect(o - 30, 14, 60, N - 28);
+
+      for (let i = 0; i < 8; i++) {
+        const y = 50 + i * 58;
+        const q = Math.floor(r() * 6);
+        x.beginPath();
+
+        if (q === 0) {
+          x.arc(o, y, 14, 0, 7);
+        } else if (q === 1) {
+          x.moveTo(o - 18, y + 12);
+          x.lineTo(o, y - 14);
+          x.lineTo(o + 18, y + 12);
+          x.closePath();
+        } else if (q === 2) {
+          for (let k = 0; k < 3; k++) {
+            x.moveTo(o - 18, y - 10 + k * 10);
+            x.bezierCurveTo(o - 6, y - 20 + k * 10, o + 6, y + k * 10, o + 18, y - 10 + k * 10);
+          }
+        } else if (q === 3) {
+          x.moveTo(o, y - 2);
+          x.lineTo(o, y + 18);
+          x.moveTo(o - 12, y + 2);
+          x.lineTo(o + 12, y + 2);
+          x.moveTo(o + 7, y - 9);
+          x.arc(o, y - 9, 7, 0, 7);
+        } else if (q === 4) {
+          x.ellipse(o, y, 18, 9, 0, 0, 7);
+          x.moveTo(o + 4, y);
+          x.arc(o, y, 4, 0, 7);
+        } else {
+          x.moveTo(o - 14, y + 14);
+          x.lineTo(o - 14, y - 12);
+          x.lineTo(o + 14, y - 12);
+          x.lineTo(o + 14, y);
+        }
+
+        x.stroke();
+      }
+    }
+  }
+
+  if (kind === 'venas') {
+    const rama = (a, b, w, l, n) => {
+      x.lineWidth = w;
+      x.strokeStyle = `rgba(255,255,255,${0.35 + w * 0.12})`;
+      x.beginPath();
+      x.moveTo(a, b);
+      let q = l;
+
+      for (let j = 0; j < 7; j++) {
+        q += (r() - 0.5) * 0.9;
+        a += Math.cos(q) * 17;
+        b += Math.sin(q) * 17;
+        x.lineTo(a, b);
+
+        if (n && r() < 0.42) {
+          rama(a, b, w * 0.6, q + (r() < 0.5 ? 0.8 : -0.8), n - 1);
+          x.lineWidth = w;
+          x.beginPath();
+          x.moveTo(a, b);
+        }
+      }
+
+      x.stroke();
+    };
+
+    for (let i = 0; i < 26; i++) {
+      rama(r() * N, r() * N, 5, r() * 6.28, 2);
+    }
+  }
+
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  return (reliefs[kind] = t);
+}
+
+const std = (o) =>
+  new THREE.MeshStandardMaterial({
+    roughness: 0.85,
+    metalness: 0,
+    bumpMap: relief('piedra'),
+    bumpScale: 2.2,
+    ...o,
+  });
 const glow = (color, k = 1, o = {}) =>
   new THREE.MeshBasicMaterial({
     color: new THREE.Color(color).multiplyScalar(k),
@@ -55,7 +195,7 @@ export function obelisk() {
   base.position.y = 0.25;
   const col = mesh(
     new THREE.CylinderGeometry(0.46, 0.68, 3.6, 4).rotateY(Math.PI / 4),
-    std({ color: 0xc09a66 }),
+    std({ color: 0x9a7a50, map: relief('signos'), bumpMap: relief('signos'), bumpScale: 5 }),
   );
   col.position.y = 2.3;
   const tip = mesh(
@@ -70,24 +210,50 @@ export function obelisk() {
 /** quiste de veneno: racimo de huevos translúcidos */
 export function cyst(color = 0xa040ff) {
   const g = new THREE.Group();
+  // piel mate y oscura; lo que brilla son las venas
   const m = std({
-    color: 0x2a1030,
-    roughness: 0.25,
+    color: 0x3a1c40,
+    roughness: 0.38,
     emissive: color,
+    emissiveMap: relief('venas'),
     emissiveIntensity: 0.55,
+    bumpMap: relief('venas'),
+    bumpScale: 6,
   });
+  const silk = std({ color: 0x8d7f92, roughness: 0.95 });
 
-  for (let i = 0; i < 7; i++) {
-    const r = i ? 0.26 + (i % 3) * 0.07 : 0.55;
-    const a = (i / 6) * Math.PI * 2;
-    const q = mesh(new THREE.SphereGeometry(r, 18, 12), m);
-    q.scale.y = 1.15;
-    q.position.set(i ? Math.cos(a) * 0.52 : 0, r * 0.85, i ? Math.sin(a) * 0.52 : 0);
+  for (let i = 0; i < 8; i++) {
+    const r = i ? 0.2 + (i % 3) * 0.07 : 0.52;
+    const a = (i / 7) * Math.PI * 2;
+    const s = new THREE.SphereGeometry(r, 22, 16);
+    const P = s.attributes.position;
+
+    // bultos irregulares, afilados hacia arriba como un huevo
+    for (let k = 0; k < P.count; k++) {
+      const [x, y, z] = [P.getX(k), P.getY(k), P.getZ(k)];
+      const w =
+        1 + 0.07 * Math.sin(x * 11 + i * 2) * Math.cos(z * 9 - i) + 0.05 * Math.sin(y * 13 + i);
+      const n = 1 - 0.22 * Math.max(0, y / r);
+      P.setXYZ(k, x * w * n, y * 1.35 * w, z * w * n);
+    }
+
+    s.computeVertexNormals();
+    const q = mesh(s, m);
+    q.rotation.set(i ? Math.sin(a) * 0.35 : 0, a, i ? -Math.cos(a) * 0.35 : 0);
+    q.position.set(i ? Math.cos(a) * 0.52 : 0, r * 0.95, i ? Math.sin(a) * 0.52 : 0);
     g.add(q);
+
+    // hebras que lo atan al suelo
+    if (i) {
+      const h = mesh(new THREE.CylinderGeometry(0.012, 0.03, 0.75, 5), silk);
+      h.position.set(Math.cos(a + 0.4) * 0.82, 0.24, Math.sin(a + 0.4) * 0.82);
+      h.rotation.set(Math.sin(a + 0.4) * -0.95, 0, Math.cos(a + 0.4) * 0.95);
+      g.add(h);
+    }
   }
 
   g.userData.tick = (dt, t) => {
-    m.emissiveIntensity = 0.45 + 0.25 * Math.sin(t * 3);
+    m.emissiveIntensity = 1.5 + 0.9 * Math.sin(t * 3);
   };
   return g;
 }
@@ -259,6 +425,37 @@ export function disc(r0, r1, color, k = 1) {
   q.position.y = 0.06;
   q.renderOrder = 2;
   return q;
+}
+
+/** sello del suelo: losa oscura, aro y una figura que se enciende con `set(0..1)` */
+export function seal(color, form, r = 1.8) {
+  const g = new THREE.Group();
+  const base = mesh(new THREE.CylinderGeometry(r, r * 1.06, 0.1, 40), std({ color: 0x2a2430 }));
+  base.position.y = 0.05;
+  const S = new THREE.Shape();
+  const n = { triangulo: 3, cuadrado: 4, circulo: 28, estrella: 10 }[form];
+
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2 + (n === 4 ? Math.PI / 4 : 0);
+    const q = r * 0.56 * (form === 'estrella' && i % 2 ? 0.45 : 1);
+    S[i ? 'lineTo' : 'moveTo'](Math.sin(a) * q, Math.cos(a) * q);
+  }
+
+  const fig = mesh(new THREE.ShapeGeometry(S).rotateX(-Math.PI / 2), glow(color, 0.5), false);
+  const ring = mesh(
+    new THREE.RingGeometry(r * 0.84, r * 0.96, 48).rotateX(-Math.PI / 2),
+    glow(color, 0.5),
+    false,
+  );
+  fig.position.y = ring.position.y = 0.12;
+  fig.renderOrder = ring.renderOrder = 2;
+  g.add(base, fig, ring);
+  g.userData.set = (k) => {
+    fig.material.opacity = 0.34 + 0.66 * k;
+    ring.material.opacity = 0.3 + 0.7 * k;
+    fig.scale.setScalar(1 + 0.22 * k);
+  };
+  return g;
 }
 
 /** Una muestra de cada objeto de las mecánicas, escondida: así su material ya está preparado cuando haga falta. */

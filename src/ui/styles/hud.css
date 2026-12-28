@@ -668,7 +668,16 @@ html:has(.hay-menu) .hgp {
     filter: brightness(1.7) drop-shadow(0 0 9px var(--el));
   }
 }
+/* su elemento rompe el escudo de un enemigo cercano */
+.hg-skill.llama:not(.locked) .hg-face {
+  outline: 2px solid color-mix(in srgb, var(--el) 60%, #fff);
+  outline-offset: 5px;
+}
+.hg-skill.llama:not(.cooling, .locked) .hg-face {
+  animation: hg-lista 0.7s ease-in-out infinite alternate;
+}
 @media (prefers-reduced-motion: reduce) {
+  .hg-skill.llama .hg-face,
   .hg-skill[data-id='ult'] .hg-face {
     animation: none !important;
   }

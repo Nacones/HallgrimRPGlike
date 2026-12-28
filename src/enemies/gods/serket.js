@@ -1,13 +1,33 @@
 // Serket, la que Cierra las Gargantas. Su veneno se cuenta: ocho marcas y no vuelves a respirar. Los quistes del borde guardan la cura.
 import { player } from '../../core/state.js';
-import { buildAnomaly, loadAnomaly } from '../anomaly-model.js';
+import { hitStop } from '../../core/feedback.js';
+import { loadAnomaly } from '../anomaly-model.js';
 import { guide } from '../shared/guide.js';
 import { createActor } from './actor.js';
 import { God, Prop, TAU, V, clamp, ease, flat, rnd, sgn, wrap } from './god.js';
 import { createLegs } from './legs.js';
-import { cyst, disc } from './props.js';
+import { cyst, obelisk, seal } from './props.js';
 
 const VIO = 0xb050ff;
+const BLUE = 0x40a8ff;
+const SEAL_R = 1.8;
+/** cuatro sellos que se distinguen por color, por forma y por nota */
+const SEALS = [
+  { x: -5.4, z: -4, color: 0xff5040, form: 'triangulo', pitch: 0.7 },
+  { x: 5.4, z: -4, color: 0x4aa8ff, form: 'cuadrado', pitch: 0.9 },
+  { x: -5.4, z: 6, color: 0x58e070, form: 'circulo', pitch: 1.15 },
+  { x: 5.4, z: 6, color: 0xffc840, form: 'estrella', pitch: 1.4 },
+];
+
+/** ¿está `c` en la línea que va de `a` a `b`? */
+function between(c, a, b) {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const l = Math.hypot(dx, dz) || 1;
+  const f = ((c.x - a.x) * dx + (c.z - a.z) * dz) / l;
+  const s = Math.abs((c.x - a.x) * dz - (c.z - a.z) * dx) / l;
+  return f > 2 && f < l && s < 1.5;
+}
 const S = 1.3;
 const D = {
   type: 'serket',
@@ -22,6 +42,9 @@ const D = {
   armor: 0.6,
   poise: 1200,
   gates: [0.76, 0.5, 0.24],
+  // los sellos piden calma; el nido trae los suyos
+  quiet: [1, 2],
+  few: [3],
   bound: 14,
 };
 
@@ -408,6 +431,8 @@ export class Serket extends God {
     this.eggT = 6;
     this.air = -4;
     this.pools = [];
+    this.cols = [];
+    this.counter = null;
   }
   onFull() {
     this.cine.note('La garganta se cierra');
@@ -421,7 +446,8 @@ export class Serket extends God {
       escupe: d > 5 ? 2.2 : 1,
       danza: 1.8,
       radios: this.phase > 1 ? 2 : 0.8,
-      carrera: this.phase > 1 ? 1.6 : 0.6,
+      carrera: this.phase > 1 ? 1.2 : 0.6,
+      embate: 2,
     };
   }
   // ---------------- ataques
@@ -780,315 +806,501 @@ export class Serket extends God {
   }
 
   // ---------------- mecánicas
-  /** siete escorpiones: la sala se enciende por sectores y estalla en el mismo orden */
+  /** los cuatro sellos: ella enciende un orden y hay que pisarlo igual. Cada error es veneno */
   *gate1() {
     this.ward = true;
-    yield* this.leap(V());
+    yield* this.leap(V(0, 0, -10.5));
+    this.ry = 0;
     this.A.play([[0.5, P.conjura]], { hold: true });
-    const seeing = 'Mira: siete franjas se encienden una tras otra';
-    const going = 'Estallan en ese orden: ponte en la que acaba de estallar';
-    yield* this.brief('serket1', 'Los siete escorpiones', seeing, 'Estallarán en el mismo orden');
-    const novice = !guide.known('serket1');
-    this.good = 0;
-    const N = 7;
-
-    for (let r = 0; r < 2; r++) {
-      const L = Array.from({ length: N }, (_, i) => i).sort(() => Math.random() - 0.5);
-      const a0 = rnd(0, TAU);
-      const T = (r ? 0.5 : 0.62) + (novice ? 0.12 : 0);
-      this.ask(seeing, `Ronda ${r + 1} de 2`);
-      const dirs = L.map((i) => a0 + (i / N) * TAU);
-      const say = (i) => ({
-        dir: V(Math.sin(dirs[i]), 0, Math.cos(dirs[i])),
-        r: 14.5,
-        arc: (TAU / N) * 0.98,
-      });
-
-      for (let i = 0; i < N; i++) {
-        this.tele('cone', V(), { ...say(i), dur: T });
-        this.sfx('rune', player.pos, { pitch: 0.7 + i * 0.12 });
-        this.enc.set('siete', { label: 'Memoriza', n: i + 1, max: N, color: '#c070ff' });
-        yield T;
+    const L = SEALS.map((o) => {
+      const m = seal(o.color, o.form);
+      m.position.set(o.x, 0, o.z);
+      this.scene.add(m);
+      this.extra.push(m);
+      return { ...o, m, k: 0, want: 0 };
+    });
+    const glow = () => {
+      for (const s of L) {
+        s.k += (s.want - s.k) * Math.min(1, this.dt * 12);
+        s.m.userData.set(s.k);
       }
-
-      this.ask(going, `Ronda ${r + 1} de 2`);
-      this.sfx('charge_boss', this.pos, { pitch: 1.3 });
-      yield novice ? 1.3 : 0.8;
-
-      for (let i = 0; i < N; i++) {
-        const w = r ? 0.72 : 0.85;
-        // el aviso rojo de la franja que toca y, en verde, la que ya es segura
-        this.tele('cone', V(), { ...say(i), dur: 0.42 });
-        this.A.play(
-          [
-            [0.3, P.conjura],
-            [0.42, P.suelta, 'in'],
-            [0.55, P.suelta],
-            [w, P.conjura],
-          ],
-          {
-            hold: true,
-          },
-        );
-        yield 0.42;
-        const m = Math.min(N - 1, i);
-        guide.point('hueco', V(Math.sin(dirs[m]) * 6, 0, Math.cos(dirs[m]) * 6), {
-          kind: 'ir',
-          r: 1.5,
-          label: i < N - 1 ? 'Ya es segura' : 'Quédate',
-        });
-        this.enc.set('siete', {
-          label: 'Estallan en ese orden',
-          n: N - i,
-          max: N,
-          color: '#ff8ad0',
-          tone: 'peligro',
-        });
-        const o = say(i);
-        this.ctx.fx.cone?.(V(0, 0.05, 0), o.dir, { element: 'sombra', r: 14, arc: o.arc });
-
-        for (let k = 2; k < 14; k += 3) {
-          this.ctx.fx.spikes?.(V().addScaledVector(o.dir, k), { element: 'sombra', r: 1.4 });
+    };
+    const pulse = this.run(
+      (function* () {
+        for (;;) {
+          glow();
+          yield;
         }
-
-        this.sfx('explosion', V().addScaledVector(o.dir, 6), { vol: 0.7 });
-        this.ctx.shake(0.3);
-        const a = Math.abs(wrap(Math.atan2(player.pos.x, player.pos.z) - dirs[i]));
-
-        if (a < TAU / N / 2 && Math.hypot(player.pos.x, player.pos.z) > 0.8) {
-          this.smite(novice ? 0.13 : 0.26);
-          this.addMark(novice ? 1 : 2);
-          this.ask('Te alcanzó: entra en la franja verde, la que acaba de estallar', '', 'mal');
-        } else {
-          this.good = (this.good || 0) + 1;
-        }
-
-        yield w - 0.42 + (novice ? 0.2 : 0);
-      }
-
-      guide.unpoint('hueco');
-    }
-
-    this.enc.clear('siete');
-    this.ward = false;
-    this.fast = 0.92;
-
-    if (this.good >= 12) {
-      this.win('Se quedó sin escorpiones: ¡golpéala ahora!');
-      yield* this.open(6);
-    } else {
-      this.verdict(false, `Te alcanzaron ${14 - this.good} de 14: sigue la franja verde`);
-      this.A.play([[0.6, {}]]);
-      yield 0.8;
-    }
-  }
-  /** espejismos: cuatro Serket y una sola con ojos de oro */
-  *gate2() {
-    this.ward = true;
-    this.A.play([[0.5, P.conjura]], { hold: true });
-    const order = 'Golpea a la que brilla en dorado: las moradas son falsas';
-    yield* this.brief('serket2', 'Cuatro Serket', order, 'Romper una falsa te envenena');
-    const novice = !guide.known('serket2');
-    this.ctx.dim(0.7);
+      })(),
+      'sellos',
+    );
+    this.wide();
+    const look = 'Mira en qué orden se encienden los sellos';
+    const go = 'Ahora písalos tú en el mismo orden';
+    yield* this.brief('serket-sellos', 'Los cuatro sellos', look, 'Cada error te envenena');
+    const novice = !guide.known('serket-sellos');
+    const order = [];
     let miss = 0;
 
-    for (let r = 0; r < 2; r++) {
-      this.ctx.fx.phase?.(this.pos, { element: 'sombra' });
-      this.sfx('blackhole', this.pos, { vol: 0.6 });
-      const a0 = rnd(0, TAU);
-      const real = (Math.random() * 4) | 0;
-      const at = (i) =>
-        V(Math.sin(a0 + (i * TAU) / 4) * 8.4, 0, Math.cos(a0 + (i * TAU) / 4) * 8.4);
-      const fakes = [];
-      this.pos.copy(at(real));
-      this.model.uniforms.uC.value.setHex(0xffb030);
+    for (let r = 0; r < 3; r++) {
+      // el orden no cambia entre rondas: solo crece
+      while (order.length < 2 + r + (novice ? 0 : 1)) {
+        let n;
 
-      for (let i = 0; i < 4; i++) {
-        if (i !== real) {
-          const m = buildAnomaly(D.data, { color: VIO });
-          m.root.scale.setScalar(S);
-          const q = rig(m);
-          const p = new Prop(this, m.root, at(i), {
-            r: 1.6,
-            h: 3,
-            hp: this.maxHp * 0.0018,
-            tick: (e, dt) => {
-              const ry = Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z);
-              e.mesh.rotation.y = ry;
-              q.update(dt, this.t + i * 2, { pos: e.pos, ry, air: 0 });
-              m.frame(dt, this.ctx.camera);
-            },
-            die: (e) => {
-              miss++;
-              this.addMark(2);
-              this.ctx.fx.nova(e.pos.clone().setY(0.05), { element: 'sombra', r: 4, dur: 0.4 });
-              this.sfx('shatter', e.pos);
-            },
-          });
-          p.model = m;
-          q.A.play([[0.6, { ...P.conjura, arms: 0.7 }]], { hold: true });
-          fakes.push(p);
-        }
+        do {
+          n = (Math.random() * 4) | 0;
+        } while (n === order[order.length - 1]);
+
+        order.push(n);
       }
 
-      this.ward = false;
-      this.A.play([[0.6, { ...P.conjura, arms: 0.7 }]], { hold: true });
-      this.brk = { hp: this.maxHp * 0.0032, max: 1 };
+      const N = order.length;
+      this.ask(look, `Ronda ${r + 1} de 3`);
+      yield 0.7;
+
+      for (const [i, n] of order.entries()) {
+        const s = L[n];
+        s.want = 1;
+        this.sfx('rune_on', s.m.position, { pitch: s.pitch });
+        guide.point('sello', s.m.position, { kind: 'toma', r: 1.8, h: 1.4, label: `${i + 1}` });
+        yield novice ? 0.95 : 0.75;
+        s.want = 0;
+        guide.unpoint('sello');
+        yield 0.2;
+      }
+
+      this.sfx('ward_on', player.pos);
+      // el sello que ya se pisa al empezar no cuenta hasta salir de él
+      let on = L.findIndex((s) => flat(s.m.position, player.pos) < SEAL_R);
+      let at = 0;
+      let bad = 0;
       let t = 0;
-      const T = 11 - r * 2 + (novice ? 3 : 0);
-      this.ask(order, `Ronda ${r + 1} de 2`);
+      const T = novice ? 9 : 7;
 
-      while (t < T && this.brk.hp > 0) {
+      while (at < N) {
         t += this.dt;
-        this.turnTo(player.pos, 9);
+        const want = L[order[at]];
+        this.enc.set('sellos', { label: 'Sellos', n: at, max: N, color: '#6dffd6' });
+        this.enc.set('prisa', {
+          label: 'Pisa el siguiente',
+          frac: 1 - t / T,
+          color: '#c070ff',
+          tone: T - t < 2.5 ? 'peligro' : '',
+        });
 
-        // si tarda, se le señala
-        if (t > T * (novice ? 0.35 : 0.6) && !guide.has('oro')) {
-          guide.point('oro', this.pos.clone(), { kind: 'golpea', r: 2, h: 4.6, label: 'Es esta' });
+        if (!guide.has('sello')) {
+          this.ask(go, `Vas por el ${at + 1} de ${N}`);
         }
 
-        this.enc.set('ojos', {
-          label: 'Encuentra a la verdadera',
-          frac: 1 - t / T,
-          color: '#ffcf70',
-          tone: T - t < 3 ? 'peligro' : '',
-        });
+        const n = L.findIndex((s) => flat(s.m.position, player.pos) < SEAL_R);
+        const step = n !== on && n >= 0;
+        on = n;
 
-        // las cuatro cuentan igual: si solo se librara la verdadera, el cielo la delataría
-        this.skyfall({
-          every: 2.1,
-          r: 1.6,
-          dur: 0.85,
-          dmg: 24,
-          zones: [0, 1, 2, 3].map((i) => ({ x: at(i).x, z: at(i).z, r: 2.6 })),
-        });
+        if (step && n === order[at]) {
+          const s = L[n];
+          at++;
+          t = 0;
+          guide.unpoint('sello');
+          s.k = 1.3;
+          this.sfx('soul_in', s.m.position, { pitch: 0.9 + at * 0.12 });
+          this.ctx.fx.nova(s.m.position.clone().setY(0.05), { element: 'luz', r: 2.6, dur: 0.35 });
+        } else if (step || t >= T) {
+          miss++;
+          bad++;
+          t = 0;
+          this.addMark(1);
+          this.smite(novice ? 0.05 : 0.09);
+          this.sfx('zone_sombra', player.pos);
+          this.ctx.fx.nova(player.pos.clone().setY(0.05), { element: 'sombra', r: 2.4, dur: 0.4 });
+          this.ask(
+            step ? 'Ese no era: pisa el que está señalado' : 'Tardaste: pisa el que está señalado',
+            'Te envenenaste',
+            'mal',
+          );
+          guide.point('sello', want.m.position, { kind: 'ir', r: 1.8, h: 2, label: 'Era este' });
+        }
 
         yield;
       }
 
-      const ok = this.brk.hp <= 0;
-      this.brk = null;
-      guide.unpoint('oro');
-
-      for (const p of fakes) {
-        p.model.dispose();
-        p.quit();
+      if (!bad) {
+        this.cleanMarks(2);
       }
 
-      if (!ok) {
-        miss += 2;
-        this.addMark(novice ? 1 : 3);
-        this.smite(novice ? 0.18 : 0.4);
-      } else {
-        this.pose('herida');
-        this.sfx('crit', this.pos);
-        this.ctx.slowmo(0.35);
-      }
-
-      yield 0.6;
+      this.ask(
+        bad ? 'Ronda superada' : '¡Orden perfecto! Se te limpia el veneno',
+        `Ronda ${r + 1} de 3`,
+        'bien',
+      );
+      yield 0.9;
     }
 
-    this.enc.clear('ojos');
-    this.model.uniforms.uC.value.setHex(VIO);
-    this.ctx.dim(1);
+    this.enc.clear('sellos');
+    this.enc.clear('prisa');
+    pulse.done = true;
+    this.wide(false);
+    L.forEach((s) => s.m.removeFromParent());
+    this.ward = false;
+    this.fast = 0.92;
+
+    if (miss < 3) {
+      this.win(miss ? 'Recordaste casi todo: ¡golpéala ahora!' : '¡Memoria perfecta! Golpéala');
+      yield* this.open(miss ? 5 : 7.5);
+    } else {
+      this.verdict(false, `Fallaste ${miss} sellos: mira primero y luego písalos en ese orden`);
+      this.A.play([[0.6, {}]]);
+      yield 0.8;
+    }
+  }
+  /** el nido: cuatro capullos con su cuenta atrás; el que llega a cero suelta un guardián */
+  *gate2() {
+    this.ward = true;
+    yield* this.leap(V());
+    this.A.play([[0.5, P.conjura]], { hold: true });
+    const order = 'Rompe los capullos antes de que se abran';
+    let left = 4;
+    let born = 0;
+    let live = false;
+    const turn = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+    const novice = !guide.known('serket-nido');
+    const L = turn.map((n, i) => {
+      const a = (n + 0.5) * (TAU / 4);
+      const m = cyst(VIO);
+      const id = 'capullo' + n;
+      m.scale.setScalar(1.7);
+      const T = 9 + i * 5 + (novice ? 3 : 0);
+      const p = new Prop(this, m, V(Math.sin(a) * 9.6, 0, Math.cos(a) * 9.6), {
+        r: 1.5,
+        h: 2.3,
+        hp: this.maxHp * 0.006,
+        tick: (q, dt) => {
+          m.userData.tick(dt, q.t);
+
+          if (!live) {
+            return;
+          }
+
+          q.left -= dt;
+          m.scale.setScalar(1.7 + 0.5 * (1 - q.left / T) + (q.left < 3 ? rnd(0, 0.09) : 0));
+          guide.point(id, q.pos, {
+            kind: 'golpea',
+            r: 1.9,
+            h: 3.2,
+            label: `Se abre en ${Math.max(0, Math.ceil(q.left))}`,
+          });
+
+          if (q.left <= 0) {
+            born++;
+            left--;
+            guide.unpoint(id);
+            this.sfx('shatter', q.pos, { pitch: 0.6 });
+            this.ctx.fx.nova(q.pos.clone().setY(0.05), { element: 'sombra', r: 4, dur: 0.5 });
+            this.addMark(1);
+
+            // nunca más de tres a la vez: el resto llega como veneno
+            if (this.ctx.enemies.filter((e) => e.guardian && !e.dead).length < 3) {
+              this.sentry(q.pos.clone());
+            } else {
+              this.addMark(1);
+            }
+
+            this.ask('Se abrió un capullo: ¡rompe los demás!', '', 'mal');
+            q.quit();
+          }
+        },
+        die: (q) => {
+          left--;
+          guide.unpoint(id);
+          this.cleanMarks(1);
+          this.sfx('shatter', q.pos);
+          this.ctx.fx.nova(q.pos.clone().setY(0.05), { element: 'luz', r: 3, dur: 0.4 });
+        },
+      });
+      p.left = T;
+      p.nest = true;
+      this.ctx.fx.burst('dust', p.pos, null, 1.6);
+      return p;
+    });
+    yield* this.brief('serket-nido', 'El nido', order, 'De cada uno que se abra sale un guardián');
+    live = true;
+    // uno ya está despierto y cuida el nido
+    this.sentry(this.guardSpot(L.map((p) => ({ x: p.pos.x, z: p.pos.z, r: 1.6 }))));
+    let k = 2.6;
+
+    while (left > 0) {
+      this.ask(order, `Quedan ${left}`);
+
+      if ((k -= this.dt) < 0) {
+        k = 3.4;
+        const T = 1;
+        const d = this.dirTo(this.aim(0.15));
+        this.A.play(
+          [
+            [T - 0.14, P.conjura],
+            [T, P.suelta, 'in'],
+            [T + 0.2, P.suelta],
+            [T + 0.6, P.conjura],
+          ],
+          { hold: true },
+        );
+        this.tele('line', this.pos, { dir: d, len: 16, w: 1.7, dur: T });
+        this.run(
+          (function* (g) {
+            yield T;
+            g.sfx('zone_sombra', g.pos);
+            g.ctx.fx.fissure(g.pos, d, { element: 'sombra', len: 15, dur: 0.8 });
+            g.area({ shape: 'line', pos: g.pos, dir: d, len: 16, w: 1.7, dmg: 28, heavy: false });
+          })(this),
+        );
+      }
+
+      this.turnTo(player.pos, 4);
+      yield;
+    }
+
+    this.ward = false;
     this.fast = 0.85;
 
-    if (miss < 2) {
-      this.win('Ya no puede esconderse: ¡golpéala ahora!');
-      yield* this.open(6);
+    if (born < 2) {
+      this.win(born ? 'El nido cayó: ¡golpéala ahora!' : '¡No nació ninguno! Golpéala');
+      yield* this.open(born ? 5.5 : 7);
     } else {
-      this.verdict(false, 'La verdadera es la que brilla en dorado, no en morado');
+      this.verdict(false, `Se abrieron ${born} de 4: empieza por el de menos cuenta`);
       this.A.play([[0.6, {}]]);
       yield 0.6;
     }
   }
-  /** abrazo: el cerco se cierra y hay que parar tres picadas mientras rompes su postura */
+  /** la embestida: corre a ciegas en línea recta. Con una columna en medio, se estrella */
   *gate3() {
+    this.ward = true;
     yield* this.leap(V());
     this.A.play([[0.5, P.acecha]], { hold: true });
-    yield* this.brief(
-      'serket3',
-      'El abrazo',
-      'Golpéala sin parar hasta romper su barra blanca',
-      'Quédate dentro del cerco y para su aguijón: le quita un cuarto de la barra',
-    );
-    guide.point('serket', () => this.pos, { kind: 'golpea', r: 2, h: 5 });
-    let R = 13;
-    const ring = disc(0.985, 1.012, VIO, 1);
-    const wall = disc(1.012, 2.6, VIO, 0.12);
-    this.scene.add(ring, wall);
-    this.extra.push(ring, wall);
-    let k = 0;
-    let s = 2;
-    const ok = yield* this.star(this.maxHp * 0.045, 18, 'Rompe su postura', {
-      tick: (f) => {
-        R = 13 - 7.2 * f;
-        ring.scale.set(R, 1, R);
-        wall.scale.set(R, 1, R);
-        this.turnTo(player.pos, 5);
-
-        if (Math.hypot(player.pos.x, player.pos.z) > R && (k -= this.dt) < 0) {
-          k = 0.6;
-          this.area({ shape: 'circle', pos: player.pos.clone(), r: 1, dmg: 18, heavy: false });
-          this.tip('cerco', 'El cerco envenena: quédate dentro');
-        }
-
-        if ((s -= this.dt) < 0) {
-          s = 2.5;
-          const p = this.aim(0.2);
-          this.A.play(
-            [
-              [0.35, P.carga],
-              [0.7, P.tensa],
-              [0.84, P.clava, 'in'],
-              [1.05, P.clava],
-              [1.5, P.acecha],
-            ],
-            { hold: true },
-          );
-          this.tele('circle', p, { r: 1.8, dur: 0.85, unblockable: false });
-          this.run(
-            (function* (q) {
-              yield 0.85;
-              const r = q.area({
-                shape: 'circle',
-                pos: p,
-                r: 1.8,
-                dir: V(player.pos.x - q.pos.x, 0, player.pos.z - q.pos.z).normalize(),
-                dmg: 40,
-                unblockable: false,
-              });
-
-              if (r === 'parry' && q.brk) {
-                q.brk.hp -= q.brk.max * 0.28;
-                q.sfx('guard_break');
-              }
-            })(this),
-          );
-        }
-      },
+    const L = [
+      [-5.8, -5.8],
+      [5.8, -5.8],
+      [-5.8, 5.8],
+      [5.8, 5.8],
+    ].map(([x, z]) => {
+      const p = new Prop(this, obelisk(), V(x, -5, z), { r: 0.95, h: 4.6, off: true });
+      p.c = { x, z, r: 0.95, h: 4 };
+      this.ctx.colliders.push(p.c);
+      this.cols.push(p);
+      return p;
     });
-    ring.removeFromParent();
-    wall.removeFromParent();
-    guide.unpoint('serket');
 
-    if (ok) {
-      this.cleanMarks(4);
-      yield* this.open(6.5);
-    } else {
-      this.boom(V(), 8, 1.4);
-      this.A.play([
-        [0.1, P.ruge],
-        [0.25, P.suelta, 'in'],
-        [0.7, P.suelta],
-        [1.2, {}],
-      ]);
-      this.fail(0.7, 'No rompiste su barra blanca a tiempo');
-      this.addMark(2);
-      yield 0.8;
+    for (let t = 0; t < 0.9;) {
+      t += this.dt;
+
+      for (const p of L) {
+        p.root.position.y = -5 * (1 - ease(Math.min(1, t / 0.9)));
+      }
+
+      this.ctx.shake(0.04);
+      yield;
     }
 
+    const order = 'Ponte detrás de una columna para que se estrelle';
+    const stay = 'Bien: espera ahí, se va a estrellar';
+    yield* this.brief('serket-embestida', 'La embestida', order, 'Estréllala tres veces');
+    const novice = !guide.known('serket-embestida');
+    let crash = 0;
+    let run = 0;
+    const max = novice ? 11 : 9;
+
+    while (crash < 3 && run < max && this.cols.length) {
+      run++;
+      const T = novice ? 2.6 : [2.1, 1.8, 1.5][crash];
+      this.model.uniforms.uC.value.setHex(0xff4030);
+      this.A.play([[T * 0.6, { ...P.abrazo, y: -0.2, up: 0.1 }]], { hold: true });
+      this.sfx('charge_boss', this.pos, { pitch: 1.2 });
+      const sheltered = () => this.cols.find((p) => between(p.pos, this.pos, player.pos));
+
+      // apunta: la guía lleva detrás de la columna más a mano
+      for (let t = 0; t < T;) {
+        t += this.dt;
+        this.turnTo(player.pos, 9);
+        const ok = sheltered();
+        const c =
+          ok ||
+          this.cols
+            .filter((p) => flat(p.pos, this.pos) > 3.2)
+            .sort((a, b) => flat(a.pos, player.pos) - flat(b.pos, player.pos))[0];
+
+        if (c) {
+          const d = V(c.pos.x - this.pos.x, 0, c.pos.z - this.pos.z).normalize();
+          guide.point('refugio', this.keep(c.pos.clone().addScaledVector(d, 2.6), 0.6), {
+            kind: 'ir',
+            r: 1.4,
+            label: ok ? 'Quédate' : 'Detrás de esta',
+          });
+        }
+
+        this.ask(ok ? stay : order, `Choques: ${crash} de 3`, ok ? 'bien' : '');
+        this.enc.set('embiste', {
+          label: 'Va a embestir',
+          frac: 1 - t / T,
+          color: '#ff7a5a',
+          tone: T - t < 0.8 ? 'peligro' : '',
+        });
+        yield;
+      }
+
+      // fija la línea y corre
+      const d = this.dirTo(player.pos);
+      const lock = 0.55;
+      this.tele('line', this.pos, { dir: d, len: 24, w: 3, dur: lock });
+      this.A.play(
+        [
+          [lock - 0.06, { ...P.abrazo, y: -0.28, z: -0.6, up: 0.1 }],
+          [lock + 0.06, P.embiste, 'in'],
+        ],
+        { hold: true },
+      );
+      yield lock;
+      guide.unpoint('refugio');
+      this.enc.clear('embiste');
+      this.sfx('leap', this.pos, { pitch: 0.7 });
+      let hit = false;
+      let col = null;
+      const lim = 13;
+
+      for (let s = 0; s < 26 && !col;) {
+        const v = 27 * this.dt;
+        s += v;
+        this.pos.addScaledVector(d, v);
+        col = this.cols.find((p) => flat(p.pos, this.pos) < 2.2);
+
+        if (!col && !hit && flat(this.pos, player.pos) < 2) {
+          hit = true;
+          this.area({ shape: 'circle', pos: this.pos.clone(), r: 2.1, dmg: 44, marks: 2 });
+        }
+
+        if (Math.abs(this.pos.x) > lim || Math.abs(this.pos.z) > lim) {
+          break;
+        }
+
+        yield;
+      }
+
+      this.model.uniforms.uC.value.setHex(VIO);
+
+      if (col) {
+        crash++;
+        hitStop(0.1);
+        this.topple(col);
+        this.boom(this.pos.clone(), 3, 1, 'tierra');
+        this.sfx('guard_break', this.pos);
+        this.ask('¡Se estrelló! Golpéala', `Choques: ${crash} de 3`, 'bien');
+
+        if (crash < 3) {
+          this.ward = false;
+          this.exposed = 2.6;
+          this.pose('caido', 2.6);
+          yield 2.6;
+          this.ward = true;
+        }
+      } else {
+        this.ctx.fx.burst('dust', this.pos, null, 1.8);
+        this.ask(hit ? 'Te arrolló: pon una columna en medio' : order, '', hit ? 'mal' : '');
+        this.A.play([
+          [0.12, P.aprieta, 'in'],
+          [0.5, P.acecha],
+        ]);
+        yield 0.7;
+      }
+    }
+
+    this.cols.slice().forEach((p) => this.topple(p));
+    this.ward = false;
     this.fast = 0.76;
+
+    if (crash >= 3) {
+      this.cleanMarks(4);
+      this.win('Se partió el caparazón: ¡acaba con ella!');
+      yield* this.open(8);
+    } else {
+      this.fail(0.5, 'Pon una columna entre ella y tú antes de que corra');
+      this.addMark(2);
+      this.A.play([[0.6, {}]]);
+      yield 0.8;
+    }
+  }
+  /** la columna se viene abajo y deja de estorbar */
+  topple(p) {
+    this.cols.splice(this.cols.indexOf(p), 1);
+    const i = this.ctx.colliders.indexOf(p.c);
+
+    if (i >= 0) {
+      this.ctx.colliders.splice(i, 1);
+    }
+
+    this.ctx.fx.burst('stone', V(p.pos.x, 1, p.pos.z), null, 2.6);
+    this.ctx.fx.burst('dust', V(p.pos.x, 0.5, p.pos.z), null, 2.6);
+    this.sfx('slam_huge', p.pos, { vol: 0.8 });
+    p.quit();
+  }
+  /** caparazón azul: si la golpeas antes de que corra, se derrumba; si no, arrolla */
+  *embate() {
+    yield* this.approach(6, 1.4, 6);
+    const T = (guide.known('embate') ? 1.35 : 1.9) * this.fast;
+    this.model.uniforms.uC.value.setHex(BLUE);
+    this.sfx('ward_on', this.pos, { pitch: 0.8 });
+    this.ctx.fx.nova(this.pos.clone().setY(0.05), { element: 'hielo', r: 4.5, dur: 0.5 });
+    this.tip('embate', 'Se puso azul: golpéala antes de que corra y caerá');
+    guide.point('embate', () => this.pos, { kind: 'toma', r: 2.4, h: 4.4, label: '¡Golpéala ya!' });
+    this.A.play([[T * 0.5, { ...P.abrazo, y: -0.2, up: 0.1 }]], { hold: true });
+    this.counter = 'espera';
+    this.tele('line', this.pos, { dir: this.dir, len: 16, w: 3.4, dur: T });
+
+    for (let t = 0; t < T && this.counter === 'espera'; t += this.dt) {
+      yield;
+    }
+
+    const broke = this.counter === 'rota';
+    this.counter = null;
+    guide.unpoint('embate');
+    this.model.uniforms.uC.value.setHex(VIO);
+    guide.learn('embate', broke ? 2 : 1);
+
+    if (broke) {
+      hitStop(0.12);
+      this.ctx.slowmo(0.5);
+      this.ctx.shake(0.7);
+      this.sfx('guard_break', this.pos);
+      this.ctx.fx.nova(this.pos.clone().setY(0.05), { element: 'hielo', r: 7, dur: 0.6 });
+      this.cleanMarks(1);
+      yield* this.open(4, '¡Bien! La frenaste en seco: golpéala');
+      return;
+    }
+
+    this.A.play(
+      [
+        [0.06, P.embiste, 'in'],
+        [0.5, P.embiste],
+        [0.6, P.aprieta, 'in'],
+        [0.8, P.aprieta],
+        [1.2, {}],
+      ],
+      { hold: true },
+    );
+    const a = this.pos.clone();
+    const to = this.keep(a.clone().addScaledVector(this.dir, 15), 1);
+    let hit = false;
+    this.sfx('leap', this.pos, { pitch: 0.8 });
+
+    for (let t = 0; t < 0.5;) {
+      t += this.dt;
+      this.pos.lerpVectors(a, to, ease(Math.min(1, t / 0.5)));
+
+      if (!hit && flat(this.pos, player.pos) < 2.1) {
+        hit =
+          this.area({ shape: 'circle', pos: this.pos.clone(), r: 2, dmg: 44, marks: 2 }) !== 'miss';
+      }
+
+      yield;
+    }
+
+    yield 0.8;
   }
   onRa() {
     for (const p of this.props.slice()) {
@@ -1099,6 +1311,10 @@ export class Serket extends God {
   }
 
   hit(h = {}) {
+    if (this.counter === 'espera' && h.stagger !== 0) {
+      this.counter = 'rota';
+    }
+
     const r = super.hit(h);
 
     if (h.stagger !== 0 && !this.dead) {
@@ -1196,7 +1412,19 @@ export class Serket extends God {
       this.A.play([[0.35, {}]]);
     }
 
-    for (const id of ['oro', 'hueco', 'serket']) {
+    this.counter = null;
+    this.model.uniforms.uC.value.setHex(VIO);
+    this.cols.slice().forEach((p) => this.topple(p));
+
+    for (const id of [
+      'sello',
+      'refugio',
+      'embate',
+      'capullo0',
+      'capullo1',
+      'capullo2',
+      'capullo3',
+    ]) {
       guide.unpoint(id);
     }
   }

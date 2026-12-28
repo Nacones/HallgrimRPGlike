@@ -36,7 +36,6 @@ const DEF = {
   volume: 0.7,
   musicVol: 0.5,
   quality: 'auto',
-  dureza: 'justa',
   spawnElement: 'random',
   camDin: true,
   destellos: false,
@@ -957,7 +956,8 @@ export function createUI(opts = {}, cb = {}) {
         (elIndex[b.mark] || 0) * 100 +
         (b.poison | 0) * 4 +
         (b.exposed ? 1 + blink : 0) +
-        ((b.costra * 40) | 0) * 10000;
+        ((b.costra * 40) | 0) * 10000 +
+        (elIndex[b.shieldEl] || 0) * 1e6;
 
       if (
         sig[n] !== a ||
@@ -1020,9 +1020,9 @@ export function createUI(opts = {}, cb = {}) {
 
       if (b.costra > 0) {
         g.fillStyle = '#050607';
-        g.fillRect(x - 1, y - 7, st.w + 2, 5);
-        g.fillStyle = EL[b.element].color;
-        g.fillRect(x, y - 6, st.w * b.costra, 3);
+        g.fillRect(x - 1, y - 9, st.w + 2, 7);
+        g.fillStyle = EL[b.shieldEl].color;
+        g.fillRect(x, y - 8, st.w * b.costra, 5);
       }
 
       if (b.name) {
@@ -1040,7 +1040,8 @@ export function createUI(opts = {}, cb = {}) {
         g.fillRect(x, y - 6, st.w, 3);
       }
 
-      const type = sprites[b.element];
+      // con escudo, el icono dice qué elemento lo rompe
+      const type = sprites[b.costra > 0 ? b.shieldEl : b.element];
       const mark = sprites[b.mark];
 
       if (type) {
@@ -1309,6 +1310,15 @@ export function createUI(opts = {}, cb = {}) {
     if (t !== s.t) {
       s.num.textContent = s.t = t;
     }
+  }
+
+  /** enciende las teclas cuyo elemento rompe un escudo cercano. `set`: elementos */
+  function calls(set) {
+    for (const id in slots) {
+      slots[id].s.classList.toggle('llama', set.has(slots[id].el || id));
+    }
+
+    vigil.calls?.(set);
   }
 
   /** pulso que pide la habilidad y si alcanza */
@@ -2191,8 +2201,8 @@ export function createUI(opts = {}, cb = {}) {
     ],
     ['Repetir cansa', 'Usar dos veces seguidas el mismo elemento cuesta la mitad más. Alterna.'],
     [
-      'La costra',
-      'Los enemigos fuertes llevan esquirlas de su elemento alrededor. Mientras las tengan, encajan menos de la mitad del daño. Una reacción las parte de una vez; el elemento contrario, casi. Al romperse quedan aturdidos y expuestos.',
+      'El escudo elemental',
+      'Los enemigos fuertes llevan esquirlas de un elemento alrededor. Mientras las tengan, solo les hace daño la habilidad de ese mismo elemento: el icono junto a su barra dice cuál, y su tecla se enciende. Tus golpes básicos lo desgastan despacio, y parar los suyos también. Al romperse quedan aturdidos y expuestos.',
     ],
     [
       'Refuerzos',
@@ -2456,6 +2466,7 @@ export function createUI(opts = {}, cb = {}) {
     setPulso: puSet,
     coste,
     setCooldown,
+    calls,
     damage,
     combo,
     toast,

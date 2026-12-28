@@ -64,7 +64,6 @@ export const HERO_LABELS = {
 };
 
 export const options = {
-  dureza: 'justa',
   parryReflect: true,
   parryStun: true,
   parrySlow: true,
@@ -98,9 +97,9 @@ export const options = {
 /** dureza general de todos los enemigos y jefes */
 export const NPC = { hp: 1.95, god: 1.42, dmg: 1.65, dodgeOnly: 1.25 };
 
-/** lo que elige el jugador en Opciones: [vida, daño] de los enemigos */
-const DUREZA = { piadosa: [0.75, 0.6], justa: [1, 1], cruel: [1.2, 1.35] };
-export const toughness = () => DUREZA[options.dureza] || DUREZA.justa;
+/** una sola dificultad, entre media y difícil: [vida, daño]. La subida poco a poco la pone cada sala en `onSpawn` */
+const TOUGHNESS = [1.08, 1.18];
+export const toughness = () => TOUGHNESS;
 
 /** los ecos, sus cantos y el Libro de Horas están guardados: con `true` vuelven a la partida */
 export const ECOS = false;

@@ -1,6 +1,7 @@
 // Los que sirven a los dioses al otro lado del fragmento. Cada oficio pelea con sus propias mañas; ninguno repite ataque.
 import * as THREE from 'three';
 import { EGIPTO } from '../../data/egipto-data.js';
+import { giveShell } from '../../combat/pulse.js';
 import { player } from '../../core/state.js';
 import { K, V3, rnd, wrap } from '../shared/foe-kit.js';
 import { djed } from '../gods/props.js';
@@ -375,8 +376,7 @@ const ra = make(
           e.sfx('charge_boss');
           e.at(0.9, () => {
             for (const q of allies(e, ctx, 10).slice(0, 4)) {
-              q.costraMax = 70;
-              q.costra = 70;
+              giveShell(q);
               ctx.fx.pillar(q.pos.clone().setY(0.03), { color: 0xffc060, h: 4, dur: 0.7 });
             }
 

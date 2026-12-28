@@ -708,14 +708,7 @@ export class Jepri extends God {
 
         // antes del estallido, el cielo se calla: es hora de correr a la sombra
         if (T - t > 1.7) {
-          this.skyfall({
-            every: 2 - n * 0.2,
-            r: 1.8,
-            dur: 0.9,
-            dmg: 24,
-            zones: L.filter((p) => p.c).flatMap(shade),
-            then: (q) => this.ctx.fx.strike(q, { element: 'fuego', scale: 0.9 }),
-          });
+          this.guards({ zones: L.filter((p) => p.c).flatMap(shade) });
         }
 
         yield;

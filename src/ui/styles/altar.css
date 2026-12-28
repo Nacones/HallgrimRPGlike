@@ -794,3 +794,19 @@
 .es-altar .hg-buffs {
   bottom: calc(106px + 154px * var(--hs)) !important;
 }
+
+/* su elemento rompe el escudo de un enemigo cercano */
+.vg-don.llama {
+  animation: vg-llama 0.7s ease-in-out infinite alternate;
+}
+@keyframes vg-llama {
+  to {
+    filter: brightness(1.5) drop-shadow(0 0 8px var(--el));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vg-don.llama {
+    animation: none;
+    outline: 2px solid var(--el);
+  }
+}

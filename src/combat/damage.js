@@ -7,9 +7,10 @@ import { fx } from '../core/engine.js';
 import { abilityKit } from './ability-kit.js';
 import { startAction } from './actions.js';
 import { runAfter } from './areas.js';
-import { effect, reactionOf } from './elements.js';
+import { EL, effect, reactionOf } from './elements.js';
 import { CRIT_PER_FURY, applyPassive } from './passives.js';
-import { damageShell, hasRelic } from './pulse.js';
+import { damageShell, hasRelic, shieldEl } from './pulse.js';
+import { throughShield } from './shield-rules.js';
 import { PASO } from './talent-tree.js';
 import { oficio } from './craft.js';
 import { triggerReaction } from './reactions.js';
@@ -55,7 +56,23 @@ export function damageEnemy(e, dmg, o = {}) {
     return dmg;
   }
 
-  const eff = effect(o.el, e.element);
+  // con escudo elemental solo entra su mismo elemento
+  const shell = e.costra > 0 ? throughShield(shieldEl(e), o) : null;
+
+  if (shell && !shell.dmg) {
+    if (!o.dot && !o.shared && !(e._et > game.time)) {
+      e._et = game.time + 0.4;
+      const q = toScreen(tmp.set(e.pos.x, (e.height || 1.8) + 0.3, e.pos.z));
+      ui.damage(q.x, q.y, `SOLO ${EL[shieldEl(e)].label.toUpperCase()}`, 'bloqueo');
+      fx.burst('shieldHit', bodyCenter(e, tmp2), o.dir || null, 0.7);
+      sfx('resist', e.pos, { vol: 0.6 });
+    }
+
+    return 0;
+  }
+
+  // su propio elemento, que sin escudo resistiría, aquí es justo lo que hace falta
+  const eff = shell && o.el ? Math.max(1, effect(o.el, e.element)) : effect(o.el, e.element);
   const st = e.status || {};
   dmg *= eff;
 
@@ -97,15 +114,10 @@ export function damageEnemy(e, dmg, o = {}) {
   }
 
   if (e.costra > 0) {
-    if (!o.dot) {
-      damageShell(
-        e,
-        o.rx ? 0 : eff > 1 ? 60 : o.el ? (eff < 1 ? 8 : 28) : o.heavy ? 18 : o.basic ? 7 : 4,
-      );
-    }
+    damageShell(e, shell.chip);
 
     if (e.costra > 0) {
-      dmg *= 0.45;
+      dmg *= shell.dmg;
     }
   }
 

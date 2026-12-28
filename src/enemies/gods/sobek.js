@@ -825,14 +825,7 @@ export class Sobek extends God {
         tone: T - t < 5 ? 'peligro' : '',
       });
 
-      this.skyfall({
-        every: 2.6,
-        r: 1.8,
-        dur: 1.05,
-        dmg: 22,
-        zones: L.map((p) => ({ x: p.pos.x, z: p.pos.z, r: 1.8 })),
-        then: (q) => this.ctx.fx.geyser(q, { element: 'hielo', scale: 1.2 }),
-      });
+      this.guards({ zones: L.map((p) => ({ x: p.pos.x, z: p.pos.z, r: 1.8 })) });
 
       yield;
     }
@@ -950,14 +943,7 @@ export class Sobek extends God {
         });
 
         if (T - t > 1.4) {
-          this.skyfall({
-            every: 2,
-            r: 1.6,
-            dur: 0.9,
-            dmg: 20,
-            zones: [{ x: I[q].position.x, z: I[q].position.z, r: 2.3 }],
-            then: (p) => this.ctx.fx.geyser(p, { element: 'hielo', scale: 1 }),
-          });
+          this.guards({ zones: [{ x: I[q].position.x, z: I[q].position.z, r: 2.3 }] });
         }
 
         yield;

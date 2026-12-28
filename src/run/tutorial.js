@@ -116,7 +116,7 @@ export function createLeccion(X, R) {
       },
       {
         t: 'Combina',
-        d: `Primero ${EL[s].label}, luego ${EL[o].label}. Dos elementos distintos sobre el mismo enemigo estallan${vigil ? '' : ', te devuelven pulso'} y parten las costras.`,
+        d: `Primero ${EL[s].label}, luego ${EL[o].label}. Dos elementos distintos sobre el mismo enemigo estallan${vigil ? '' : ', te devuelven pulso'}.`,
         k: `${key(s)} y ${key(o)}`,
         foe: 1,
         ini: () => {

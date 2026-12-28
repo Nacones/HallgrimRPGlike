@@ -22,6 +22,7 @@ const D = {
   poise: 1250,
   gates: [0.65, 0.3],
   bound: 15,
+  guards: ['ahogado', 'sabueso'],
   far: 1.35,
   rest: [1, 0.7, 0.5],
 };
@@ -686,13 +687,7 @@ export class Morghat extends God {
         color: '#d8e070',
         tone: on ? '' : 'peligro',
       });
-      this.skyfall({
-        every: 2.6,
-        r: 1.7,
-        dur: 1,
-        dmg: 16,
-        zones: this.rafts.map((q) => ({ x: q.x, z: q.z, r: q.r + 0.6 })),
-      });
+      this.guards({ zones: this.rafts.map((q) => ({ x: q.x, z: q.z, r: q.r + 0.6 })) });
       yield;
     }
 

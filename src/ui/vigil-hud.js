@@ -317,6 +317,11 @@ export function createVigil(hud, { icon, color, dashIcon }) {
         breath.classList.toggle('corto', st < 0.45);
       }
     },
+    calls(set) {
+      for (const id in slots) {
+        slots[id].s.classList.toggle('llama', set.has(id));
+      }
+    },
     setCooldown(id, frac, secs) {
       if (id === 'dash') {
         const f = Math.round(Math.max(0, Math.min(1, frac || 0)) * 20) / 20;

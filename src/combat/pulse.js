@@ -6,6 +6,7 @@ import { tmp } from '../core/scratch.js';
 import { fx } from '../core/engine.js';
 import { PULSO, coste } from './resources.js';
 import { SKILLS } from './skills.js';
+import { shieldElement, shieldOf } from './shield-rules.js';
 import { doorCost, keepsVigil, kindle } from './vigil.js';
 import { bodyCenter, elementColor, sfx, shake, toScreen } from '../core/feedback.js';
 import { ui } from '../ui/interface.js';
@@ -69,7 +70,20 @@ export const pulseCost = (sl, el) => {
   return Math.round(c);
 };
 
-/** la costra solo cede de verdad ante el elemento contrario o una reacción */
+/** elemento del escudo que lleva encima: puede no ser el suyo */
+export const shieldEl = (e) => e.shieldEl || e.element;
+
+/** le pone un escudo que el campeón pueda romper */
+export function giveShell(e, n = shieldOf(e.tier || 1)) {
+  e.shieldEl = shieldElement(
+    game.heroId,
+    game.run?.active ? game.run.owned : SKILLS[game.heroId],
+    e.element,
+  );
+  e.costra = e.costraMax = n;
+}
+
+/** el escudo elemental solo cede de verdad ante su mismo elemento */
 export function damageShell(e, n) {
   if (!(e.costra > 0) || e.dead) {
     return;
@@ -90,7 +104,7 @@ export function damageShell(e, n) {
 
   fx.burst('ice', bodyCenter(e, vec3()), null, 1.8);
   fx.ring(tmp.copy(e.pos).setY(0.05), {
-    color: elementColor(e.element),
+    color: elementColor(shieldEl(e)),
     r0: 0.4,
     r1: 2.8,
     dur: 0.4,
@@ -100,5 +114,5 @@ export function damageShell(e, n) {
   shake(0.3);
   addPulse(8);
   const s = toScreen(tmp.set(e.pos.x, (e.height || 1.8) + 0.6, e.pos.z));
-  ui.damage(s.x, s.y, 'COSTRA ROTA', 'parry');
+  ui.damage(s.x, s.y, 'ESCUDO ROTO', 'parry');
 }

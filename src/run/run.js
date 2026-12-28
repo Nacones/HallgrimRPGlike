@@ -1,4 +1,5 @@
 // Partida de mazmorra: mapa, encuentros, niveles, oro, talentos, tienda, puntos de control y mecánicas de los jefes con la sala.
+import { giveShell, shieldEl } from '../combat/pulse.js';
 import { resetBond } from '../combat/summons.js';
 import { FRIENDS, landOf, waiting } from '../combat/friend-rules.js';
 import { ECOS, slotsOf } from '../core/config.js';
@@ -176,7 +177,7 @@ const BINFO = {
   legendario: {
     el: 'sombra',
     t: 'El Sin Nombre',
-    h: 'Su costra cambia de elemento: rómpela con dos distintos. Cuando se le abra el pecho, huye del centro.',
+    h: 'Su escudo cambia de elemento: rómpelo con ese mismo. Cuando se le abra el pecho, huye del centro.',
   },
   jepri: {
     el: 'fuego',
@@ -1579,7 +1580,8 @@ export function createRun(X) {
       const pon = () => {
         i = (i + 1 + ((Math.random() * 4) | 0)) % 6;
         e.element = O[i];
-        e.costraMax = e.costra = 100;
+        giveShell(e, 100);
+        e.element = e.shieldEl;
         sfx('barrier_gain', e.pos, { pitch: 0.6 });
         fx.ring(e.pos.clone().setY(0.06), {
           color: EL[O[i]].color,
@@ -1592,18 +1594,18 @@ export function createRun(X) {
       pon();
       return {
         guia: () => ({
-          title: e.costra > 0 ? `Costra de ${EL[e.element].label}` : 'Sin costra',
+          title: e.costra > 0 ? `Escudo de ${EL[shieldEl(e)].label}` : 'Sin escudo',
           todo:
             e.costra > 0
-              ? 'Golpéalo con dos elementos distintos para romper la costra'
+              ? `Solo le hace daño ${EL[shieldEl(e)].label}: rómpele el escudo`
               : 'Ahora sí le duele: ¡golpéalo!',
           step: '',
           tone: e.costra > 0 ? '' : 'bien',
         }),
         hud: () =>
           (e.costra > 0
-            ? `Costra de ${EL[e.element].label}: combina dos elementos`
-            : 'Sin costra: ¡golpea!') + (foe?.potion ? ' · Le queda un frasco' : ''),
+            ? `Escudo de ${EL[shieldEl(e)].label}: usa ese mismo elemento`
+            : 'Sin escudo: ¡golpea!') + (foe?.potion ? ' · Le queda un frasco' : ''),
         update(dt) {
           if (e.costra > 0) {
             T = 0;
@@ -3340,7 +3342,7 @@ export function createRun(X) {
         : (ROOMS[R.id].nivel ?? (ROOMS[R.id].at?.[1] || 0));
       const b = e.tier >= 5;
       const T = e.tier || 1;
-      const pena = Math.max(0.7, 1 - 0.1 * Math.max(0, (R.penas[R.id] || 0) - 1));
+      const pena = Math.max(0.88, 1 - 0.06 * Math.max(0, (R.penas[R.id] || 0) - 1));
       e.add = refu;
       // la segunda mazmorra ya trae enemigos más duros de cuna: su curva es más tendida
       const dos = i >= 14;
@@ -3349,7 +3351,7 @@ export function createRun(X) {
       // con el oro justo se llega a cada jefe con menos: su vida crece a la par
       e.maxHp *= b
         ? e.god
-          ? Math.min(1, 0.76 + (i - 14) * 0.05)
+          ? Math.min(1.2, 0.84 + (i - 14) * 0.05)
           : 0.88 + R.bossI * 0.04
         : ritmo * (dos ? 1.5 + (i - 14) * 0.13 : 0.92 + i * 0.125) * (refu ? 0.55 : 1);
       e.hp = e.maxHp;
@@ -3387,13 +3389,13 @@ export function createRun(X) {
       // al fondo de la mazmorra reaccionan antes y atacan más a la vez
       ctx.hurry = Math.min(1, i / 11);
 
-      // la copia ya trae lo suyo, y las bestias de Annwn no lo necesitan: ni costra ni marcas
+      // la copia ya trae lo suyo, y las bestias de Annwn no lo necesitan: ni escudo ni marcas
       if (e.type === 'caido' || e.beast) {
         return;
       }
 
       if (!b && !refu && T >= 2 && i >= 3 && e.element) {
-        e.costra = e.costraMax = 40 + T * 18;
+        giveShell(e);
       }
 
       // desde el tercer escalón, uno por oleada lleva una marca; al fondo, dos

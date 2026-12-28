@@ -64,7 +64,7 @@ export const REL = {
   quieta: ['Hora Quieta', 'Una esquiva perfecta congela a los que tengas cerca.'],
   espejo: [
     'Espejo Sin Dueño',
-    'Parar un golpe rompe la costra de quien te lo dio y te da 15 de pulso más.',
+    'Parar un golpe rompe el escudo de quien te lo dio y te da 15 de pulso más.',
   ],
   filo: ['Doble Filo', 'Haces un 30 % más de daño y recibes un 20 % más.'],
   ligera: ['Suela de Ceniza', 'Esquivar cuesta un 30 % menos de aliento.'],
@@ -125,7 +125,7 @@ export function createCostras(scene, EL, n = 14, k = 6) {
 
         const f = e.costra / e.costraMax;
         const v = Math.max(1, Math.ceil(f * k));
-        c.set(EL[e.element].color).multiplyScalar(0.85);
+        c.set(EL[e.shieldEl || e.element].color).multiplyScalar(0.95);
 
         for (let j = 0; j < v; j++) {
           const a = t * 1.1 + (j / k) * Math.PI * 2;

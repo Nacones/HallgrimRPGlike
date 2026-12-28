@@ -16,7 +16,15 @@ const START = [
 export function createPanelFocus(box) {
   /** centro de lo último marcado: si desaparece, se marca lo que quede más cerca */
   let spot = null;
-  const scroller = () => box.querySelector('.hgp-repisas, .hgp-lado, .hgp-body, .tl-b');
+  // en ventanas estrechas se desplaza el panel entero y no la lista: vale el que de verdad se mueve
+  const scroller = () => {
+    const L = [...box.querySelectorAll('.hgp-repisas, .hgp-body, .hgp-lado, .tl-b, .hgp'), box];
+    const real = L.filter(
+      (e) =>
+        e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY),
+    );
+    return real.find((e) => e.querySelector('.hgp-shop, .buy')) || real[0] || L[0];
+  };
   const center = (e) => {
     const r = e.getBoundingClientRect();
     return [r.x + r.width / 2, r.y + r.height / 2];

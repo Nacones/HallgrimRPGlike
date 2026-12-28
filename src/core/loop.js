@@ -55,6 +55,8 @@ import { updateLamps } from '../world/lamps.js';
 
 const shellView = createCostras(scene, EL);
 
+let callT = 0;
+const called = new Set();
 const enemyBars = Array.from({ length: CFG.maxEnemies }, () => ({
   x: 0,
   y: 0,
@@ -314,12 +316,28 @@ export function step(rdt) {
       b.poise = e.poiseMax ? clamp(e.poise / e.poiseMax, 0, 1) : 0;
       b.poison = e._pt > game.time ? e._pn : 0;
       b.exposed = e.exposed > 0;
+      b.shieldEl = e.shieldEl || e.element;
       b.costra = e.costra > 0 ? e.costra / e.costraMax : 0;
       b.visible = s.x > -40 && s.y > -40 && s.x < innerWidth + 40 && s.y < innerHeight + 40;
     }
   }
 
   ui.enemyBars(enemyBars);
+
+  // la tecla del elemento que rompe el escudo de quien esté cerca se enciende
+  if ((callT -= rdt) < 0) {
+    callT = 0.15;
+    called.clear();
+
+    for (const e of enemies) {
+      if (e.costra > 0 && !e.dead && e.pos.distanceTo(player.pos) < 14) {
+        called.add(e.shieldEl || e.element);
+      }
+    }
+
+    ui.calls(called);
+  }
+
   shellView.update(game.run?.entrada ? [] : enemies, game.time);
   ui.setHP(player.hp, player.maxHp);
   ui.setStamina(player.sta, player.staMax);

@@ -35,7 +35,7 @@ export const JUNTO = {
   sacerdote: {
     u: [
       "He vuelto a servir siete cuencos. Ya no me corrijo.",
-      "Un solo elemento contra una costra es rezarle a una pared. Pon dos distintos, uno encima del otro, y verás cómo se abre.",
+      "A quien lleva escudo de fuego, fuego. A quien lo lleva de hielo, hielo. Con otra cosa es rezarle a una pared.",
     ],
     a: [
       "Si me ves de rodillas no estoy rezando. Estoy buscando el valor, que se me ha caído.",

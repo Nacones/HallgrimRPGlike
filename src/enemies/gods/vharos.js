@@ -56,6 +56,7 @@ const D = {
   armor: 0.8,
   poise: 1700,
   gates: [0.82, 0.62, 0.42, 0.22, 0.05],
+  quiet: [5],
   bound: 13,
   openT: 5,
   rest: [0.7, 0.55, 0.4, 0.3],
@@ -1141,11 +1142,7 @@ export class Vharos extends God {
         });
 
         if (T - t > 1.4) {
-          g.skyfall({
-            every: 2,
-            r: 1.7,
-            dur: 0.85,
-            dmg: 24,
+          g.guards({
             zones: [d.position, ...charms()].map(({ x, z }, i) => ({ x, z, r: i ? 1.4 : 2.5 })),
           });
         }
@@ -1330,11 +1327,7 @@ export class Vharos extends God {
           this.ask('Palabra equivocada: sal, vuelve a entrar y repítela', '', 'mal');
         }
       } else {
-        this.skyfall({
-          every: 2,
-          r: 1.8,
-          dur: 0.9,
-          dmg: 26,
+        this.guards({
           zones: [
             ...zones.map((q) => ({ x: q.position.x, z: q.position.z, r: 2.1 })),
             ...L.filter((q) => !q.dead).map((q) => ({ x: q.pos.x, z: q.pos.z, r: 1.6 })),
@@ -1422,13 +1415,7 @@ export class Vharos extends God {
         tone: t > 6 ? 'peligro' : '',
       });
 
-      this.skyfall({
-        every: 2.2,
-        r: 1.7,
-        dur: 0.9,
-        dmg: 25,
-        zones: [{ x: ds.pos.x, z: ds.pos.z, r: 1.8 }],
-      });
+      this.guards({ zones: [{ x: ds.pos.x, z: ds.pos.z, r: 1.8 }] });
 
       yield;
     }
@@ -1524,13 +1511,7 @@ export class Vharos extends God {
         );
         ring.material.opacity = this.gold ? 1 : 0.45;
 
-        this.skyfall({
-          every: 2.6,
-          r: 2,
-          dur: 0.95,
-          dmg: 26,
-          zones: [{ x: C.x, z: C.z, r: 3.4 }],
-        });
+        this.guards({ zones: [{ x: C.x, z: C.z, r: 3.4 }] });
       },
       only: () => this.gold,
     });

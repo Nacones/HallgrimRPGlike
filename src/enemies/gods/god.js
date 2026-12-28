@@ -1,5 +1,6 @@
 // Motor de los guardianes de la segunda mazmorra. Cada ataque es un generador: `yield s` espera s segundos; `yield`, un fotograma.
 // La vida se detiene en unos umbrales (`gates`) y ahí empieza una mecánica propia que hay que resolver para seguir.
+import { damageEnemy } from '../../combat/damage.js';
 import * as THREE from 'three';
 import { cameraDirector as CAM } from '../../core/camera.js';
 import { NPC, options, toughness } from '../../core/config.js';
@@ -14,7 +15,6 @@ import { borrowLamp } from '../../world/lamps.js';
 import { enemyContext } from '../enemy-context.js';
 import { marksBlow, strongBlow, tuneWave } from '../shared/ground.js';
 import { guide } from '../shared/guide.js';
-import { MAX_FALLS, chooseFall } from './skyfall.js';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const UP = V(0, 1, 0);
@@ -26,6 +26,8 @@ export const sgn = () => (Math.random() < 0.5 ? -1 : 1);
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export const ease = (k) => k * k * (3 - 2 * k);
 export const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** guardianes de Egipto que pelean cuerpo a cuerpo */
+const GUARDS = ['osiris', 'bastet', 'hijo'];
 const t1 = V();
 const FAR = 9999;
 
@@ -351,39 +353,100 @@ export class God {
       o.tag || 'atk',
     );
   }
-  /** caídas del cielo durante una mecánica: pocas, y lejos de los sitios donde hay que estar.
-   *  every: segundos entre una y otra · zones: refugios y objetivos { x, z, r } */
-  skyfall({ every, r, dur, dmg, zones = [], then }) {
-    this.skyT = (this.skyT ?? 1.8) - this.dt;
-    this.falls = (this.falls || []).filter((t) => t > this.t);
-
-    if (this.skyT > 0 || this.falls.length >= MAX_FALLS) {
+  /** sitios donde los guardianes no pueden entrar: refugios y objetivos de la mecánica, { x, z, r } */
+  guards({ zones }) {
+    this.guardZones = zones;
+  }
+  /**
+   * Quien estorba durante una mecánica: guardianes fuertes que pelean de cerca. Ninguno llama nada del cielo.
+   * El motor lo llama en cada fotograma mientras hay una mecánica abierta. D.quiet: mecánicas que van sin ellos.
+   */
+  muster(dt) {
+    if (!this.mec || this.D.quiet?.includes(this.gate)) {
       return;
     }
 
-    this.skyT = every * rnd(0.85, 1.2);
-    const p = chooseFall({
-      at: player.pos,
-      lead: this.aim(0.3),
-      r,
-      zones,
-      fit: (q) => {
-        const v = V(q.x, 0, q.z);
-        return this.inside ? this.inside(v) : this.keep(v);
-      },
-    });
+    if (this.guardOf !== this.gate) {
+      this.guardOf = this.gate;
+      this.guardN = 0;
+      this.guardT = 2.4;
+      this.guardZones = [];
+    }
 
-    if (p) {
-      this.falls.push(this.t + dur);
-      this.drop(V(p.x, 0, p.z), r, dur, dmg, then);
+    const zones = this.guardZones;
+    const alive = this.ctx.enemies.filter((e) => e.guardian && !e.dead).length;
+    // de dos en dos desde la segunda mecánica; uno solo cuando hay que romperle la barra al dios
+    const together = this.gate > 1 && !this.brk && !this.D.few?.includes(this.gate) ? 2 : 1;
+
+    if (alive >= together || this.guardN >= together * 2 || (this.guardT -= dt) > 0) {
+      return;
+    }
+
+    if (this.sentry(this.guardSpot(zones))) {
+      this.guardT = 5;
+      this.guardN++;
     }
   }
-  boom(p, r = 3, k = 1) {
+  /** hace entrar un guardián en `p` */
+  sentry(p) {
+    if (!p) {
+      return null;
+    }
+
+    const kinds = this.D.guards || GUARDS;
+    this.turnN = (this.turnN ?? this.gate) + 1;
+    const e = this.ctx.spawnEnemy(kinds[this.turnN % kinds.length], {
+      x: p.x,
+      z: p.z,
+      element: this.element,
+    });
+
+    if (!e?.pos) {
+      return null;
+    }
+
+    Object.assign(e, { guardian: true, add: true, aware: true, costra: 0, costraMax: 0 });
+    e.hp = e.maxHp *= 0.8;
+    this.ctx.fx.ring(p.clone().setY(0.05), { color: this.D.color, r0: 0.4, r1: 3, dur: 0.6 });
+    this.ctx.fx.burst('dust', p.clone().setY(0.1), null, 1.6);
+    this.sfx('enemy_wind', p);
+    this.tip('guardias', 'Acude un guardián. Cumple la orden primero, o quítalo de en medio');
+    return e;
+  }
+  /** al resolver la mecánica, y al morir el dios, los guardianes caen */
+  dismiss() {
+    for (const e of this.ctx.enemies.slice()) {
+      if (e.guardian && !e.dead) {
+        damageEnemy(e, 1e9, { el: null, noReact: true, dot: true });
+      }
+    }
+  }
+  /** entra lejos del campeón y nunca encima de un sitio donde haya que estar */
+  guardSpot(zones) {
+    for (let i = 0; i < 24; i++) {
+      const a = rnd(0, TAU);
+      const d = rnd(6, 10);
+      const p = V(player.pos.x + Math.sin(a) * d, 0, player.pos.z + Math.cos(a) * d);
+      const q = this.inside ? this.inside(p) || p : this.keep(p, 1);
+
+      if (
+        q?.x !== undefined &&
+        flat(q, player.pos) > 5 &&
+        flat(q, this.pos) > this.radius + 1.2 &&
+        !zones.some((z) => flat(q, z) < (z.r ?? 2) + 1.2)
+      ) {
+        return V(q.x, 0, q.z);
+      }
+    }
+
+    return null;
+  }
+  boom(p, r = 3, k = 1, element = this.element) {
     const { fx } = this.ctx;
     fx.burst('stone', V(p.x, 0.1, p.z), null, 1.4 * k);
     fx.burst('dust', V(p.x, 0.1, p.z), null, 1.8 * k);
     fx.decal('crack', V(p.x, 0, p.z), r * 1.4);
-    fx.nova(V(p.x, 0.05, p.z), { element: this.element, r: r * 1.1, dur: 0.4 });
+    fx.nova(V(p.x, 0.05, p.z), { element, r: r * 1.1, dur: 0.4 });
     this.sfx('slam_huge', p, { vol: 0.9 * k });
     this.ctx.shake(0.5 * k);
   }
@@ -459,6 +522,10 @@ export class God {
   aim(lead = 0.2) {
     const { pos, vel } = player;
     return this.keep(V(pos.x + vel.x * lead, 0, pos.z + vel.z * lead), 0.3);
+  }
+  /** dirección desde el dios hasta `p` */
+  dirTo(p) {
+    return V(p.x - this.pos.x, 0, p.z - this.pos.z).normalize();
   }
   keep(p, m = 1) {
     const b = (this.D.bound || 13.5) - m;
@@ -617,6 +684,11 @@ export class God {
 
     this.unframe();
   }
+  /** plano fijo desde arriba que enseña toda la sala mientras el campeón se mueve libre */
+  wide(on = true) {
+    this.framed = on;
+    CAM.cine = on ? { p: V(15.5, 25, 16.5), l: V(0, 0, 0.6), in: 0.8, fov: 40 } : null;
+  }
   unframe() {
     if (this.framed) {
       this.framed = false;
@@ -630,7 +702,6 @@ export class God {
   *brief(id, title, todo, step = '') {
     const n = guide.known(id);
     this.mec = { id, title };
-    this.skyT = 1.2;
     this.ctx.clearShots?.();
     guide.mission({ id, title, todo, step });
     this.sfx('rune_on', player.pos);
@@ -684,6 +755,7 @@ export class God {
     this.sfx('crit');
     favors.add(38);
     this.verdict(true, text || 'Ahora golpéalo');
+    this.dismiss();
     heal(player.maxHp * 0.12);
   }
   /** secuencia de teclas contra el reloj */
@@ -946,6 +1018,8 @@ export class God {
     this.sfx('enemy_die');
     this.sfx('brute_roar', this.pos, { pitch: 0.55 });
     this.pose('muerte', 9);
+
+    this.dismiss();
     this.onKill?.();
   }
   /** retira todo lo que el combate puso en la sala */
@@ -1009,6 +1083,7 @@ export class God {
         }
 
         this.tick(dt);
+        this.muster(dt);
       }
 
       if (this.maxMarks && this.marks && (this.markT += dt) > 14) {
