@@ -332,9 +332,9 @@ export const CORTE = {
   presteza: 'Recargar antes',
 };
 
-/** daño de su elemento que suma cada pieza, y lo que añade llevar tres */
+/** daño de su elemento que suma cada pieza, y lo que añade llevar dos */
 export const ELEM_PIECE = 0.04;
-export const ELEM_THREE = 0.1;
+export const ELEM_TWO = 0.08;
 
 /** lo que despierta el traje completo, según su elemento */
 export const PERK = {
@@ -362,21 +362,68 @@ const ZERO = {
   elem: 0,
 };
 
-/** suma de las piezas puestas de un traje. `el`: a qué elemento sirve; `perk`: ese elemento si está completo */
-export function gearBonus(hero, n, found) {
-  const s = SETS[hero][n];
-  const all = GEAR_ORDER.every((k) => found.includes(k));
-  const b = { ...ZERO, el: s.el, perk: all ? s.el : null };
+/**
+ * Qué traje cubre cada hueco del cuerpo: primero el principal, y los otros dos rellenan lo que le falta,
+ * empezando por el que tenga más piezas.
+ */
+export function wornSlots(conj, closet) {
+  const rest = [0, 1, 2]
+    .filter((n) => n !== conj)
+    .sort((a, b) => closet[b].length - closet[a].length || a - b);
+  const w = {};
 
-  for (const e of [...found.map((k) => pieceEffect(hero, n, k)), ...(all ? [s.full] : [])]) {
-    for (const k in e) {
-      b[k] += e[k];
+  for (const n of [conj, ...rest]) {
+    for (const k of closet[n]) {
+      w[k] ??= n;
     }
   }
 
-  b.elem = found.length * ELEM_PIECE + (found.length >= 3 ? ELEM_THREE : 0);
+  return w;
+}
+
+/** suma de todo lo puesto. `elems`: daño de cada elemento; `four`: trajes con premio de cuatro; `perk`: elemento del traje completo */
+export function gearBonus(hero, conj, closet) {
+  const w = wornSlots(conj, closet);
+  const b = { ...ZERO, elems: {}, four: [], perk: null, worn: w };
+  const add = (e) => {
+    for (const k in e) {
+      b[k] += e[k];
+    }
+  };
+
+  SETS[hero].forEach((s, n) => {
+    const found = GEAR_ORDER.filter((k) => w[k] === n);
+
+    if (!found.length) {
+      return;
+    }
+
+    found.forEach((k) => add(pieceEffect(hero, n, k)));
+    b.elems[s.el] = found.length * ELEM_PIECE + (found.length >= 2 ? ELEM_TWO : 0);
+
+    if (found.length >= 4) {
+      b.four.push(n);
+    }
+
+    if (found.length === GEAR_ORDER.length) {
+      b.perk = s.el;
+      add(s.full);
+    }
+  });
+
+  b.elem = Object.values(b.elems).reduce((a, x) => a + x, 0);
   return b;
 }
 
-/** la siguiente pieza que falta, o null */
-export const nextGear = (found) => GEAR_ORDER.find((s) => !found.includes(s)) ?? null;
+/** la siguiente pieza que falta, o null. Prefiere un hueco que ningún otro traje cubra */
+export const nextGear = (found, taken = []) =>
+  GEAR_ORDER.find((s) => !found.includes(s) && !taken.includes(s)) ??
+  GEAR_ORDER.find((s) => !found.includes(s)) ??
+  null;
+
+/** pieza que toca comprar de un traje, contando lo que ya cubren los otros */
+export const nextOf = (n, closet) =>
+  nextGear(
+    closet[n],
+    closet.flatMap((L, i) => (i === n ? [] : L)),
+  );

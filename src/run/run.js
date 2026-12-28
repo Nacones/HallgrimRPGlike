@@ -16,7 +16,8 @@ import { HISTORIA, CANTO, PARTES } from '../story/verses.js';
 import { createEcos } from './echoes.js';
 import { CUERPO, PAREJA, REL } from '../combat/resources.js';
 import { VIGIL, inHisWords, keepsVigil } from '../combat/vigil.js';
-import { GEAR_ORDER, SETS, PERK, gearBonus, nextGear } from './gear.js';
+import { GEAR_ORDER, SETS, PERK, gearBonus, nextGear, nextOf, wornSlots } from './gear.js';
+import { FOUR } from '../combat/set-skills.js';
 import {
   CROSSING_GIFT,
   GUARDIAN_GIFT,
@@ -39,7 +40,10 @@ import {
   goldByClear,
   goldByKill,
   piecePrice,
+  pieceWorth,
   relicPrice,
+  renewPrice,
+  RELIC_WORTH,
 } from './economy.js';
 import { powerFor, powerOf } from './power.js';
 import { createChest } from './chest.js';
@@ -75,6 +79,10 @@ const NUEVO = () => ({
   pagado: {},
   /** cofres de guardián sin abrir: cada uno, tres cosas para elegir */
   cofres: [],
+  /** mostrador: reliquia guardada para la próxima tienda y veces que se renovó cada una */
+  apartada: null,
+  tiradas: {},
+  estante: {},
   oculta: [],
   rel: {},
   bebi: [],
@@ -209,12 +217,13 @@ export function createRun(X) {
   const sig = (c) => slotsOf(c).find((e) => SKILLS[c][e].sig);
   const t1 = V();
   const R = {
-    /** piezas del traje puesto */
+    /** huecos del cuerpo cubiertos, sea con el traje que sea */
     get ropa() {
-      return R.armario[R.conj];
+      return GEAR_ORDER.filter((k) => R.armario.some((L) => L.includes(k)));
     },
-    set ropa(v) {
-      R.armario[R.conj] = v;
+    /** hueco → traje que lo cubre */
+    get puesto() {
+      return wornSlots(R.conj, R.armario);
     },
     active: false,
     safe: false,
@@ -1567,7 +1576,7 @@ export function createRun(X) {
   const stats = (heal) => {
     const old = P.maxHp;
     const vigor = vigorOf(R.lvl);
-    const gb = gearBonus(getCls(), R.conj, R.ropa);
+    const gb = gearBonus(getCls(), R.conj, R.armario);
     P.gear = gb;
     P.maxHp =
       Math.round(
@@ -1610,9 +1619,28 @@ export function createRun(X) {
     });
   }
 
+  /** pone reliquias en el mostrador: primero la apartada en otra tienda. Al volver a entrar siguen las mismas */
+  function mostrador(id, otras) {
+    const old = R.estante[id];
+    let L = reliquias().sort(() => Math.random() - 0.5);
+
+    if (old && !otras) {
+      L = old;
+    } else if (otras) {
+      // primero las que no estaban
+      L.sort((a, b) => old.includes(a) - old.includes(b));
+    } else if (L.includes(R.apartada)) {
+      L = [R.apartada, ...L.filter((r) => r !== R.apartada)];
+      R.apartada = null;
+    }
+
+    R.oferta = R.estante[id] = L.slice(0, lleno('mostrador') ? 3 : 2);
+  }
+
   /** compra la pieza que sigue de un traje. Se lo pone si ya no pierde piezas con el cambio */
   function estrena(n) {
-    const slot = nextGear(R.armario[n]);
+    const slot = nextOf(n, R.armario);
+    const antes = P.gear.four?.includes(n);
 
     if (!slot) {
       return;
@@ -1621,11 +1649,11 @@ export function createRun(X) {
     R.armario[n].push(slot);
     const s = SETS[getCls()][n];
 
-    if (n !== R.conj && R.armario[n].length >= R.ropa.length) {
+    if (n !== R.conj && R.armario[n].length >= R.armario[R.conj].length) {
       cambiaConjunto(n);
     }
 
-    if (n === R.conj) {
+    if (R.armario[n].length) {
       viste();
       stats(0.1);
       fx.pillar?.(P.pos.clone().setY(0.03), {
@@ -1637,6 +1665,10 @@ export function createRun(X) {
     }
 
     sfx('barrier_gain');
+
+    if (!antes && P.gear.four?.includes(n)) {
+      ui.cine.note(`${s.name}, cuatro piezas`, inHisWords(FOUR[getCls()][n].text));
+    }
 
     if (R.armario[n].length === GEAR_ORDER.length) {
       sfx('fury_max');
@@ -2021,8 +2053,7 @@ export function createRun(X) {
     }
 
     if (d.shop || d.arena) {
-      const L = reliquias().sort(() => Math.random() - 0.5);
-      R.oferta = L.slice(0, lleno('mostrador') ? 3 : 2);
+      mostrador(id);
       R.precioRel = relicPrice(LEG[id] ?? 0);
     }
 
@@ -2694,7 +2725,7 @@ export function createRun(X) {
 
         // partidas guardadas antes de que hubiera ítems
         if (!s.armario) {
-          R.ropa =
+          R.armario[R.conj] =
             s.ropa ||
             (s.trialOn ? [...GEAR_ORDER] : GEAR_ORDER.slice(0, (s.visited?.length || 1) - 1));
 
@@ -2762,7 +2793,7 @@ export function createRun(X) {
       X.resetHero();
       wearSet(getCls(), 0);
       getHero().setOutfit(GEAR_ORDER);
-      P.gear = gearBonus(getCls(), 0, []);
+      P.gear = gearBonus(getCls(), 0, [[], [], []]);
       P.pos.set(0, 0, 0);
       getHero().env.bounds = 19.3;
       panels.hud(null);
@@ -3171,6 +3202,62 @@ export function createRun(X) {
       viste();
       save();
     },
+    /** cambia las reliquias del mostrador */
+    get precioRenovar() {
+      return renewPrice(R.tiradas[R.id] || 0);
+    },
+    renueva() {
+      const cost = API.precioRenovar;
+
+      if (R.gold < cost || reliquias().length <= R.oferta.length) {
+        return false;
+      }
+
+      R.gold -= cost;
+      R.tiradas[R.id] = (R.tiradas[R.id] || 0) + 1;
+      mostrador(R.id, true);
+      sfx('ui_click');
+      save();
+      paint();
+      return true;
+    },
+    /** guarda una reliquia para la próxima tienda; volver a tocarla la suelta */
+    aparta(id) {
+      R.apartada = R.apartada === id ? null : id;
+      sfx('ui_click');
+      save();
+    },
+    /** vende lo que sobra: la última pieza de un traje o una reliquia */
+    vende(kind, id) {
+      if (kind === 'ropa') {
+        const L = R.armario[id];
+
+        if (!L.length) {
+          return false;
+        }
+
+        // antes lo que otro traje ya tapa
+        const w = wornSlots(R.conj, R.armario);
+        const k = L.findLast((x) => w[x] !== id) ?? L[L.length - 1];
+        R.gold += pieceWorth(L.length);
+        L.splice(L.indexOf(k), 1);
+        viste();
+      } else {
+        if (!R.rel[id]) {
+          return false;
+        }
+
+        delete R.rel[id];
+        R.gold += RELIC_WORTH;
+      }
+
+      stats();
+      P.hp = Math.min(P.hp, P.maxHp);
+      sfx('ui_click');
+      save();
+      paint();
+      return true;
+    },
     buy(kind, id) {
       const c = getCls();
 
@@ -3351,7 +3438,7 @@ export function createRun(X) {
     poder(extra = {}) {
       const c = getCls();
       const n = extra.conj ?? R.conj;
-      const piezas = extra.piezas ?? R.armario[n];
+      const closet = R.armario.map((L, i) => (i === n && extra.piezas ? extra.piezas : L));
       let dones = 0;
 
       for (const k in R.vup) {
@@ -3362,7 +3449,7 @@ export function createRun(X) {
         lvl: R.lvl,
         filo: (R.upg.filo || 0) + (extra.filo || 0),
         malla: (R.upg.malla || 0) + (extra.malla || 0),
-        b: gearBonus(c, n, piezas),
+        b: gearBonus(c, n, closet),
         sk: Object.keys(R.owned).length + (extra.sk || 0),
         dones,
         rel: Object.keys(R.rel).length + (extra.rel || 0),

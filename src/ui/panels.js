@@ -8,13 +8,14 @@ import {
   describe,
   CORTE,
   ELEM_PIECE,
-  ELEM_THREE,
+  ELEM_TWO,
   PERK,
-  nextGear,
+  nextOf,
   pieceEffect,
 } from '../run/gear.js';
 import { UPG } from '../run/run.js';
-import { piecePrice } from '../run/economy.js';
+import { FOUR } from '../combat/set-skills.js';
+import { RELIC_WORTH, piecePrice, pieceWorth } from '../run/economy.js';
 import { pintarArbol } from './gifts.js';
 import { drawRoute } from './route-map.js';
 import { counterArt } from './counter-art.js';
@@ -411,31 +412,53 @@ export function createPanels({
       if (!o.hecho && falta <= 0) {
         q.title = `Te quedarían ${-falta} de oro`;
       }
+
+      return a;
+    };
+
+    /** vender pide dos toques: el primero pregunta */
+    const vender = (a, vale, k, id, t = 'Vender') => {
+      const q = B(
+        a,
+        `${t} <b>${MONEDA}${vale}</b>`,
+        () => {
+          if (!q.dataset.ok) {
+            q.dataset.ok = 1;
+            q.innerHTML = `¿Seguro? Te da <b>${MONEDA}${vale}</b>`;
+            return;
+          }
+
+          R.vende(k, id);
+          redibuja(shop);
+        },
+        'vender',
+      );
     };
 
     // ---- trajes
     const mias = slotsOf(c).filter((e) => R.owned[e]);
     seccion(
       'Trajes',
-      'Cada uno refuerza un elemento. Elige el que encaje con tus habilidades y complétalo.',
+      'Puedes mezclar piezas de varios: cada traje cuenta las suyas. Con cuatro, cambia cómo funciona una habilidad.',
     );
     cur.classList.add('trajes');
     SETS[c].forEach((s, n) => {
       const tiene = R.armario[n];
-      const pieza = nextGear(tiene);
+      const pieza = nextOf(n, R.armario);
+      const lleva = GEAR_ORDER.filter((k) => R.puesto[k] === n).length;
       const precio = R.precio(piecePrice(tiene.length));
       const falta = precio - R.gold;
       const puesto = n === R.conj;
       const usa = mias.filter((e) => !SKILLS[c][e].ult && TAL[c][e].el === s.el);
-      const marca = (k) => (tiene.length >= k ? 'si' : '');
+      const marca = (k) => (lleva >= k ? 'si' : '');
       const a = h(
         'article',
         `traje${puesto ? ' puesto' : ''}${pieza ? (falta > 0 ? ' caro' : ' puede') : ' own'}`,
         cur,
         `<div class="cab">${svg(s.el, EL)}<div><small>${CORTE[s.style]}${puesto ? ' · lo llevas puesto' : ''}</small><h4>${s.name}</h4></div></div>
 <p class="casa ${usa.length ? 'bien' : ''}">${usa.length ? `Refuerza ${usa.map((e) => SKILLS[c][e].name).join(' y ')}` : `No tienes habilidades de ${EL[s.el].label.toLowerCase()}`}</p>
-<div class="huecos" aria-label="${tiene.length} de 6 piezas">${GEAR_ORDER.map((k) => `<i class="${tiene.includes(k) ? 'si' : k === pieza ? 'va' : ''}" title="${s.pieces[k]}">${itemIcon(k, 'ropa')}</i>`).join('')}</div>
-<ul><li class="${marca(1)}"><b>Cada pieza</b> +${ELEM_PIECE * 100} % de daño de ${EL[s.el].label.toLowerCase()}</li><li class="${marca(3)}"><b>3 piezas</b> +${ELEM_THREE * 100} % más</li><li class="${marca(6)}"><b>6 piezas</b> <u>${PERK[s.el][0]}.</u> ${inHisWords(PERK[s.el][1])} Además, ${inHisWords(describe(s.full))}.</li></ul>
+<div class="huecos" aria-label="${tiene.length} de 6 piezas">${GEAR_ORDER.map((k) => `<i class="${tiene.includes(k) ? 'si' : k === pieza ? 'va' : ''}" title="${s.pieces[k]}${tiene.includes(k) && R.puesto[k] !== n ? ' (la tapa otro traje)' : ''}">${itemIcon(k, 'ropa')}</i>`).join('')}</div>
+<ul><li class="${marca(1)}"><b>Cada pieza</b> +${ELEM_PIECE * 100} % de daño de ${EL[s.el].label.toLowerCase()}</li><li class="${marca(2)}"><b>2 piezas</b> +${ELEM_TWO * 100} % más</li><li class="${marca(4)}${R.owned[s.el] ? '' : ' sin'}"><b>4 piezas</b> ${FOUR[c][n].text}${R.owned[s.el] ? '' : ' <em>Aún no la conoces.</em>'}</li><li class="${marca(6)}"><b>6 piezas</b> <u>${PERK[s.el][0]}.</u> ${inHisWords(PERK[s.el][1])} Además, ${inHisWords(describe(s.full))}.</li></ul>
 ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHisWords(describe(pieceEffect(c, n, pieza)))}</p>${sube({ conj: n, piezas: [...tiene, pieza] })}` : ''}`,
       );
 
@@ -467,6 +490,10 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
           },
           'poner',
         );
+      }
+
+      if (tiene.length) {
+        vender(a, pieceWorth(tiene.length), 'ropa', n, 'Vender una pieza');
       }
     });
 
@@ -520,14 +547,32 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
     const rel = R.oferta || [];
 
     if (rel.length || ebbe) {
-      seccion('Reliquias', 'Cambian tu forma de pelear. Solo hay las que ves aquí.');
+      seccion(
+        'Reliquias',
+        'Cambian tu forma de pelear. Puedes pedir otras o apartar una para la próxima tienda.',
+      );
+      const cost = R.precioRenovar;
+      const barra = h('div', 'hgp-renueva', cur.parentNode);
+      cur.before(barra);
+      B(
+        barra,
+        `<span>${R.gold < cost ? `Te faltan ${cost - R.gold} para ver otras` : 'Ver otras'}</span><b>${MONEDA}${cost}</b>`,
+        () => {
+          gasto = cost;
+          R.renueva();
+          redibuja(shop);
+        },
+        'buy',
+        R.gold < cost,
+      );
     }
 
     for (const id of rel) {
       const n = REL[id][0];
       const d = inHisWords(REL[id][1]);
-      ficha({
-        k: 'rel',
+      const guardada = R.apartada === id;
+      const a = ficha({
+        k: guardada ? 'rel guardada' : 'rel',
         ico: itemIcon(id, 'reliquia'),
         tipo: 'Reliquia',
         nombre: n,
@@ -537,6 +582,34 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
         extra: { rel: 1 },
         compra: () => R.buy('rel', id),
       });
+
+      if (!R.rel[id]) {
+        B(
+          a,
+          guardada ? 'Apartada: te espera en la próxima tienda' : 'Apartar',
+          () => {
+            R.aparta(id);
+            redibuja(shop);
+          },
+          'poner',
+        );
+      }
+    }
+
+    const suyas = Object.keys(R.rel).filter((id) => !rel.includes(id));
+
+    if (suyas.length) {
+      seccion('Lo que llevas', 'Si algo no te sirve, aquí te dan la mitad de lo que vale.');
+
+      for (const id of suyas) {
+        const a = h(
+          'article',
+          'rel',
+          cur,
+          `<div class="cab">${itemIcon(id, 'reliquia')}<div><small>Reliquia</small><h4>${REL[id][0]}</h4></div></div><p>${inHisWords(REL[id][1])}</p>`,
+        );
+        vender(a, RELIC_WORTH, 'rel', id);
+      }
     }
 
     if (ebbe) {
@@ -740,7 +813,6 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
     const nota = MARGEN[c]?.[R.id];
     h('div', 'hgp-map', b, drawRoute(R, nota && [nota, `${LABEL[c][1]}, al margen`]));
     const lado = h('div', 'hgp-lado', b);
-    const set = SETS[c][R.conj];
     h(
       'div',
       'hgp-yo',
@@ -750,11 +822,11 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
 
     const cj = h('div', 'hgp-conj', lado, '<h3>Trajes</h3>');
     SETS[c].forEach((s, n) => {
-      const k = R.armario[n].length;
-      const mio = n === R.conj || k > 0;
+      const k = GEAR_ORDER.filter((p) => R.puesto[p] === n).length;
+      const mio = n === R.conj || R.armario[n].length > 0;
       const q = B(
         cj,
-        `${svg(s.el, EL)}<b>${s.name}</b><small>${k}/6${n === R.conj ? ' · puesto' : ''}</small><span>${EL[s.el].label} +${Math.round((k * ELEM_PIECE + (k > 2 ? ELEM_THREE : 0)) * 100)} %${k === 6 ? `. ${PERK[s.el][0]}: ${inHisWords(PERK[s.el][1])}` : ` · con seis, ${PERK[s.el][0]}`}</span>`,
+        `${svg(s.el, EL)}<b>${s.name}</b><small>${k}/6${n === R.conj ? ' · puesto' : ''}</small><span>${EL[s.el].label} +${Math.round((k * ELEM_PIECE + (k > 1 ? ELEM_TWO : 0)) * 100)} %${k > 3 ? `. ${FOUR[c][n].text}` : ''}${k === 6 ? ` ${PERK[s.el][0]}: ${inHisWords(PERK[s.el][1])}` : `${k > 3 ? ' Con' : ' · con'} seis, ${PERK[s.el][0]}`}</span>`,
         () => {
           R.wearSet(n);
           redibuja(map);
@@ -768,10 +840,11 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
     const eq = h('div', 'hgp-equipo', lado, '<h3>Piezas</h3>');
 
     for (const s of GEAR_ORDER) {
-      const on = R.ropa.includes(s);
+      const de = R.puesto[s];
+      const on = de !== undefined;
       const q = B(
         eq,
-        `${itemIcon(s, 'ropa')}<b>${on ? set.pieces[s] : GEAR_SLOT[s]}</b><span>${on ? cap(inHisWords(describe(pieceEffect(c, R.conj, s)))) + (R.oculta.includes(s) ? ' · oculta' : '') : 'Sin comprar'}</span>`,
+        `${itemIcon(s, 'ropa')}<b>${on ? SETS[c][de].pieces[s] : GEAR_SLOT[s]}</b><span>${on ? cap(inHisWords(describe(pieceEffect(c, de, s)))) + (R.oculta.includes(s) ? ' · oculta' : '') : 'Sin comprar'}</span>`,
         () => {
           R.toggleGear(s);
           redibuja(map);

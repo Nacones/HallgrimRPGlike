@@ -65,7 +65,7 @@ export function damageEnemy(e, dmg, o = {}) {
     dmg *=
       player.pow *
       player.dmgB *
-      (o.el && o.el === player.gear.el ? 1 + player.gear.elem : 1) *
+      (1 + (player.gear.elems?.[o.el] || 0)) *
       (o.basic ? 1 + PASO.b * oficio('b') : 1) *
       (game.time < player.ascua ? 1.15 : 1) *
       (o.el ? DAMAGE_TUNING[game.heroId][1] : o.poison ? 1 : DAMAGE_TUNING[game.heroId][0]);

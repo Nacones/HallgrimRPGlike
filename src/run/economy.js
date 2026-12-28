@@ -12,6 +12,11 @@ const FIGHT = 0.7;
 /** pieza n de un traje (contando las que ya se tienen de ese mismo traje) */
 export const piecePrice = (owned) => 55 + owned * 11;
 export const relicPrice = (stage) => 130 + stage * 22;
+/** cambiar las reliquias del mostrador: cada vez en la misma tienda sale más caro */
+export const renewPrice = (times) => 20 + times * 20;
+/** lo que paga el tendero por algo usado: la mitad de su precio más bajo, para que comprar y vender nunca dé ganancia */
+export const pieceWorth = (owned) => Math.floor(piecePrice(Math.max(0, owned - 1)) / 2);
+export const RELIC_WORTH = Math.floor(relicPrice(0) / 2);
 
 /** { sala: oro que da }, { sala: tramo } */
 export const PURSE = {};

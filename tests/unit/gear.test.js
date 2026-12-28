@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as gear from '../../src/run/gear.js';
+import {
+  START_GOLD,
+  piecePrice,
+  pieceWorth,
+  relicPrice,
+  RELIC_WORTH,
+} from '../../src/run/economy.js';
+import { FAVOR } from '../../src/run/paths.js';
 
-const { PERK, SETS, GEAR_ORDER, describe, gearBonus, nextGear, pieceEffect } = gear;
+const { PERK, SETS, GEAR_ORDER, describe, gearBonus, nextGear, nextOf, pieceEffect, wornSlots } =
+  gear;
+const only = (n, L) => [0, 1, 2].map((i) => (i === n ? L : []));
 
 test('cada campeón tiene tres conjuntos distintos con nombre en cada hueco', () => {
   assert.equal(Object.keys(SETS).length, 6);
@@ -23,17 +33,19 @@ test('cada campeón tiene tres conjuntos distintos con nombre en cada hueco', ()
   }
 });
 
-test('sin ropa no hay ventaja; cada pieza suma a su elemento y las seis despiertan el traje', () => {
-  const none = gearBonus('mago', 0, []);
+test('sin ropa no hay ventaja; cada pieza suma, con cuatro cambia una habilidad y con seis despierta', () => {
+  const none = gearBonus('mago', 0, [[], [], []]);
   assert.ok(Object.values(none).every((x) => typeof x !== 'number' || x === 0));
   assert.equal(none.perk, null);
+  assert.deepEqual(none.four, []);
 
   for (const [hero, sets] of Object.entries(SETS)) {
     assert.equal(new Set(sets.map((s) => s.el)).size, 3, `${hero}: tres elementos`);
 
     sets.forEach((s, n) => {
-      const five = gearBonus(hero, n, GEAR_ORDER.slice(0, 5));
-      const all = gearBonus(hero, n, GEAR_ORDER);
+      const three = gearBonus(hero, n, only(n, GEAR_ORDER.slice(0, 3)));
+      const five = gearBonus(hero, n, only(n, GEAR_ORDER.slice(0, 5)));
+      const all = gearBonus(hero, n, only(n, GEAR_ORDER));
       const last = pieceEffect(hero, n, GEAR_ORDER[5]);
 
       for (const k of ['hp', 'sta', 'pow', 'armor', 'crit', 'cd', 'kill', 'pulse', 'dash']) {
@@ -41,6 +53,8 @@ test('sin ropa no hay ventaja; cada pieza suma a su elemento y las seis despiert
         assert.ok(Math.abs(all[k] - want) < 1e-9, `${s.name} ${k}`);
       }
 
+      assert.deepEqual(three.four, []);
+      assert.deepEqual(five.four, [n]);
       assert.equal(five.perk, null);
       assert.equal(all.perk, s.el);
       assert.equal(PERK[s.el].length, 2);
@@ -51,7 +65,33 @@ test('sin ropa no hay ventaja; cada pieza suma a su elemento y las seis despiert
   }
 });
 
-test('las piezas llegan en orden y luego se acaban', () => {
-  assert.equal(nextGear([]), GEAR_ORDER[0]);
+test('los trajes se mezclan: un hueco cuenta una sola vez y manda el principal', () => {
+  const [a, b, c, d, e, f] = GEAR_ORDER;
+  const closet = [
+    [a, b],
+    [a, b, c, d],
+    [e, f],
+  ];
+  const w = wornSlots(0, closet);
+  assert.deepEqual([w[a], w[b], w[c], w[d], w[e], w[f]], [0, 0, 1, 1, 2, 2]);
+  const x = gearBonus('guerrero', 0, closet);
+  assert.equal(Object.keys(x.elems).length, 3);
+  assert.deepEqual(x.four, []);
+  assert.deepEqual(gearBonus('guerrero', 1, closet).four, [1]);
+});
+
+test('las piezas llegan en orden, primero a los huecos libres, y luego se acaban', () => {
+  const [a, b, c] = GEAR_ORDER;
+  assert.equal(nextGear([]), a);
   assert.equal(nextGear(GEAR_ORDER), null);
+  assert.equal(nextOf(1, [[a, b], [], []]), c);
+  assert.equal(nextOf(1, [[...GEAR_ORDER], [], []]), a);
+});
+
+test('comprar y vender nunca da oro, ni con el favor del usurero', () => {
+  for (let n = 1; n <= 6; n++) {
+    assert.ok(pieceWorth(n) < piecePrice(n - 1) * (1 - FAVOR));
+  }
+
+  assert.ok(RELIC_WORTH < relicPrice(0) * (1 - FAVOR) && RELIC_WORTH < START_GOLD);
 });

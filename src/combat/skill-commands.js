@@ -12,6 +12,7 @@ import { braided, hasRelic, pulseCost } from './pulse.js';
 import { PULSO } from './resources.js';
 import { perkOnCast } from './set-perks.js';
 import { SKILLS } from './skills.js';
+import { fourOn, runFour } from './set-skills.js';
 import { doorPower, keepsVigil } from './vigil.js';
 import { MAESTRIA, PASO } from './talent-tree.js';
 import { oficio } from './craft.js';
@@ -230,7 +231,18 @@ for (const sl of ELS) {
       el,
       k: power,
       rank: rk,
+      four: fourOn(sl),
     };
+
+    // Tengu: el primer paso deja la recarga abierta para otro
+    if (S.four && game.heroId === 'picaro' && sl === 'rayo') {
+      if (player.paso2 > game.time) {
+        player.paso2 = 0;
+      } else {
+        player.paso2 = game.time + 2.5;
+        c[sl] = Math.min(c[sl], 0.3);
+      }
+    }
 
     if (S.emp) {
       player.runes = 0;
@@ -255,6 +267,10 @@ for (const sl of ELS) {
       if (ro.bar) {
         abilityKit.barrier(ro.bar);
         abilityKit.fury(4);
+      }
+
+      if (S.four) {
+        runFour(X, sl, 0, S);
       }
 
       startAction('sk_' + sl, {
@@ -291,6 +307,10 @@ for (const sl of ELS) {
           : elementColor(el),
       hit(i) {
         s.run(X, i, S);
+
+        if (S.four) {
+          runFour(X, sl, i, S);
+        }
       },
     });
     s.start?.(X, S);

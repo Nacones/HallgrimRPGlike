@@ -15,7 +15,8 @@ export function powerOf({ lvl, filo = 0, malla = 0, b = {}, sk = 2, dones = 0, r
     (1 + (sk - 2) * 0.05) *
     (1 + dones * 0.012) *
     (1 + rel * 0.06) *
-    (b.perk ? 1.06 : 1);
+    (b.perk ? 1.06 : 1) *
+    (b.four?.length ? 1.05 : 1);
   const body =
     ((185 + v * 9 + malla * 14 + (b.hp || 0)) / 185 / ((1 - malla * 0.04) * (1 - (b.armor || 0)))) *
     (1 + (b.sta || 0) * 0.002);

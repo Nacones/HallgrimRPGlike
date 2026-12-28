@@ -1011,6 +1011,14 @@ export const SKILLS = {
             onHit(s, e) {
               G.drain(e, S.v === 1 ? 2 : 4);
             },
+            // traje del Mictlán: al irse, cada alma estalla
+            onEnd: S.four
+              ? (s) => {
+                  const q = s.pos.clone().setY(0.05);
+                  G.fx.nova(q, { element: 'hielo', r: 2.2, dur: 0.35 });
+                  G.area({ pos: q, r: 2.2, dmg: S.v === 1 ? 18 : 36, el: 'hielo' });
+                }
+              : undefined,
           });
         }
 

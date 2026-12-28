@@ -642,6 +642,43 @@
   padding: 5px 14px;
   font-size: 15px;
 }
+.hgp .hgp-shop .vender {
+  justify-self: start;
+  padding: 4px 0;
+  font-size: 14.5px;
+  color: #a99c88;
+  background: none;
+  border: 0;
+}
+.hgp .hgp-shop .vender:is(:hover, :focus-visible),
+.hgp .hgp-shop .vender[data-ok] {
+  color: #ffb48a;
+}
+.hgp :is(.vender, .hgp-renueva) .mon {
+  width: 15px;
+  height: 15px;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+.hgp .hgp-shop .guardada {
+  box-shadow: inset 0 0 0 2px #a98bff;
+}
+.hgp-renueva {
+  margin: 10px 0 14px;
+}
+.hgp-renueva .buy {
+  display: inline-flex;
+  gap: 14px;
+  align-items: center;
+  padding: 7px 16px;
+}
+.traje li.sin {
+  opacity: 0.75;
+}
+.traje li em {
+  color: #d8a07a;
+  font-style: normal;
+}
 .hgp .mas {
   justify-self: start;
   padding: 3px 9px;
