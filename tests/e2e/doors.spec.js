@@ -64,6 +64,8 @@ test('las tres puertas pagan lo que prometen y los recuerdos quedan para la pró
       const doors = R.puertas.list;
       const o = cross(2);
       const paso = { ...R.paso };
+      // la Bolsa del Avaro, si tocó por azar, cambiaría las cuentas del oro
+      delete R.rel.avaro;
       const before = {
         gold: R.gold,
         pts: R.pts,

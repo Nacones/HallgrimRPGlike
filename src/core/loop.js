@@ -45,6 +45,7 @@ import { dropMark, pick, spawnGroup } from '../enemies/spawner.js';
 import { updateAfterimages } from '../player/afterimages.js';
 import { collide } from '../player/movement.js';
 import { updatePlayer } from '../player/player-update.js';
+import { ULTS, coolSoul } from '../combat/ultimate-rules.js';
 import { ui } from '../ui/interface.js';
 import { updateMenuCamera } from '../ui/menu-scene.js';
 import { updateLight } from '../world/baked-light.js';
@@ -348,6 +349,14 @@ export function step(rdt) {
       power: doorPower(),
       from: () => toScreen(tmp.copy(player.pos).setY(1.4)),
     });
+  }
+
+  if (ULTS[game.heroId]) {
+    coolSoul(
+      dt,
+      enemies.some((e) => !e.dead && e.pos.distanceToSquared(player.pos) < 64),
+    );
+    ui.setCooldown('ult', 1 - player.alma / 100);
   }
 
   ui.setCooldown('dash', game.dashCooldown / CFG.dash.cd, game.dashCooldown);

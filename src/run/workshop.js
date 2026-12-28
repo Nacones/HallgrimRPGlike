@@ -84,6 +84,7 @@ export function loadout(hero, room, level) {
   return {
     progress: lvl,
     pts: giftsUntil(lvl),
+    definitiva: leg > 2,
     gold: 0,
     skills: slotsOf(hero).slice(0, 2 + leg),
     armario: [GEAR_ORDER.slice(0, pieces), [], []],

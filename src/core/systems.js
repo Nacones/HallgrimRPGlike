@@ -34,6 +34,7 @@ import { clearAll, spawnAt, spawnGroup } from '../enemies/spawner.js';
 import { createTitan } from '../enemies/titan/titan-fight.js';
 import { createRun } from '../run/run.js';
 import { createNarrador } from '../story/narrator.js';
+import { ULTS } from '../combat/ultimate-rules.js';
 import { ui } from '../ui/interface.js';
 import { createPanels } from '../ui/panels.js';
 import { ROOMS } from '../world/dungeon-rooms.js';
@@ -52,6 +53,7 @@ export function paintSlots() {
     names[e] = skillName(SKILLS, game.heroId, e, t.v || 0, t.el);
   }
 
+  ui.ultState?.(ULTS[game.heroId], !game.run?.active || !!game.run.definitiva);
   ui.nameSkills?.(game.heroId, names);
 }
 
@@ -220,6 +222,8 @@ export function createSystems() {
         player.bash =
         player.bashCd =
         player.runes =
+        player.alma =
+        player.deuda =
           0;
       player.alive = true;
       game.hero.reset?.();

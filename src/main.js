@@ -12,6 +12,7 @@ import { ui } from './ui/interface.js';
 import { showMenuScene } from './ui/menu-scene.js';
 // Módulos que solo se registran: añaden las órdenes de habilidad y escuchan la entrada.
 import './combat/skill-commands.js';
+import './combat/ultimates.js';
 import './core/input.js';
 import './ui/styles/base.css';
 import './ui/styles/hud.css';

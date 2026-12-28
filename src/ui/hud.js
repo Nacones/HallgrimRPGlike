@@ -105,6 +105,9 @@ const svg = (body) =>
 const DASH_ICON = svg(
   '<path d="M20 8h9l15 16-15 16h-9l14-16z"/><path d="M6 13h7l11 11-11 11H6l10-11z"/><path d="M2 22h8v4H2z"/>',
 );
+const ULT_ICON = svg(
+  '<path d="M24 2l5 15 16-3-12 11 9 14-15-6-3 13-3-13-15 6 9-14L3 14l16 3z"/><circle cx="24" cy="24" r="4" fill="#0b0a0e"/>',
+);
 const EMBLEM = {
   // escudo redondo con espada cruzada detrás
   guerrero: svg(
@@ -1248,6 +1251,20 @@ export function createUI(opts = {}, cb = {}) {
   }
 
   makeSlot('dash', 'Espacio', 'Dash', DASH_ICON);
+  makeSlot('ult', 'Z', 'Definitiva', ULT_ICON);
+
+  /** la definitiva del campeón y si ya la compró; sin comprar, se ve cerrada */
+  function ultState(u, mine) {
+    const s = slots.ult;
+    s.s.hidden = !u;
+
+    if (u) {
+      s.label.textContent = u.name;
+      s.s.title = `${u.name}: ${u.desc}`;
+      s.s.style.setProperty('--el', '#' + u.color.toString(16).padStart(6, '0'));
+      s.s.classList.toggle('locked', !mine);
+    }
+  }
 
   // Osvald tiene su propia interfaz: el altar con las doce velas
   const vigil = createVigil(hud, {
@@ -2442,6 +2459,7 @@ export function createUI(opts = {}, cb = {}) {
     hideDeath,
     hideStart,
     flashSkill,
+    ultState,
     slotState,
     defineClasses,
     nameSkills,

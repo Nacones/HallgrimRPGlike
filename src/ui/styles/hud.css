@@ -654,6 +654,25 @@ html:has(.hay-menu) .hgp {
 .hg-skill:nth-child(6) {
   grid-area: 2/3;
 }
+.hg-skill:nth-child(8) {
+  grid-area: 1/4;
+}
+.hg-skill[data-id='ult'][hidden] {
+  display: none;
+}
+.hg-skill[data-id='ult']:not(.cooling, .locked) .hg-face {
+  animation: hg-lista 1.4s ease-in-out infinite alternate;
+}
+@keyframes hg-lista {
+  to {
+    filter: brightness(1.7) drop-shadow(0 0 9px var(--el));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hg-skill[data-id='ult'] .hg-face {
+    animation: none !important;
+  }
+}
 .hg-skill:nth-child(7) {
   grid-area: 2/4;
   align-self: end;

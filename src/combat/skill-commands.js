@@ -16,6 +16,7 @@ import { fourOn, runFour } from './set-skills.js';
 import { doorPower, keepsVigil } from './vigil.js';
 import { MAESTRIA, PASO } from './talent-tree.js';
 import { oficio } from './craft.js';
+import { soulCast, soulRune } from './ultimate-rules.js';
 import { faceAim } from './targeting.js';
 import { elementColor, sfx } from '../core/feedback.js';
 import { ui } from '../ui/interface.js';
@@ -210,6 +211,7 @@ for (const sl of ELS) {
     }
 
     perkOnCast(el);
+    soulCast();
     ui.flashSkill(sl);
     sfx('cast_' + el);
     room.react?.(player.pos, el, 0.7);
@@ -245,6 +247,7 @@ for (const sl of ELS) {
     }
 
     if (S.emp) {
+      soulRune(2);
       player.runes = 0;
       fx.nova(player.pos.clone().setY(0.04), {
         element: el,

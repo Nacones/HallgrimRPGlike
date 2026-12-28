@@ -15,6 +15,7 @@ import {
   pieceEffect,
 } from '../run/gear.js';
 import { UPG } from '../run/run.js';
+import { ULTS, ULT_COST } from '../combat/ultimate-rules.js';
 import { FOUR } from '../combat/set-skills.js';
 import { DYE_PRICE, RELIC_WORTH, piecePrice, pieceWorth } from '../run/economy.js';
 import { DEBT, ERRANDS } from '../run/deals.js';
@@ -658,6 +659,27 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
         verbo: 'Aprender',
         extra: { sk: 1 },
         compra: () => R.buy('skill', s),
+      });
+    }
+
+    const U = ULTS[c];
+
+    if (U && !R.definitiva) {
+      if (!faltan.length) {
+        seccion('Habilidades', 'Cada una queda en su tecla en cuanto la aprendes.');
+      }
+
+      ficha({
+        k: 'def',
+        ico: svg(U.el, EL),
+        tipo: `Definitiva · tecla <kbd>${keyLabel('Z')}</kbd>`,
+        nombre: U.name,
+        efecto: U.desc,
+        pie: `Llena tu barra de ${U.bar}. ${U.how}`,
+        precio: R.precio(ULT_COST),
+        verbo: 'Aprender',
+        extra: { sk: 1 },
+        compra: () => R.buy('ult'),
       });
     }
 

@@ -4,6 +4,7 @@ import { game, menuState } from '../core/state.js';
 import { audio } from '../core/engine.js';
 import { REACTIONS } from '../combat/elements.js';
 import { BASIC, PARRY, PASSIVE, SKILLS } from '../combat/skills.js';
+import { ULTS } from '../combat/ultimate-rules.js';
 import { applyOption } from '../core/quality.js';
 import { restartGame, returnToMenu, startGame } from '../core/session.js';
 import { EGYPT_TYPES, loadEgypt } from '../enemies/egypt.js';
@@ -70,19 +71,35 @@ ui.defineClasses(
     passive: PASSIVE[id],
     arma: BASIC[id].arma,
     stat: BASIC[id].stat,
-    skills: slotsOf(id).map((e) => ({
-      id: e,
-      element: e,
-      key: slotKey(id, e),
-      name: SKILLS[id][e].name,
-      desc: SKILLS[id][e].desc,
-      cd: SKILLS[id][e].cd,
-      tag: SKILLS[id][e].ult
-        ? 'Definitiva'
-        : SKILLS[id][e].vigil
-          ? `${SKILLS[id][e].vigil / 10} velas`
-          : '',
-    })),
+    skills: slotsOf(id)
+      .map((e) => ({
+        id: e,
+        element: e,
+        key: slotKey(id, e),
+        name: SKILLS[id][e].name,
+        desc: SKILLS[id][e].desc,
+        cd: SKILLS[id][e].cd,
+        tag: SKILLS[id][e].ult
+          ? 'Definitiva'
+          : SKILLS[id][e].vigil
+            ? `${SKILLS[id][e].vigil / 10} velas`
+            : '',
+      }))
+      .concat(
+        ULTS[id]
+          ? [
+              {
+                id: 'ult',
+                element: ULTS[id].el,
+                key: 'Z',
+                name: ULTS[id].name,
+                desc: ULTS[id].desc,
+                cd: 0,
+                tag: `Definitiva · ${ULTS[id].bar}`,
+              },
+            ]
+          : [],
+      ),
   })),
 );
 

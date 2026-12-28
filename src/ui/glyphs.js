@@ -18,6 +18,7 @@ const LABEL = {
   LEFT: ['◀', '◀'],
   RIGHT: ['▶', '▶'],
   R3: ['R3', 'R3'],
+  L3: ['L3', 'L3'],
   LS: ['Stick izq.', 'Stick izq.'],
   RS: ['Stick der.', 'Stick der.'],
   CROSS: ['✚', '✚'],
@@ -41,6 +42,7 @@ export const PAD_FOR = {
   T: 'LEFT',
   M: 'RIGHT',
   H: 'R3',
+  Z: 'L3',
   G: 'SEL',
 };
 

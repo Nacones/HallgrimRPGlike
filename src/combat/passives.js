@@ -6,6 +6,7 @@ import { ELS } from './elements.js';
 import { sfx, toScreen } from '../core/feedback.js';
 import { ui } from '../ui/interface.js';
 import { oficio } from './craft.js';
+import { soulRune } from './ultimate-rules.js';
 
 export const CRIT_PER_FURY = 0.04;
 
@@ -70,6 +71,7 @@ export function addRune(n = 1) {
   player.runes = Math.min(3, player.runes + n);
 
   if (player.runes > b) {
+    soulRune(player.runes - b);
     sfx('rune', player.pos, { pitch: 0.9 + player.runes * 0.2 });
     fx.ring(tmp.copy(player.pos).setY(0.05), {
       color: 0x7fd4ff,

@@ -19,6 +19,7 @@ import { perkGuard } from './set-perks.js';
 import { applyStatus } from './statuses.js';
 import { oficio } from './craft.js';
 import { directionTo, enemiesNear } from './targeting.js';
+import { soulDodge } from './ultimate-rules.js';
 import { hitStop, sfx, shake, toScreen } from '../core/feedback.js';
 import { ui } from '../ui/interface.js';
 
@@ -210,6 +211,7 @@ export function perfectDodge() {
   player.pdT = 1.2;
   player.edge = 2.5;
   game.run?.apunta?.('filo');
+  soulDodge();
   player.sta = Math.min(player.staMax, player.sta + CUERPO[game.heroId].dash * 0.9);
   player.staT = 0;
   addPulse(PULSO.perfecta);

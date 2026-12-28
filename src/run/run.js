@@ -27,6 +27,7 @@ import {
   nextOf,
   wornSlots,
 } from './gear.js';
+import { ULTS, ULT_COST } from '../combat/ultimate-rules.js';
 import { FOUR } from '../combat/set-skills.js';
 import { createFallen, fallenReady, forgetFallen, loadFallen } from '../enemies/fallen.js';
 import { registerBoss } from '../enemies/spawner.js';
@@ -106,6 +107,8 @@ const NUEVO = () => ({
   /** peso del corazón en Egipto, y tiendas donde ya prestó la balanza */
   carga: 0,
   deudas: {},
+  /** ¿compró la definitiva? La de Osvald va con sus dones */
+  definitiva: false,
   oculta: [],
   rel: {},
   bebi: [],
@@ -3018,6 +3021,7 @@ export function createRun(X) {
         vup: {},
         upg: q.upg,
         armario: q.armario,
+        definitiva: field || q.definitiva,
         potMax: 2 + (q.upg.frasco || 0),
         kills: 0,
         time: 0,
@@ -3052,6 +3056,7 @@ export function createRun(X) {
         id: 'herida',
         tal: null,
         trialOn: true,
+        definitiva: true,
       });
     },
     titanPhase(n) {
@@ -3564,7 +3569,15 @@ export function createRun(X) {
         });
       }
 
-      if (kind === 'skill') {
+      if (kind === 'ult') {
+        if (R.definitiva || !ULTS[c] || R.gold < precio(ULT_COST)) {
+          return false;
+        }
+
+        R.gold -= precio(ULT_COST);
+        R.definitiva = true;
+        P.alma = 0;
+      } else if (kind === 'skill') {
         const s = SKILLS[c][id];
 
         if (R.owned[id] || R.gold < precio(s.cost)) {
@@ -3745,7 +3758,7 @@ export function createRun(X) {
         filo: (R.upg.filo || 0) + (extra.filo || 0),
         malla: (R.upg.malla || 0) + (extra.malla || 0),
         b: gearBonus(c, n, closet, extra.forja ? { ...R.temple, ...extra.forja } : R.temple),
-        sk: Object.keys(R.owned).length + (extra.sk || 0),
+        sk: Object.keys(R.owned).length + (R.definitiva ? 1 : 0) + (extra.sk || 0),
         dones,
         rel: Object.keys(R.rel).length + (extra.rel || 0),
       });

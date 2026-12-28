@@ -608,7 +608,7 @@ export function createMenu(root, U) {
 
     const paint = (c) => {
       U.setClass(c.id);
-      d.innerHTML = `<h3>${c.title || c.hero || ''}</h3><p class="cl">${c.label}</p><p class="vo">${VOTO[c.id]}</p>${c.arma ? `<p class="ar">${c.arma}</p>` : ''}${c.stat ? `<dl>${['Cadencia', 'Daño', 'Alcance'].map((n, i) => `<div><dt>${n}</dt><dd>${c.stat[i]}</dd></div>`).join('')}</dl>` : ''}${c.passive ? `<p class="pa"><b>${c.passive.name}.</b> ${c.passive.desc}</p>` : ''}<ul>${c.skills.map((k) => `<li>${U.elSvg(k.id)}<div><b>${k.name}${k.tag ? ` <em>${k.tag}</em>` : ''}</b><span>${k.desc || ''}</span></div><kbd>${keyLabel(k.key)}</kbd></li>`).join('')}</ul><button type="button" tabindex="-1" class="mn-go">Empezar <kbd>${keyLabel('Enter', 'A')}</kbd></button>`;
+      d.innerHTML = `<h3>${c.title || c.hero || ''}</h3><p class="cl">${c.label}</p><p class="vo">${VOTO[c.id]}</p>${c.arma ? `<p class="ar">${c.arma}</p>` : ''}${c.stat ? `<dl>${['Cadencia', 'Daño', 'Alcance'].map((n, i) => `<div><dt>${n}</dt><dd>${c.stat[i]}</dd></div>`).join('')}</dl>` : ''}${c.passive ? `<p class="pa"><b>${c.passive.name}.</b> ${c.passive.desc}</p>` : ''}<ul>${c.skills.map((k) => `<li>${U.elSvg(k.element || k.id)}<div><b>${k.name}${k.tag ? ` <em>${k.tag}</em>` : ''}</b><span>${k.desc || ''}</span></div><kbd>${keyLabel(k.key)}</kbd></li>`).join('')}</ul><button type="button" tabindex="-1" class="mn-go">Empezar <kbd>${keyLabel('Enter', 'A')}</kbd></button>`;
       d.lastChild.onclick = () => ok();
       d.getAnimations?.().forEach((a) => a.cancel());
       d.animate?.(

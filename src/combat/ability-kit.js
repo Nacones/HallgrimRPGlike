@@ -20,6 +20,7 @@ import { meleeStrike } from './melee.js';
 import { MAX_BARRIER, MAX_FURY, reduceCooldowns } from './passives.js';
 import { oficio } from './craft.js';
 import { fireProjectile } from './projectiles.js';
+import { soulPaid } from './ultimate-rules.js';
 import { applyStatus } from './statuses.js';
 import { kindle } from './vigil.js';
 import { directionTo, distanceToLine, enemiesNear, nearestToAim } from './targeting.js';
@@ -84,6 +85,7 @@ export const abilityKit = {
     sfx('barrier_gain', player.pos, { vol: 0.6 });
   },
   blood(n) {
+    soulPaid(n);
     player.hp = Math.max(1, player.hp - n);
     fx.burst('blood', player.pos.clone().setY(1.2), null, 0.7);
   },

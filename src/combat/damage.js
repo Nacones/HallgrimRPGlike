@@ -13,6 +13,7 @@ import { damageShell, hasRelic } from './pulse.js';
 import { PASO } from './talent-tree.js';
 import { oficio } from './craft.js';
 import { triggerReaction } from './reactions.js';
+import { soulHit } from './ultimate-rules.js';
 import { perkOnHit } from './set-perks.js';
 import { applyBurn, applyStatus, setMark } from './statuses.js';
 import { bodyCenter, elementColor, hitStop, sfx, shake, toScreen } from '../core/feedback.js';
@@ -251,6 +252,13 @@ export function damageEnemy(e, dmg, o = {}) {
 
   if (o.el === 'fuego' && !o.dot) {
     applyBurn(e, 2.5, 5);
+  }
+
+  soulHit(e, o);
+
+  // Nadie Estuvo Aquí: la cuenta de Sigrun mientras no la ven
+  if (!o.shared) {
+    game.nadie?.(e, dmg);
   }
 
   if (o.el && !o.shared) {

@@ -101,6 +101,9 @@ export const player = {
   leapT: 0,
   leapV: vec3(),
   fury: 0,
+  /** barra de la definitiva, de 0 a 100, y sangre que el brujo ya pagó */
+  alma: 0,
+  deuda: 0,
   furyT: 0,
   bash: 0,
   bashT: 0,
