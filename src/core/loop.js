@@ -45,6 +45,7 @@ import { dropMark, pick, spawnGroup } from '../enemies/spawner.js';
 import { updateAfterimages } from '../player/afterimages.js';
 import { collide } from '../player/movement.js';
 import { updatePlayer } from '../player/player-update.js';
+import { still, updateStillness } from '../combat/stillness.js';
 import { ULTS, coolSoul } from '../combat/ultimate-rules.js';
 import { ui } from '../ui/interface.js';
 import { updateMenuCamera } from '../ui/menu-scene.js';
@@ -127,9 +128,12 @@ export function step(rdt) {
     }
   }
 
-  updateZones(dt);
-  dropProps(scene).update(enemyContext.time, dt);
-  game.run?.update(dt, rdt);
+  updateStillness(rdt);
+  // con el mundo quieto solo se mueve el campeón, y los efectos casi flotan
+  const world = still() ? 0 : dt;
+  updateZones(world);
+  dropProps(scene).update(enemyContext.time, world);
+  game.run?.update(world, rdt);
   enemyContext.player = player.stealth > 0 ? hiddenPlayer : player;
   const C = options.enemyAI && !game.run?.entrada ? enemyContext : idleContext;
   let alive = 0;
@@ -141,7 +145,10 @@ export function step(rdt) {
       continue;
     }
 
-    e.update(enemyContext.tempo && !e.titan && !e.limb ? dt * enemyContext.tempo(e.pos) : dt, C);
+    e.update(
+      enemyContext.tempo && !e.titan && !e.limb ? world * enemyContext.tempo(e.pos) : world,
+      C,
+    );
 
     if (e.removed) {
       dropMark(e);
@@ -182,7 +189,7 @@ export function step(rdt) {
 
   updateProjectiles(dt);
   updateAfterimages(dt);
-  fx.update(dt, rdt);
+  fx.update(still() ? dt * 0.25 : dt, rdt);
   openDoor.update(dt);
   enemyContext.gloomStep(rdt);
   room.update(game.time, dt, player.pos);
@@ -283,7 +290,7 @@ export function step(rdt) {
   );
   game.hurtFlash = Math.max(0, game.hurtFlash - rdt * 2.2);
   game.flash = Math.max(0, game.flash - rdt * 3);
-  slowF += ((game.slowMotionT > 0 ? 1 : 0) - slowF) * (1 - Math.exp(-rdt * 10));
+  slowF += ((game.slowMotionT > 0 || still() ? 1 : 0) - slowF) * (1 - Math.exp(-rdt * 10));
   post.set('hurt', Math.max(game.hurtFlash, player.hp < player.maxHp * 0.25 ? 0.35 : 0));
   post.set('slow', slowF);
   post.set('flash', game.flash);

@@ -9,6 +9,7 @@ import { damageEnemy } from './damage.js';
 import { receiveHit } from './defense.js';
 import { nearestEnemy, placeProjectile, steerTowards } from './targeting.js';
 import { hitStop, sfx, shake } from '../core/feedback.js';
+import { still } from './stillness.js';
 
 const staticVisual = () => ({
   obj: new THREE.Group(),
@@ -52,9 +53,10 @@ export function fireProjectile(o) {
   return s;
 }
 
-export function updateProjectiles(dt) {
+export function updateProjectiles(step) {
   for (let i = projectiles.length; i--;) {
     const s = projectiles[i];
+    const dt = still() && s.owner !== 'hero' ? 0 : step;
 
     if (!s.dead) {
       if (s.shield && s.ret) {

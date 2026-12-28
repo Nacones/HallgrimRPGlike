@@ -223,6 +223,7 @@ export function createSystems() {
         player.bashCd =
         player.runes =
         player.alma =
+        player.instantes =
         player.deuda =
           0;
       player.alive = true;

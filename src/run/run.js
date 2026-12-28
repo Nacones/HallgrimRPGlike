@@ -28,6 +28,7 @@ import {
   wornSlots,
 } from './gear.js';
 import { ULTS, ULT_COST } from '../combat/ultimate-rules.js';
+import { dropStillness } from '../combat/stillness.js';
 import { FOUR } from '../combat/set-skills.js';
 import { createFallen, fallenReady, forgetFallen, loadFallen } from '../enemies/fallen.js';
 import { registerBoss } from '../enemies/spawner.js';
@@ -1779,6 +1780,7 @@ export function createRun(X) {
             pts: R.dev?.kind === 'campo' ? 0 : R.pts,
             pot: R.pot,
             carga: enEgipto() ? R.carga : null,
+            inst: P.instantes,
             encargo: R.encargo && [
               ERRANDS[R.encargo.id].name,
               errandState(R.encargo.id, R.encargo.n),
@@ -1994,6 +1996,7 @@ export function createRun(X) {
     }
 
     quitaEntrada();
+    dropStillness();
     clearAll();
     puertas.clear();
     PR.usar(null);

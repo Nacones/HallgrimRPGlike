@@ -13,6 +13,7 @@ import { damageShell, hasRelic } from './pulse.js';
 import { PASO } from './talent-tree.js';
 import { oficio } from './craft.js';
 import { triggerReaction } from './reactions.js';
+import { holdBlow } from './stillness.js';
 import { soulHit } from './ultimate-rules.js';
 import { perkOnHit } from './set-perks.js';
 import { applyBurn, applyStatus, setMark } from './statuses.js';
@@ -47,6 +48,11 @@ export function damageEnemy(e, dmg, o = {}) {
 
     e.onWard?.(o);
     return 0;
+  }
+
+  // con el mundo quieto, el golpe espera
+  if (holdBlow(e, dmg, o)) {
+    return dmg;
   }
 
   const eff = effect(o.el, e.element);
@@ -330,3 +336,6 @@ export function damageEnemy(e, dmg, o = {}) {
 
   return dmg;
 }
+
+/** los golpes que esperaban con el mundo quieto vuelven a entrar por aquí */
+game.settle = damageEnemy;

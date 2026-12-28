@@ -43,6 +43,7 @@ export const PAD_FOR = {
   M: 'RIGHT',
   H: 'R3',
   Z: 'L3',
+  B: 'LT L3',
   G: 'SEL',
 };
 

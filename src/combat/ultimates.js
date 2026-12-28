@@ -10,6 +10,7 @@ import { denyCommand, startAction } from './actions.js';
 import { heal } from './areas.js';
 import { commands } from './commands.js';
 import { bodyCenter } from '../core/feedback.js';
+import { stopWorld } from './stillness.js';
 import { ULTS } from './ultimate-rules.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -391,6 +392,8 @@ function starHeart(p, fall) {
   });
   return { beat: () => (k = 1), end: () => (on = false) };
 }
+
+commands.instante = stopWorld;
 
 commands.ult = () => {
   const id = game.heroId;

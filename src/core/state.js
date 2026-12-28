@@ -21,6 +21,8 @@ export const game = {
   time: 0,
   timeScale: 1,
   hitStopT: 0,
+  /** latidos que el mundo sigue quieto */
+  quieto: 0,
   slowMotionT: 0,
   slowMotionMax: 1,
   hurtFlash: 0,
@@ -103,6 +105,9 @@ export const player = {
   fury: 0,
   /** barra de la definitiva, de 0 a 100, y sangre que el brujo ya pagó */
   alma: 0,
+  /** instantes guardados y espera para volver a detener el mundo */
+  instantes: 0,
+  instCd: 0,
   deuda: 0,
   furyT: 0,
   bash: 0,

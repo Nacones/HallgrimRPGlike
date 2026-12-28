@@ -353,7 +353,7 @@ export function pollGamepad(rdt) {
     }
 
     if (pr(10)) {
-      requestCommand('ult');
+      requestCommand(L ? 'instante' : 'ult');
     }
   }
 
@@ -594,6 +594,10 @@ addEventListener('keydown', (e) => {
 
   if (d === '0') {
     return clearAll();
+  }
+
+  if (e.code === 'KeyB') {
+    return requestCommand('instante');
   }
 
   if (e.code === 'KeyZ') {

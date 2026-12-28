@@ -19,6 +19,8 @@ export const PAREJA = {
   picaro: 'hielo',
   mago: 'rayo',
 };
+/** el instante detenido: cuántos caben, cuánto dura y cuánto hay que esperar para el siguiente */
+export const INSTANT = { max: 3, last: 2, rest: 12 };
 export const PULSO = {
   max: 100,
   reposo: 14,

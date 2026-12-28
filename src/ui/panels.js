@@ -1653,7 +1653,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
       }
 
       last = s;
-      hudEl.innerHTML = `<div class="re"><p class="oro"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5"/><path d="M10 4.5l3.4 5.5-3.4 5.5L6.6 10z"/></svg><b>${d.gold}</b></p></div><div class="pot" aria-label="Pociones"><kbd>${keyLabel('1')}</kbd>${'<i class="on"></i>'.repeat(d.pot)}${'<i></i>'.repeat(Math.max(0, d.potMax - d.pot))}${d.carga === null || d.carga === undefined ? '' : `<span class="peso${d.carga ? ' on' : ''}" title="Peso de tu corazón"><svg viewBox="0 0 24 24"><path d="M12 3v17M7 21h10M4 7h16M4 7l-3 7h6zM20 7l-3 7h6z"/></svg>${d.carga}</span>`}</div>`;
+      hudEl.innerHTML = `<div class="re"><p class="oro"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5"/><path d="M10 4.5l3.4 5.5-3.4 5.5L6.6 10z"/></svg><b>${d.gold}</b></p></div><div class="pot" aria-label="Pociones"><kbd>${keyLabel('1')}</kbd>${'<i class="on"></i>'.repeat(d.pot)}${'<i></i>'.repeat(Math.max(0, d.potMax - d.pot))}${`<span class="inst${d.inst ? ' on' : ''}" title="Instantes guardados"><kbd>${keyLabel('B')}</kbd>${'<u class="on"></u>'.repeat(d.inst || 0)}${'<u></u>'.repeat(3 - (d.inst || 0))}</span>`}${d.carga === null || d.carga === undefined ? '' : `<span class="peso${d.carga ? ' on' : ''}" title="Peso de tu corazón"><svg viewBox="0 0 24 24"><path d="M12 3v17M7 21h10M4 7h16M4 7l-3 7h6zM20 7l-3 7h6z"/></svg>${d.carga}</span>`}</div>`;
       goalEl.innerHTML = `<small>${d.room || ''}</small><b></b>`;
       goalEl.lastChild.textContent = d.goal;
 
