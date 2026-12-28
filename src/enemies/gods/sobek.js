@@ -814,7 +814,6 @@ export class Sobek extends God {
     on = true;
     const T = guide.known('sobek1') ? 18 : 25;
     let t = 0;
-    let k = 2;
 
     while (t < T && done < 3) {
       t += this.dt;
@@ -826,12 +825,14 @@ export class Sobek extends God {
         tone: T - t < 5 ? 'peligro' : '',
       });
 
-      if ((k -= this.dt) < 0) {
-        k = 1.9;
-        this.drop(this.aim(0.3), 1.8, 1.05, 22, (q) =>
-          this.ctx.fx.geyser(q, { element: 'hielo', scale: 1.2 }),
-        );
-      }
+      this.skyfall({
+        every: 2.6,
+        r: 1.8,
+        dur: 1.05,
+        dmg: 22,
+        zones: L.map((p) => ({ x: p.pos.x, z: p.pos.z, r: 1.8 })),
+        then: (q) => this.ctx.fx.geyser(q, { element: 'hielo', scale: 1.2 }),
+      });
 
       yield;
     }
@@ -922,7 +923,6 @@ export class Sobek extends God {
       prev = q;
       const T = [4.4, 3.9, 3.5, 3.2, 2.9][n] + (novice ? 0.8 : 0);
       let t = 0;
-      let k = 0.9;
       this.sfx('rune_on', I[q].position);
       guide.point('isla', I[q].position.clone(), { kind: 'ir', r: 2.2, label: 'Sube aquí' });
       this.cu.play(
@@ -949,11 +949,15 @@ export class Sobek extends God {
           tone: T - t < 1.2 ? 'peligro' : '',
         });
 
-        if ((k -= this.dt) < 0 && T - t > 1.1) {
-          k = 1.4;
-          this.drop(this.aim(0.35), 1.6, 0.9, 20, (p) =>
-            this.ctx.fx.geyser(p, { element: 'hielo', scale: 1 }),
-          );
+        if (T - t > 1.4) {
+          this.skyfall({
+            every: 2,
+            r: 1.6,
+            dur: 0.9,
+            dmg: 20,
+            zones: [{ x: I[q].position.x, z: I[q].position.z, r: 2.3 }],
+            then: (p) => this.ctx.fx.geyser(p, { element: 'hielo', scale: 1 }),
+          });
         }
 
         yield;

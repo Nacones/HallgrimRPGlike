@@ -668,6 +668,15 @@ export class Jepri extends God {
       const a = Math.atan2(p.pos.x, p.pos.z + 9);
       return V(p.pos.x + Math.sin(a) * 3.4, 0, p.pos.z + Math.cos(a) * 3.4);
     };
+    // la sombra es una franja larga: dos círculos la cubren
+    const shade = (p) => {
+      const a = Math.atan2(p.pos.x, p.pos.z + 9);
+      return [2.4, 5.4].map((d) => ({
+        x: p.pos.x + Math.sin(a) * d,
+        z: p.pos.z + Math.cos(a) * d,
+        r: 1.9,
+      }));
+    };
     const order = 'Escóndete detrás de un obelisco, en su sombra azul';
     const novice = !guide.known('jepri1');
     let burned = 0;
@@ -679,7 +688,6 @@ export class Jepri extends God {
     for (let n = 0; n < 3; n++) {
       const T = [5, 4, 3.4][n] + (novice ? 0.9 : 0);
       t = 0;
-      let k = 0.6;
 
       while (t < T) {
         t += this.dt;
@@ -698,11 +706,16 @@ export class Jepri extends God {
           tone: T - t < 1.6 ? 'peligro' : '',
         });
 
-        if ((k -= this.dt) < 0) {
-          k = 0.85 - n * 0.15;
-          this.drop(this.aim(0.3), 1.8, 0.9, 24, (q) =>
-            this.ctx.fx.strike(q, { element: 'fuego', scale: 0.9 }),
-          );
+        // antes del estallido, el cielo se calla: es hora de correr a la sombra
+        if (T - t > 1.7) {
+          this.skyfall({
+            every: 2 - n * 0.2,
+            r: 1.8,
+            dur: 0.9,
+            dmg: 24,
+            zones: L.filter((p) => p.c).flatMap(shade),
+            then: (q) => this.ctx.fx.strike(q, { element: 'fuego', scale: 0.9 }),
+          });
         }
 
         yield;

@@ -935,7 +935,6 @@ export class Serket extends God {
       this.A.play([[0.6, { ...P.conjura, arms: 0.7 }]], { hold: true });
       this.brk = { hp: this.maxHp * 0.0032, max: 1 };
       let t = 0;
-      let k = 1.4;
       const T = 11 - r * 2 + (novice ? 3 : 0);
       this.ask(order, `Ronda ${r + 1} de 2`);
 
@@ -955,10 +954,14 @@ export class Serket extends God {
           tone: T - t < 3 ? 'peligro' : '',
         });
 
-        if ((k -= this.dt) < 0) {
-          k = 0.9;
-          this.drop(this.aim(0.3), 1.6, 0.85, 24);
-        }
+        // las cuatro cuentan igual: si solo se librara la verdadera, el cielo la delataría
+        this.skyfall({
+          every: 2.1,
+          r: 1.6,
+          dur: 0.85,
+          dmg: 24,
+          zones: [0, 1, 2, 3].map((i) => ({ x: at(i).x, z: at(i).z, r: 2.6 })),
+        });
 
         yield;
       }

@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.21.2
+
+- Tierra del sol: durante las mecánicas de los guardianes y de Vharos cae mucho menos del cielo, entre la mitad y una cuarta parte que antes, y nunca más de dos avisos a la vez.
+- Lo que cae casi nunca pisa el sitio donde hay que estar: sombras de los obeliscos, islas, estatuas, cúpulas, amuletos, cubos, luz azul, suelo dorado y lanzas. A quien ya está a salvo no se le busca.
+- Justo antes del estallido o de la ola el cielo se calla, para poder llegar al refugio.
+- Último juicio de Vharos: más tiempo entre golpe y golpe mientras se aguanta en la piedra.
+
 ## 0.21.1
 
 - El golpe débil vuelve a encadenarse solo mientras el botón siga apretado, con todos los campeones y también con el control. Se quita el respiro obligado entre golpes.

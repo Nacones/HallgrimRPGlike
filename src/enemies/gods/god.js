@@ -14,6 +14,7 @@ import { borrowLamp } from '../../world/lamps.js';
 import { enemyContext } from '../enemy-context.js';
 import { marksBlow, strongBlow, tuneWave } from '../shared/ground.js';
 import { guide } from '../shared/guide.js';
+import { MAX_FALLS, chooseFall } from './skyfall.js';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const UP = V(0, 1, 0);
@@ -350,6 +351,33 @@ export class God {
       o.tag || 'atk',
     );
   }
+  /** caídas del cielo durante una mecánica: pocas, y lejos de los sitios donde hay que estar.
+   *  every: segundos entre una y otra · zones: refugios y objetivos { x, z, r } */
+  skyfall({ every, r, dur, dmg, zones = [], then }) {
+    this.skyT = (this.skyT ?? 1.8) - this.dt;
+    this.falls = (this.falls || []).filter((t) => t > this.t);
+
+    if (this.skyT > 0 || this.falls.length >= MAX_FALLS) {
+      return;
+    }
+
+    this.skyT = every * rnd(0.85, 1.2);
+    const p = chooseFall({
+      at: player.pos,
+      lead: this.aim(0.3),
+      r,
+      zones,
+      fit: (q) => {
+        const v = V(q.x, 0, q.z);
+        return this.inside ? this.inside(v) : this.keep(v);
+      },
+    });
+
+    if (p) {
+      this.falls.push(this.t + dur);
+      this.drop(V(p.x, 0, p.z), r, dur, dmg, then);
+    }
+  }
   boom(p, r = 3, k = 1) {
     const { fx } = this.ctx;
     fx.burst('stone', V(p.x, 0.1, p.z), null, 1.4 * k);
@@ -602,6 +630,7 @@ export class God {
   *brief(id, title, todo, step = '') {
     const n = guide.known(id);
     this.mec = { id, title };
+    this.skyT = 1.2;
     this.ctx.clearShots?.();
     guide.mission({ id, title, todo, step });
     this.sfx('rune_on', player.pos);

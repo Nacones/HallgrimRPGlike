@@ -699,7 +699,6 @@ export class Apofis extends God {
     let t = 0;
     const T = guide.known('apofis2') ? 34 : 42;
     let c = 0;
-    let k = 1;
 
     while (t < T && ok < 4) {
       t += this.dt;
@@ -720,10 +719,13 @@ export class Apofis extends God {
         tone: T - t < 8 ? 'peligro' : '',
       });
 
-      if ((k -= this.dt) < 0) {
-        k = 1.15;
-        this.drop(this.aim(0.3), 1.8, 0.95, 27, null);
-      }
+      this.skyfall({
+        every: 2.3,
+        r: 1.8,
+        dur: 0.95,
+        dmg: 27,
+        zones: spots.map(([x, z]) => ({ x, z, r: 1.8 })),
+      });
 
       if (open && !this.puff) {
         this.puff = true;
@@ -771,7 +773,6 @@ export class Apofis extends God {
     this.wall = true;
     this.coil = { r: 12.5, a: this.ang };
     this.hyTo = 2.2;
-    let k = 1;
     const ok = yield* this.star(this.maxHp * 0.045, 19, 'Rompe su postura', {
       tick: (f) => {
         const c = this.coil;
@@ -780,10 +781,13 @@ export class Apofis extends God {
         this.pos.set(Math.sin(c.a) * c.r, 0, Math.cos(c.a) * c.r);
         this.ry = c.a + Math.PI / 2 + 0.75;
 
-        if ((k -= this.dt) < 0) {
-          k = 1.5 - f * 0.5;
-          this.drop(this.aim(0.3), 1.7, 0.85, 26, null);
-        }
+        this.skyfall({
+          every: 2.5 - f * 0.5,
+          r: 1.7,
+          dur: 0.85,
+          dmg: 26,
+          zones: [{ x: this.pos.x, z: this.pos.z, r: 2 }],
+        });
       },
     });
     guide.unpoint('cabeza');

@@ -1123,10 +1123,10 @@ export class Vharos extends God {
       this.extra.push(d);
       return d;
     };
+    let charms = () => [];
     const wait = function* (g, d, T, label, todo, step) {
       guide.point('cupula', d.position.clone(), { kind: 'ir', r: 2.4, label: 'Entra aquí' });
       let t = 0;
-      let k = 0.8;
 
       while (t < T) {
         t += g.dt;
@@ -1140,9 +1140,14 @@ export class Vharos extends God {
           tone: T - t < 1.5 ? 'peligro' : '',
         });
 
-        if ((k -= g.dt) < 0) {
-          k = 0.8;
-          g.drop(g.aim(0.3), 1.7, 0.85, 24, null);
+        if (T - t > 1.4) {
+          g.skyfall({
+            every: 2,
+            r: 1.7,
+            dur: 0.85,
+            dmg: 24,
+            zones: [d.position, ...charms()].map(({ x, z }, i) => ({ x, z, r: i ? 1.4 : 2.5 })),
+          });
         }
 
         yield;
@@ -1211,6 +1216,7 @@ export class Vharos extends God {
         },
       });
     });
+    charms = () => L.filter((q) => !q.dead).map((q) => q.pos);
     guide.point('amuleto', L[good].pos.clone(), { kind: 'toma', r: 1.4, h: 2.4, label: 'Este' });
     yield* this.palma({ n: 2 });
     this.set({ hp: -0.1, tp: -0.15, np: -0.7, jaw: 0.9 }, 5);
@@ -1300,7 +1306,6 @@ export class Vharos extends God {
     yield* this.brief('vharos2', 'El juicio azul', steps[0], 'La palabra te cubrirá del rayo');
     let aura = 0;
     let t = 0;
-    let k = 1;
     let bad = 0;
     const T = novice ? 26 : 19;
 
@@ -1324,10 +1329,17 @@ export class Vharos extends God {
           this.addMark(1);
           this.ask('Palabra equivocada: sal, vuelve a entrar y repítela', '', 'mal');
         }
-      } else if ((k -= this.dt) < 0) {
-        k = 1;
-        this.drop(this.aim(0.3), 1.8, 0.9, 26, null);
-        this.drop(this.inside(this.aim().add(V(rnd(-5, 5), 0, rnd(-5, 5)))), 1.8, 0.9, 26, null);
+      } else {
+        this.skyfall({
+          every: 2,
+          r: 1.8,
+          dur: 0.9,
+          dmg: 26,
+          zones: [
+            ...zones.map((q) => ({ x: q.position.x, z: q.position.z, r: 2.1 })),
+            ...L.filter((q) => !q.dead).map((q) => ({ x: q.pos.x, z: q.pos.z, r: 1.6 })),
+          ],
+        });
       }
 
       mark();
@@ -1410,9 +1422,13 @@ export class Vharos extends God {
         tone: t > 6 ? 'peligro' : '',
       });
 
-      if (Math.random() < this.dt * 1.5) {
-        this.drop(this.aim(0.3), 1.7, 0.9, 25, null);
-      }
+      this.skyfall({
+        every: 2.2,
+        r: 1.7,
+        dur: 0.9,
+        dmg: 25,
+        zones: [{ x: ds.pos.x, z: ds.pos.z, r: 1.8 }],
+      });
 
       yield;
     }
@@ -1495,7 +1511,6 @@ export class Vharos extends God {
     this.lean = { x: lat(C), d: 5 };
     this.set({ hy: -0.4, hp: 0.6, tp: 0.7, np: -0.7, jaw: 0.4 }, 5);
     this.face_.on(C.clone().addScaledVector(F, -2.6), 3);
-    let k = 1.6;
     guide.point('oro', C.clone(), { kind: 'ir', r: 3.4, h: 0.6, label: 'Pisa aquí' });
     const ok = yield* this.star(this.maxHp * 0.032, 15, 'Golpéalo desde el suelo dorado', {
       tick: () => {
@@ -1509,10 +1524,13 @@ export class Vharos extends God {
         );
         ring.material.opacity = this.gold ? 1 : 0.45;
 
-        if ((k -= this.dt) < 0) {
-          k = 2.1;
-          this.drop(this.aim(0.1), 2, 0.95, 26, null);
-        }
+        this.skyfall({
+          every: 2.6,
+          r: 2,
+          dur: 0.95,
+          dmg: 26,
+          zones: [{ x: C.x, z: C.z, r: 3.4 }],
+        });
       },
       only: () => this.gold,
     });
@@ -1679,7 +1697,7 @@ export class Vharos extends God {
               g.area({ shape: 'line', pos: o, dir: d, len: 28, w: 3, dmg: 34, marks: 0 });
             })(this),
           );
-          k = 0.95;
+          k = 1.5;
         } else if (m === 1) {
           const p = this.aim(0.3);
           const s = this.side(p);
@@ -1704,7 +1722,7 @@ export class Vharos extends God {
               g.move(s, W(s === 'R' ? -9 : 9, 8, -8), 5, -0.6);
             })(this),
           );
-          k = 1.15;
+          k = 1.8;
         } else {
           const g = rnd(0, TAU);
           this.wave(C, {
@@ -1718,7 +1736,7 @@ export class Vharos extends God {
               [g + Math.PI, 0.42],
             ],
           });
-          k = 1.3;
+          k = 1.9;
         }
       }
 
