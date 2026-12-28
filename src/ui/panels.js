@@ -1147,7 +1147,11 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
             ? 'Anomalía duerme'
             : 'Dos',
       perdida
-        ? `Se apaga en ${ROOMS[R.id].name}. Lo que venciste se queda contigo.`
+        ? `Se apaga en ${ROOMS[R.id].name}. ${
+            R.quedan
+              ? `${Math.round(R.quedan)} recuerdos se quedan allí: El Sin Nombre los guarda con tu cara. Vuelve por ellos.`
+              : 'Lo que venciste se queda contigo.'
+          }`
         : solo
           ? `${LABEL[c][1]}, nivel ${R.lvl}`
           : R.trialOn

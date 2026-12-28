@@ -75,7 +75,7 @@ export const OATHS = {
   },
   velas: {
     name: 'Tres velas',
-    tip: 'A la tercera caída la partida termina. Los recuerdos se quedan',
+    tip: 'A la tercera caída la partida termina y la mitad de tus recuerdos se queda allí. Podrás volver por ellos',
     more: 0.25,
   },
 };
@@ -93,11 +93,28 @@ export const LOCKED = {
   obolo: 'reliquias2',
 };
 
+/** quién cayó la última vez, qué llevaba y cuánto guarda. Se descarta si algo no cuadra */
+const cleanFall = (f) =>
+  f && f.cls && f.n > 0 && Array.isArray(f.ropa) && Array.isArray(f.owned)
+    ? {
+        cls: String(f.cls),
+        id: String(f.id),
+        act: f.act === 2 ? 2 : 1,
+        at: +f.at || 0,
+        conj: [0, 1, 2].includes(f.conj) ? f.conj : 0,
+        ropa: f.ropa,
+        owned: f.owned,
+        fuerza: Math.min(1.8, Math.max(1, +f.fuerza || 1)),
+        n: +f.n,
+      }
+    : null;
+
 const clean = (s) => ({
   n: Math.max(0, +s?.n || 0),
   total: Math.max(0, +s?.total || 0),
   bowls: (Array.isArray(s?.bowls) ? s.bowls : []).filter((id) => BOWLS.some((b) => b.id === id)),
   oaths: (Array.isArray(s?.oaths) ? s.oaths : []).filter((id) => OATHS[id]),
+  fall: cleanFall(s?.fall),
 });
 
 export function createMemories(store = globalThis.localStorage) {
@@ -163,11 +180,52 @@ export function createMemories(store = globalThis.localStorage) {
       save();
       return k;
     },
+    get fall() {
+      return s.fall && { ...s.fall };
+    },
+    /** la partida se perdió: la mitad de lo ganado se queda allí. Una caída nueva borra la anterior */
+    drop(rec, won) {
+      const n = Math.min(s.n, won / 2);
+      s.fall = cleanFall({ ...rec, n });
+
+      if (s.fall) {
+        s.n -= n;
+      }
+
+      save();
+      return s.fall ? n : 0;
+    },
+    /** vencida la copia, vuelve lo que guardaba */
+    recover() {
+      const n = s.fall?.n || 0;
+      s.n += n;
+      s.fall = null;
+      save();
+      return n;
+    },
   };
   return M;
 }
 
 export const bonusOf = (oaths) => oaths.reduce((a, id) => a + (OATHS[id]?.more || 0), 1);
+
+/**
+ * ¿La caída espera en esta sala? Vale la misma altura del camino, por si esta vez se toma la otra rama,
+ * y la primera sala de pelea que venga después si cayó donde no hay sitio para otro duelo.
+ */
+export const fallsHere = (f, d) =>
+  !!f && !!d.waves && (d.act ?? 1) === f.act && (d.at?.[1] ?? 0) >= f.at;
+
+/** altura donde esperará: la de la sala, o la de la última sala de pelea antes de ella */
+export function fallSpot(rooms, id) {
+  const act = rooms[id].act ?? 1;
+  const at = rooms[id].at?.[1] ?? 0;
+  const L = Object.values(rooms)
+    .filter((d) => d.waves && (d.act ?? 1) === act)
+    .map((d) => d.at[1]);
+  const before = L.filter((n) => n <= at);
+  return { act, at: before.length ? Math.max(...before) : Math.min(...L) };
+}
 
 /** reliquias que todavía pueden salir en esta partida */
 export const relicPool = (all, owned, bowls) =>

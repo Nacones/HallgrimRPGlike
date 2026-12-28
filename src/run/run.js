@@ -18,6 +18,8 @@ import { CUERPO, PAREJA, REL } from '../combat/resources.js';
 import { VIGIL, inHisWords, keepsVigil } from '../combat/vigil.js';
 import { GEAR_ORDER, SETS, PERK, gearBonus, nextGear, nextOf, wornSlots } from './gear.js';
 import { FOUR } from '../combat/set-skills.js';
+import { createFallen, fallenReady, forgetFallen, loadFallen } from '../enemies/fallen.js';
+import { registerBoss } from '../enemies/spawner.js';
 import {
   CROSSING_GIFT,
   GUARDIAN_GIFT,
@@ -50,7 +52,7 @@ import { createChest } from './chest.js';
 import { createDoors } from './doors.js';
 import { createTable } from './table.js';
 import { FAVOR, PRIZES, dice, doorsFor } from './paths.js';
-import { WORTH, createMemories, relicPool } from './memories.js';
+import { WORTH, createMemories, fallSpot, fallsHere, relicPool } from './memories.js';
 import { PLENTY, createWorkshop, depthOf, loadout } from './workshop.js';
 import { ENEMY_TYPES } from '../enemies/enemy.js';
 import { preloadSet, wearSet } from '../player/wardrobe.js';
@@ -1979,7 +1981,24 @@ export function createRun(X) {
     foe = null;
     show(false, false, false);
     R.id = id;
+    copia = 0;
+
+    // se monta con calma mientras se pelea la primera acometida
+    if (esperaAqui()) {
+      X.after(2, () => esperaAqui() && loadFallen(scene, memo.fall).catch(() => {}));
+    }
+
     const nueva = !R.visited.length;
+
+    if (nueva && memo.fall && !R.dev && !R.trialOn) {
+      X.after(
+        9,
+        () =>
+          R.active &&
+          memo.fall &&
+          ui.toast(`Alguien con tu cara te espera en ${ROOMS[memo.fall.id]?.name || 'el camino'}`),
+      );
+    }
 
     if (!R.visited.includes(id)) {
       R.visited.push(id);
@@ -2187,9 +2206,81 @@ export function createRun(X) {
     });
   }
 
-  /** se apagó la tercera vela: la partida termina y los recuerdos se quedan */
+  // ---------------- tu propia caída
+  registerBoss('caido', createFallen);
+  /** 0: no ha salido en esta sala · 1: pelea · 2: vencida */
+  let copia = 0;
+  const esperaAqui = () =>
+    !R.dev && !R.trialOn && copia === 0 && fallsHere(memo.fall, ROOMS[R.id]) && !R.recordado.caida;
+
+  /** la sala quedó en silencio: quien cayó aquí sale con tu cara. Devuelve true si hay que esperar por el duelo */
+  function saleCopia() {
+    if (copia === 1) {
+      return true;
+    }
+
+    if (!esperaAqui()) {
+      return false;
+    }
+
+    const f = memo.fall;
+
+    if (!fallenReady()) {
+      loadFallen(scene, f).catch(() => (copia = 2));
+      return true;
+    }
+
+    copia = 1;
+    const p = V(0, 0, 0);
+    p.copy(P.pos).multiplyScalar(-0.5).setY(0);
+
+    if (p.distanceTo(P.pos) < 5) {
+      p.copy(P.pos).add(V(P.pos.x > 0 ? -6 : 6, 0, 0));
+    }
+
+    ui.cine.title('Tu última caída', `El Sin Nombre lleva tu cara y ${Math.round(f.n)} recuerdos`);
+    audio.setBoss?.(true);
+    sfx('boss_intro', p);
+    fx.pillar?.(p.clone().setY(0.03), { color: 0x9a5cff, h: 7, dur: 1.6 });
+    fx.ring(p.clone().setY(0.05), { color: 0x9a5cff, r0: 0.4, r1: 5, dur: 1.1 });
+    shake(0.5);
+    X.after(0.7, () => {
+      if (R.active && copia === 1) {
+        spawnAt('caido', p.x, p.z, 'sombra', { fuerza: f.fuerza });
+      }
+    });
+    return true;
+  }
+
+  function venceCopia() {
+    copia = 2;
+    R.recordado.caida = 1;
+    audio.setBoss?.(false);
+    const n = memo.recover();
+    R.recuerdos += n;
+    save();
+    ui.cine.note(
+      'Recuperaste lo tuyo',
+      `${Math.round(n)} recuerdos vuelven a La mesa larga. La cara vuelve a ser solo tuya`,
+    );
+    X.after(8, forgetFallen);
+  }
+
+  /** se apagó la tercera vela: la partida termina y la mitad de los recuerdos se queda con quien cayó */
   function ultimaVela() {
     ui.hideDeath();
+    R.quedan = memo.drop(
+      {
+        cls: getCls(),
+        id: R.id,
+        ...fallSpot(ROOMS, R.id),
+        conj: R.conj,
+        ropa: R.ropa,
+        owned: Object.keys(R.owned).filter((k) => R.owned[k]),
+        fuerza: 1 + ((R.upg.filo || 0) + (R.upg.malla || 0)) * 0.05 + R.ropa.length * 0.04,
+      },
+      R.recuerdos,
+    );
 
     try {
       localStorage.removeItem(KEY);
@@ -2283,6 +2374,10 @@ export function createRun(X) {
     tarde = 0;
 
     if (wave >= d.waves.length) {
+      if (saleCopia()) {
+        return;
+      }
+
       despeja();
       return;
     }
@@ -3031,6 +3126,11 @@ export function createRun(X) {
       // al fondo de la mazmorra reaccionan antes y atacan más a la vez
       ctx.hurry = Math.min(1, i / 11);
 
+      // la copia ya trae lo suyo: ni costra ni marcas
+      if (e.type === 'caido') {
+        return;
+      }
+
       if (!b && !refu && T >= 2 && i >= 3 && e.element) {
         e.costra = e.costraMax = 40 + T * 18;
       }
@@ -3077,6 +3177,11 @@ export function createRun(X) {
       }
 
       if (e.leccion) {
+        return;
+      }
+
+      if (e.type === 'caido') {
+        venceCopia();
         return;
       }
 
