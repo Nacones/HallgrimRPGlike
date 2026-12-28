@@ -1,5 +1,37 @@
 # Cambios
 
+## 0.22.0
+
+La tienda pasa de lista de compras a lugar donde se decide, y los trajes cambian cómo se pelea.
+
+### Trajes
+
+- Las piezas se mezclan: el traje principal cubre lo suyo y los otros rellenan los huecos. Cada traje cuenta sus piezas.
+- Premio con dos piezas (más daño de su elemento), con cuatro (una habilidad se comporta distinto) y con seis (lo que ya había).
+- Dieciocho premios de cuatro piezas, tres por campeón: un lobo de sombra que pelea al lado de Hallgrim, almas que estallan al irse, un Paso Relámpago que se da dos veces, y más.
+
+### Mostrador
+
+- **Ver otras** cambia las reliquias; cada vez cuesta más. **Apartar** guarda una para la próxima tienda. **Vender** devuelve la mitad.
+- Las reliquias de una tienda ya no cambian al salir y volver a entrar.
+
+### Yunque
+
+- Cada pieza sube hasta tres veces. En la tierra del sol también se le puede cambiar el elemento.
+
+### Encargos
+
+- El Usurero ofrece dos promesas y se acepta una. Se cobra en la siguiente tienda; si se rompe, cobra él.
+
+### La balanza de Egipto
+
+- Cada frasco que se bebe en la tierra del sol pesa en el corazón, y la balanza presta oro a cambio de más peso. Los enemigos marcados sueltan plumas que lo alivian.
+- Vharos llega más fuerte cuanto más pese, y algo más débil si no pesa nada.
+
+### Tu propia caída
+
+- Con el juramento de Tres velas, al perder la partida la mitad de los recuerdos se queda en la sala donde se cayó. En la siguiente, El Sin Nombre espera allí con el campeón, el traje y las habilidades de entonces. Al vencerlo se recuperan.
+
 ## 0.21.2
 
 - Tierra del sol: durante las mecánicas de los guardianes y de Vharos cae mucho menos del cielo, entre la mitad y una cuarta parte que antes, y nunca más de dos avisos a la vez.

@@ -81,7 +81,7 @@ export const FOUR = {
         if (!i) {
           G.after(0.35, () => {
             addArrows(2);
-            G.sfx('pickup', G.pos());
+            G.sfx('shield_catch', G.pos(), { vol: 0.5, pitch: 1.4 });
           });
         }
       },

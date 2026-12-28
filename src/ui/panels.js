@@ -9,13 +9,15 @@ import {
   CORTE,
   ELEM_PIECE,
   ELEM_TWO,
+  FORGE_MAX,
   PERK,
   nextOf,
   pieceEffect,
 } from '../run/gear.js';
 import { UPG } from '../run/run.js';
 import { FOUR } from '../combat/set-skills.js';
-import { RELIC_WORTH, piecePrice, pieceWorth } from '../run/economy.js';
+import { DYE_PRICE, RELIC_WORTH, piecePrice, pieceWorth } from '../run/economy.js';
+import { DEBT, ERRANDS } from '../run/deals.js';
 import { pintarArbol } from './gifts.js';
 import { drawRoute } from './route-map.js';
 import { counterArt } from './counter-art.js';
@@ -391,7 +393,7 @@ export function createPanels({
         `<div class="cab">${o.ico}<div><small>${o.tipo}</small><h4>${o.nombre}</h4></div></div><p>${o.efecto}</p>${o.cambio ? `<p class="cam"><span>${o.cambio[0]}</span><i>→</i><b>${o.cambio[1]}</b></p>` : ''}${o.pie ? `<small>${o.pie}</small>` : ''}${!o.hecho && o.extra ? sube(o.extra) : ''}`,
       );
 
-      if (!o.hecho) {
+      if (!o.hecho && !o.aparte) {
         pend.push(o.precio);
       }
 
@@ -496,6 +498,122 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
         vender(a, pieceWorth(tiene.length), 'ropa', n, 'Vender una pieza');
       }
     });
+
+    // ---- yunque
+    const puestas = GEAR_ORDER.filter((k) => R.puesto[k] !== undefined);
+
+    if (puestas.length) {
+      seccion(
+        'Yunque',
+        `Sube una pieza hasta tres veces${R.tinta ? ', o cámbiale el elemento por ' + R.precio(DYE_PRICE) + ' de oro' : ''}. Así una pieza vieja te sirve hasta el final.`,
+      );
+      cur.classList.add('yunque');
+
+      for (const k of puestas) {
+        const n = R.puesto[k];
+        const q = R.templeDe(n, k);
+        const s = SETS[c][n];
+        const el = q.el || s.el;
+        const a = ficha({
+          k: 'forja',
+          ico: itemIcon(k, 'ropa'),
+          tipo: `${EL[el].label} · yunque ${'◆'.repeat(q.t)}${'◇'.repeat(FORGE_MAX - q.t)}`,
+          nombre: s.pieces[k],
+          efecto: q.t < FORGE_MAX ? '' : cap(inHisWords(describe(pieceEffect(c, n, k, q.t)))),
+          cambio:
+            q.t < FORGE_MAX
+              ? [
+                  inHisWords(describe(pieceEffect(c, n, k, q.t))),
+                  inHisWords(describe(pieceEffect(c, n, k, q.t + 1))),
+                ]
+              : null,
+          hecho: q.t >= FORGE_MAX ? 'Al máximo' : '',
+          precio: R.precio(R.precioForja(n, k)),
+          verbo: 'Subir',
+          extra: { forja: { [n + k]: { ...q, t: q.t + 1 } } },
+          compra: () => R.forja(n, k),
+          aparte: true,
+        });
+
+        if (R.tinta) {
+          const w = h('div', 'tintas', a);
+          const cost = R.precio(DYE_PRICE);
+
+          for (const e of ELS) {
+            const b = B(
+              w,
+              svg(e, EL),
+              () => {
+                gasto = cost;
+                R.forja(n, k, e);
+                redibuja(shop);
+              },
+              e === el ? 'on' : '',
+              e === el || R.gold < cost,
+            );
+            b.title = e === el ? `Refuerza ${EL[e].label}` : `Que refuerce ${EL[e].label}`;
+            b.ariaLabel = b.title;
+          }
+        }
+      }
+    }
+
+    // ---- encargos y balanza
+    const E = R.encargo && ERRANDS[R.encargo.id];
+    const tratos = R.ofrece;
+
+    if (E || tratos.length || R.presta) {
+      seccion(
+        R.presta && !E && !tratos.length ? 'La balanza' : 'Encargos',
+        'Promesas con premio. Se cobran en la próxima tienda; si fallas, te cobran a ti.',
+      );
+    }
+
+    if (E) {
+      h(
+        'article',
+        'trato on',
+        cur,
+        `<div class="cab"><div><small>Aceptado · ${R.estadoEncargo()}</small><h4>${E.name}</h4></div></div><p>${E.tip}</p><small>Premio ${E.pay} de oro · multa ${E.fine}</small>`,
+      );
+    }
+
+    for (const id of tratos) {
+      const q = ERRANDS[id];
+      const a = h(
+        'article',
+        'trato',
+        cur,
+        `<div class="cab"><div><small>Encargo</small><h4>${q.name}</h4></div></div><p>${q.tip}.</p><small>Solo puedes aceptar uno. Si fallas, pagas ${q.fine}</small>`,
+      );
+      B(
+        a,
+        `<span>Aceptar</span><b>${MONEDA}+${q.pay}</b>`,
+        () => {
+          R.acepta(id);
+          redibuja(shop);
+        },
+        'buy',
+      );
+    }
+
+    if (R.presta) {
+      const a = h(
+        'article',
+        'trato',
+        cur,
+        `<div class="cab"><div><small>Tu corazón pesa ${R.carga}</small><h4>La balanza presta</h4></div></div><p>Te da oro ahora. A cambio, tu corazón pesa ${DEBT.load} más: Vharos llegará más fuerte.</p><small>Cada frasco que bebes en Egipto también pesa. Los enemigos marcados sueltan plumas que lo alivian</small>`,
+      );
+      B(
+        a,
+        `<span>Pedir prestado</span><b>${MONEDA}+${DEBT.gold}</b>`,
+        () => {
+          R.pideOro();
+          redibuja(shop);
+        },
+        'buy',
+      );
+    }
 
     // ---- mejoras
     seccion('Mejoras', 'Duran toda la partida y se acumulan.');
@@ -844,7 +962,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
       const on = de !== undefined;
       const q = B(
         eq,
-        `${itemIcon(s, 'ropa')}<b>${on ? SETS[c][de].pieces[s] : GEAR_SLOT[s]}</b><span>${on ? cap(inHisWords(describe(pieceEffect(c, de, s)))) + (R.oculta.includes(s) ? ' · oculta' : '') : 'Sin comprar'}</span>`,
+        `${itemIcon(s, 'ropa')}<b>${on ? SETS[c][de].pieces[s] : GEAR_SLOT[s]}</b><span>${on ? cap(inHisWords(describe(pieceEffect(c, de, s, R.templeDe(de, s).t)))) + (R.oculta.includes(s) ? ' · oculta' : '') : 'Sin comprar'}</span>`,
         () => {
           R.toggleGear(s);
           redibuja(map);
@@ -860,12 +978,15 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
       G.length ? `<p><b>${t}</b> ${G.map((i) => QUIEN[i]).join(', ')}</p>` : '';
     const piedras = Object.values(R.piedras);
 
-    if (L.length || R.vinc.length || R.bebi.length || piedras.length) {
+    const trato = R.encargo && ERRANDS[R.encargo.id];
+    const pesa = ROOMS[R.id].act === 2;
+
+    if (L.length || R.vinc.length || R.bebi.length || piedras.length || trato || pesa) {
       h(
         'div',
         'hgp-lleva',
         lado,
-        `<h3>Llevas</h3>${L.map((i) => `<p class="re">${itemIcon(i, 'reliquia')}<span><b>${REL[i][0]}</b> ${inHisWords(REL[i][1])}</span></p>`).join('')}${gente('Te recuerdan:', R.vinc)}${gente('Te han olvidado:', R.bebi)}${piedras.length ? `<p><b>Piedras de Ebbe:</b> ${piedras.join(', ')}</p>` : ''}`,
+        `<h3>Llevas</h3>${pesa ? `<p><b>Tu corazón pesa ${R.carga}.</b> ${R.carga ? 'Cuanto más pese, más fuerte llega Vharos. Los marcados sueltan plumas que lo alivian' : 'La balanza está de tu lado'}</p>` : ''}${trato ? `<p><b>Encargo: ${trato.name}</b> (${R.estadoEncargo()}). ${trato.tip}</p>` : ''}${L.map((i) => `<p class="re">${itemIcon(i, 'reliquia')}<span><b>${REL[i][0]}</b> ${inHisWords(REL[i][1])}</span></p>`).join('')}${gente('Te recuerdan:', R.vinc)}${gente('Te han olvidado:', R.bebi)}${piedras.length ? `<p><b>Piedras de Ebbe:</b> ${piedras.join(', ')}</p>` : ''}`,
       );
     }
 
@@ -1510,9 +1631,13 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
       }
 
       last = s;
-      hudEl.innerHTML = `<div class="re"><p class="oro"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5"/><path d="M10 4.5l3.4 5.5-3.4 5.5L6.6 10z"/></svg><b>${d.gold}</b></p></div><div class="pot" aria-label="Pociones"><kbd>${keyLabel('1')}</kbd>${'<i class="on"></i>'.repeat(d.pot)}${'<i></i>'.repeat(Math.max(0, d.potMax - d.pot))}</div>`;
+      hudEl.innerHTML = `<div class="re"><p class="oro"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5"/><path d="M10 4.5l3.4 5.5-3.4 5.5L6.6 10z"/></svg><b>${d.gold}</b></p></div><div class="pot" aria-label="Pociones"><kbd>${keyLabel('1')}</kbd>${'<i class="on"></i>'.repeat(d.pot)}${'<i></i>'.repeat(Math.max(0, d.potMax - d.pot))}${d.carga === null || d.carga === undefined ? '' : `<span class="peso${d.carga ? ' on' : ''}" title="Peso de tu corazón"><svg viewBox="0 0 24 24"><path d="M12 3v17M7 21h10M4 7h16M4 7l-3 7h6zM20 7l-3 7h6z"/></svg>${d.carga}</span>`}</div>`;
       goalEl.innerHTML = `<small>${d.room || ''}</small><b></b>`;
       goalEl.lastChild.textContent = d.goal;
+
+      if (d.encargo) {
+        h('em', 'enc', goalEl, `${d.encargo[0]}: ${d.encargo[1]}`);
+      }
     },
   };
 }

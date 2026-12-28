@@ -813,3 +813,80 @@
   justify-items: center;
   text-align: center;
 }
+
+/* ── yunque, encargos y balanza ── */
+.hgp .hgp-shop.yunque {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.hgp .hgp-shop .forja h4 {
+  font-size: 19px;
+}
+.hgp .hgp-shop .forja .cab small {
+  letter-spacing: 0.02em;
+}
+.hgp .tintas {
+  display: flex;
+  gap: 4px;
+}
+.hgp .tintas button {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  padding: 6px 0;
+  background: #0e0b0f;
+  border: 0;
+  border-bottom: 3px solid #3d342d;
+}
+.hgp .tintas button svg {
+  width: 17px;
+  height: 17px;
+}
+.hgp .tintas button[aria-disabled='true']:not(.on) {
+  opacity: 0.4;
+}
+.hgp .tintas .on {
+  border-color: #e2b45e;
+  background: #3b2917;
+}
+.hgp .hgp-shop .trato h4 {
+  font-size: 23px;
+}
+.hgp .hgp-shop .trato.on {
+  box-shadow: inset 0 0 0 2px #e2b45e;
+}
+.hgp-hud .peso {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 10px;
+  font: 700 17px/1 var(--texto);
+  color: #b5a690;
+}
+.hgp-hud .peso.on {
+  color: #ffb48a;
+}
+.hgp-hud .peso svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.enc {
+  display: block;
+  margin-top: 6px;
+  font: 600 15px/1.2 var(--texto);
+  color: #ffd98c;
+}
+.hgp .hgp-shop .trato .cab {
+  display: block;
+}
+.hgp .tintas .on {
+  opacity: 1;
+}
+@media (max-width: 1000px) {
+  .hgp .hgp-shop.yunque {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

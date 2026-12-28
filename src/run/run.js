@@ -16,7 +16,17 @@ import { HISTORIA, CANTO, PARTES } from '../story/verses.js';
 import { createEcos } from './echoes.js';
 import { CUERPO, PAREJA, REL } from '../combat/resources.js';
 import { VIGIL, inHisWords, keepsVigil } from '../combat/vigil.js';
-import { GEAR_ORDER, SETS, PERK, gearBonus, nextGear, nextOf, wornSlots } from './gear.js';
+import {
+  FORGE_MAX,
+  forgeOf,
+  GEAR_ORDER,
+  SETS,
+  PERK,
+  gearBonus,
+  nextGear,
+  nextOf,
+  wornSlots,
+} from './gear.js';
 import { FOUR } from '../combat/set-skills.js';
 import { createFallen, fallenReady, forgetFallen, loadFallen } from '../enemies/fallen.js';
 import { registerBoss } from '../enemies/spawner.js';
@@ -46,7 +56,10 @@ import {
   relicPrice,
   renewPrice,
   RELIC_WORTH,
+  DYE_PRICE,
+  forgePrice,
 } from './economy.js';
+import { DEBT, ERRANDS, addLoad, errandDone, errandState, offerErrands, verdict } from './deals.js';
 import { powerFor, powerOf } from './power.js';
 import { createChest } from './chest.js';
 import { createDoors } from './doors.js';
@@ -85,6 +98,14 @@ const NUEVO = () => ({
   apartada: null,
   tiradas: {},
   estante: {},
+  /** piezas pasadas por el yunque: { traje+hueco: { t, el } } */
+  temple: {},
+  /** encargo aceptado: { id, de, n }, y tiendas donde ya se trató */
+  encargo: null,
+  tratos: {},
+  /** peso del corazón en Egipto, y tiendas donde ya prestó la balanza */
+  carga: 0,
+  deudas: {},
   oculta: [],
   rel: {},
   bebi: [],
@@ -1578,7 +1599,7 @@ export function createRun(X) {
   const stats = (heal) => {
     const old = P.maxHp;
     const vigor = vigorOf(R.lvl);
-    const gb = gearBonus(getCls(), R.conj, R.armario);
+    const gb = gearBonus(getCls(), R.conj, R.armario, R.temple);
     P.gear = gb;
     P.maxHp =
       Math.round(
@@ -1754,6 +1775,11 @@ export function createRun(X) {
             gold: R.gold,
             pts: R.dev?.kind === 'campo' ? 0 : R.pts,
             pot: R.pot,
+            carga: enEgipto() ? R.carga : null,
+            encargo: R.encargo && [
+              ERRANDS[R.encargo.id].name,
+              errandState(R.encargo.id, R.encargo.n),
+            ],
             dev: R.dev?.kind,
             potMax: R.potMax,
             room: ROOMS[R.id]?.name,
@@ -2071,6 +2097,10 @@ export function createRun(X) {
       R.pot = R.potMax;
     }
 
+    if (d.shop) {
+      cierraEncargo(id);
+    }
+
     if (d.shop || d.arena) {
       mostrador(id);
       R.precioRel = relicPrice(LEG[id] ?? 0);
@@ -2204,6 +2234,77 @@ export function createRun(X) {
         e.aware = true;
       }
     });
+  }
+
+  // ---------------- encargos y balanza
+  /** cuenta algo para el encargo en curso */
+  function apunta(que) {
+    const q = R.encargo;
+
+    if (!q || ERRANDS[q.id].count !== que || R.trialOn) {
+      return;
+    }
+
+    const antes = errandState(q.id, q.n);
+    q.n++;
+    const s = errandState(q.id, q.n);
+
+    if (s !== antes && /cumplido|roto/.test(s)) {
+      ui.toast(
+        s === 'roto'
+          ? `Rompiste el encargo «${ERRANDS[q.id].name}»`
+          : `Encargo «${ERRANDS[q.id].name}» cumplido: cóbralo en la próxima tienda`,
+      );
+    }
+  }
+
+  /** al llegar a otra tienda se cierra la cuenta */
+  function cierraEncargo(id) {
+    const q = R.encargo;
+
+    if (!q || q.de === id) {
+      return;
+    }
+
+    const E = ERRANDS[q.id];
+    const ok = errandDone(q.id, q.n);
+    const o = ok ? E.pay : Math.min(R.gold, E.fine);
+    R.gold += ok ? o : -o;
+    R.encargo = null;
+    X.after(2.6, () => {
+      if (R.active) {
+        ui.cine.note(
+          ok ? 'Encargo cumplido' : 'Encargo roto',
+          ok ? `${E.name}: +${o} de oro` : `${E.name}: el usurero se cobra ${o} de oro`,
+        );
+        sfx(ok ? 'barrier_gain' : 'guard_break');
+      }
+    });
+  }
+
+  const enEgipto = () => R.active && ROOMS[R.id].act === 2 && !R.dev && !R.trialOn;
+
+  /** suma o quita peso al corazón, solo en Egipto */
+  function pesa(k, por) {
+    if (!enEgipto()) {
+      return;
+    }
+
+    const n = addLoad(R.carga, k);
+
+    if (n === R.carga) {
+      return;
+    }
+
+    R.carga = n;
+    ui.toast(
+      k > 0
+        ? `${por}. Tu corazón pesa ${n}`
+        : n
+          ? `Una pluma: tu corazón pesa ${n}`
+          : 'Una pluma: tu corazón ya no pesa',
+    );
+    sfx(k > 0 ? 'rune' : 'barrier_gain', P.pos, { vol: 0.5 });
   }
 
   // ---------------- tu propia caída
@@ -3053,6 +3154,7 @@ export function createRun(X) {
       }
 
       R.deaths++;
+      apunta('caida');
       R.penas[R.id] = (R.penas[R.id] || 0) + 1;
 
       if (!R.trialOn) {
@@ -3117,6 +3219,23 @@ export function createRun(X) {
               ? 1.2 + (i - 14) * 0.07
               : 1.25 + R.bossI * 0.1
           : ritmo * (dos ? 1.2 + (i - 14) * 0.08 : 0.8 + i * 0.082)) * pena;
+      if (e.type === 'vharos' && enEgipto()) {
+        const [vida, dano] = verdict(R.carga);
+        e.maxHp *= vida;
+        e.hp = e.maxHp;
+        e._dk *= dano;
+        X.after(9, () => {
+          if (R.active && !e.dead) {
+            ui.cine.note(
+              R.carga ? `Tu corazón pesa ${R.carga}` : 'Tu corazón no pesa',
+              R.carga
+                ? 'La balanza se inclina hacia él: aguanta más y pega más fuerte'
+                : 'La balanza está de tu lado: él llega más débil',
+            );
+          }
+        });
+      }
+
       if (b && jura('dioses')) {
         e.maxHp *= 1.2;
         e.hp = e.maxHp;
@@ -3190,6 +3309,10 @@ export function createRun(X) {
         R.pts += KING_GIFT;
         recuerda('faraon', WORTH.rey);
         ui.cine.note('El Rey sin Nombre ha caído', 'Te deja un don');
+      }
+
+      if (e.marked) {
+        pesa(-1);
       }
 
       X.pulso(e.add ? 4 : 6);
@@ -3278,7 +3401,10 @@ export function createRun(X) {
 
       if (!(R.rel.sorbo && sorbo)) {
         R.pot--;
+        pesa(1, 'El frasco pesa en la balanza');
       }
+
+      apunta('frasco');
 
       sorbo = false;
       G.heal(P.maxHp * (jura('sinpan') ? 0.18 : 0.36));
@@ -3332,6 +3458,69 @@ export function createRun(X) {
       sfx('ui_click');
       save();
     },
+    apunta,
+    // ---- yunque
+    templeDe: (n, k) => forgeOf(R.temple, n, k),
+    precioForja: (n, k) => forgePrice(forgeOf(R.temple, n, k).t),
+    /** ¿esta tienda cambia elementos? */
+    get tinta() {
+      return ROOMS[R.id].act === 2 || !!ROOMS[R.id].arena;
+    },
+    forja(n, k, el) {
+      const q = forgeOf(R.temple, n, k);
+      const cost = precio(el ? DYE_PRICE : forgePrice(q.t));
+
+      if (R.gold < cost || !R.armario[n].includes(k) || (el ? !API.tinta : q.t >= FORGE_MAX)) {
+        return false;
+      }
+
+      R.gold -= cost;
+      R.favor = false;
+      R.temple[n + k] = el ? { ...q, el } : { ...q, t: q.t + 1 };
+      stats(0);
+      sfx('parry', P.pos, { pitch: 0.7, vol: 0.7 });
+      save();
+      paint();
+      return true;
+    },
+    // ---- encargos
+    /** los dos de esta tienda; ninguno si ya se trató aquí o si no queda otra tienda por delante */
+    get ofrece() {
+      if (R.encargo || R.tratos[R.id] || !/^(umbral|mercado|orilla|barca)$/.test(R.id)) {
+        return [];
+      }
+
+      const els = new Set(Object.keys(R.owned).map((k) => TAL[getCls()][k]?.el)).size;
+      return offerErrands((id) => dice(R.semilla, R.id + id), els);
+    },
+    estadoEncargo: () => R.encargo && errandState(R.encargo.id, R.encargo.n),
+    acepta(id) {
+      if (!API.ofrece.includes(id)) {
+        return false;
+      }
+
+      R.encargo = { id, de: R.id, n: 0 };
+      R.tratos[R.id] = 1;
+      sfx('barrier_gain');
+      save();
+      return true;
+    },
+    // ---- balanza
+    get presta() {
+      return enEgipto() && !!ROOMS[R.id].shop && !R.deudas[R.id];
+    },
+    pideOro() {
+      if (!API.presta) {
+        return false;
+      }
+
+      R.deudas[R.id] = 1;
+      R.gold += DEBT.gold;
+      pesa(DEBT.load, 'La balanza te prestó');
+      save();
+      paint();
+      return true;
+    },
     /** vende lo que sobra: la última pieza de un traje o una reliquia */
     vende(kind, id) {
       if (kind === 'ropa') {
@@ -3346,6 +3535,7 @@ export function createRun(X) {
         const k = L.findLast((x) => w[x] !== id) ?? L[L.length - 1];
         R.gold += pieceWorth(L.length);
         L.splice(L.indexOf(k), 1);
+        delete R.temple[id + k];
         viste();
       } else {
         if (!R.rel[id]) {
@@ -3554,7 +3744,7 @@ export function createRun(X) {
         lvl: R.lvl,
         filo: (R.upg.filo || 0) + (extra.filo || 0),
         malla: (R.upg.malla || 0) + (extra.malla || 0),
-        b: gearBonus(c, n, closet),
+        b: gearBonus(c, n, closet, extra.forja ? { ...R.temple, ...extra.forja } : R.temple),
         sk: Object.keys(R.owned).length + (extra.sk || 0),
         dones,
         rel: Object.keys(R.rel).length + (extra.rel || 0),

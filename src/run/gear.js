@@ -42,7 +42,7 @@ const EFFECTS = {
   },
 };
 
-const pct = (x) => Math.round(x * 100);
+const pct = (x) => String(Math.round(x * 1000) / 10).replace('.', ',');
 const TEXT = {
   pow: (x) => `+${pct(x)} % de daño`,
   armor: (x) => `−${pct(x)} % de daño recibido`,
@@ -347,7 +347,28 @@ export const PERK = {
 };
 
 /** lo que da una pieza de un traje, aparte del elemento */
-export const pieceEffect = (hero, n, slot) => EFFECTS[SETS[hero][n].style][slot];
+export const pieceEffect = (hero, n, slot, forged = 0) => {
+  const e = EFFECTS[SETS[hero][n].style][slot];
+
+  if (!forged) {
+    return e;
+  }
+
+  const o = {};
+
+  for (const k in e) {
+    const x = e[k] * (1 + forged * FORGE_STEP);
+    o[k] = /hp|sta|pulse/.test(k) ? Math.round(x) : Math.round(x * 1000) / 1000;
+  }
+
+  return o;
+};
+
+/** el yunque: cada golpe sube lo que da la pieza. Tres como mucho */
+export const FORGE_MAX = 3;
+const FORGE_STEP = 0.2;
+/** forja de una pieza: { t: golpes, el: elemento que se le puso } */
+export const forgeOf = (forge, n, slot) => forge?.[n + slot] || { t: 0 };
 
 const ZERO = {
   hp: 0,
@@ -382,7 +403,7 @@ export function wornSlots(conj, closet) {
 }
 
 /** suma de todo lo puesto. `elems`: daño de cada elemento; `four`: trajes con premio de cuatro; `perk`: elemento del traje completo */
-export function gearBonus(hero, conj, closet) {
+export function gearBonus(hero, conj, closet, forge) {
   const w = wornSlots(conj, closet);
   const b = { ...ZERO, elems: {}, four: [], perk: null, worn: w };
   const add = (e) => {
@@ -398,8 +419,16 @@ export function gearBonus(hero, conj, closet) {
       return;
     }
 
-    found.forEach((k) => add(pieceEffect(hero, n, k)));
-    b.elems[s.el] = found.length * ELEM_PIECE + (found.length >= 2 ? ELEM_TWO : 0);
+    for (const k of found) {
+      const q = forgeOf(forge, n, k);
+      const el = q.el || s.el;
+      add(pieceEffect(hero, n, k, q.t));
+      b.elems[el] = (b.elems[el] || 0) + ELEM_PIECE + q.t * 0.01;
+    }
+
+    if (found.length >= 2) {
+      b.elems[s.el] = (b.elems[s.el] || 0) + ELEM_TWO;
+    }
 
     if (found.length >= 4) {
       b.four.push(n);
@@ -411,6 +440,8 @@ export function gearBonus(hero, conj, closet) {
     }
   });
 
+  // por mucho yunque que haya, algo del golpe siempre llega
+  b.armor = Math.min(0.45, b.armor);
   b.elem = Object.values(b.elems).reduce((a, x) => a + x, 0);
   return b;
 }

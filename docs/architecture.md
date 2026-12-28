@@ -59,6 +59,9 @@ Las habilidades (`combat/skills.js`) no tocan el motor: reciben `abilityKit`, un
 | Nivel de entrada y salida de cada tierra, y cuánto da una sala | `run/progress.js` (`STAGES`)                                          |
 | Oro por tramo, precios y cifra de poder                        | `run/economy.js`, `run/power.js`                                      |
 | Trajes: elemento, piezas y mejora completa; cofres             | `run/gear.js`, `combat/set-perks.js`, `run/chest.js`                  |
+| Premio de cuatro piezas y lobo de sombra                       | `combat/set-skills.js`, `combat/shadow-wolf.js`                       |
+| Encargos del Usurero y balanza de Egipto                       | `run/deals.js` (reglas), `run/run.js` (cobros)                        |
+| La copia que guarda tus recuerdos                              | `enemies/fallen.js`, `run/memories.js`                                |
 | Tres puertas: premios, riesgos y reparto por semilla           | `run/paths.js` (reglas), `run/doors.js` (arcos)                       |
 | Recuerdos, La mesa larga y juramentos                          | `run/memories.js` (reglas), `run/table.js` (la mesa)                  |
 | Dones: qué cuestan, qué piden y qué dan                        | `combat/talent-tree.js`, `combat/craft.js`                            |

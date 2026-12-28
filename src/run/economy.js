@@ -11,6 +11,10 @@ const FIGHT = 0.7;
 
 /** pieza n de un traje (contando las que ya se tienen de ese mismo traje) */
 export const piecePrice = (owned) => 55 + owned * 11;
+/** golpe de yunque: subir una pieza ya comprada */
+export const forgePrice = (done) => 40 + done * 20;
+/** cambiarle el elemento, solo en Egipto */
+export const DYE_PRICE = 35;
 export const relicPrice = (stage) => 130 + stage * 22;
 /** cambiar las reliquias del mostrador: cada vez en la misma tienda sale más caro */
 export const renewPrice = (times) => 20 + times * 20;

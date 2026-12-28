@@ -209,6 +209,7 @@ export function loseHealth(d, num, dir) {
 export function perfectDodge() {
   player.pdT = 1.2;
   player.edge = 2.5;
+  game.run?.apunta?.('filo');
   player.sta = Math.min(player.staMax, player.sta + CUERPO[game.heroId].dash * 0.9);
   player.staT = 0;
   addPulse(PULSO.perfecta);
@@ -239,6 +240,7 @@ function parryHit(dir, src, shot, heavy) {
   player.ry = Math.atan2(-dir.x, -dir.z);
   game.hero.root.rotation.y = player.ry;
   startAction('parry', {});
+  game.run?.apunta?.('filo');
   player.iframes = 0.4;
   player.sta = Math.min(player.staMax, player.sta + 30);
   player.staT = 0;

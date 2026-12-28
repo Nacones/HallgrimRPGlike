@@ -39,6 +39,7 @@ export function triggerReaction(r, e, base, dir, el = r.b) {
   }
 
   chargeBond(el, e);
+  game.run?.apunta?.('mezcla');
 
   switch (r.id) {
     case 'vapor':
