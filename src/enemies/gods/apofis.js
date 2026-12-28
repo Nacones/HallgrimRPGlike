@@ -6,11 +6,12 @@ import { borrowLamp } from '../../world/lamps.js';
 import { createActor } from './actor.js';
 import { God, Prop, TAU, UP, V, clamp, ease, flat, lerp, rnd, sgn, wrap } from './god.js';
 import { disc, plasma, spear } from './props.js';
+import { createSpine } from './serpent-spine.js';
 
 const ASCUA = 0xff5030;
 const S = 2.1;
-const NS = 26;
-const LS = 0.62 * S;
+const NS = 40;
+const LS = 0.4 * S;
 const R0 = 14.6;
 const D = {
   type: 'apofis',
@@ -27,6 +28,9 @@ const D = {
   gates: [0.76, 0.5, 0.24],
   bound: 18,
 };
+
+/** punto del rastro: `w` son los metros recorridos hasta ahí */
+const mark = (x, z, w) => Object.assign(V(x, 0, z), { w });
 
 /** la cabeza y el cuello, en muelles: la masa del cráneo se adelanta, frena tarde y cabecea */
 const REST = { h: 0.9, jaw: 0.05, bow: 0, nod: 0, roll: 0, back: 0, shake: 0 };
@@ -67,7 +71,7 @@ export class Apofis extends God {
     // la cola empieza ya tendida por el borde
     for (let i = 0; i < 240; i++) {
       const a = Math.PI - (i * 0.2) / R0;
-      this.trail.push(V(Math.sin(a) * R0, 0, Math.cos(a) * R0));
+      this.trail.push(mark(Math.sin(a) * R0, Math.cos(a) * R0, -i * 0.2));
     }
 
     this.seg = Array.from({ length: NS }, (_, i) => this.B[`s${String(i).padStart(2, '0')}`]);
@@ -76,6 +80,18 @@ export class Apofis extends God {
       this.model.root.add(b);
     }
 
+    this.spine = createSpine({
+      n: NS,
+      seg: LS,
+      first: 0.3 * S,
+      // medio alto del modelo a cada distancia de la cabeza
+      xs: [0, 0.8, 1.35, 1.9, 2.5, 3.1, 5.5, 8.5, 11.5, 14, 15.6, 16.3].map((q) => q * S),
+      half: [0.22, 0.2, 0.18, 0.2, 0.25, 0.28, 0.38, 0.4, 0.31, 0.165, 0.065, 0.02].map(
+        (q) => q * S,
+      ),
+    });
+    this.flare = 0;
+    this.lick = 2;
     this.maxMarks = 9;
     this.markName = 'Olvido';
     this.markColor = '#ff7050';
@@ -121,7 +137,9 @@ export class Apofis extends God {
     this.pos.copy(p).setY(0);
 
     if (this.nose < 0) {
-      this.trail[0] = this.trail[0].clone().lerp(this.trail[1], -this.nose / 0.2);
+      const [p, q] = this.trail;
+      const f = -this.nose / 0.2;
+      this.trail[0] = mark(lerp(p.x, q.x, f), lerp(p.z, q.z, f), lerp(p.w, q.w, f));
       this.nose = 0;
     }
 
@@ -135,7 +153,7 @@ export class Apofis extends God {
       }
 
       this.trail.unshift(
-        V(a.x + ((this.pos.x - a.x) / l) * 0.2, 0, a.z + ((this.pos.z - a.z) / l) * 0.2),
+        mark(a.x + ((this.pos.x - a.x) / l) * 0.2, a.z + ((this.pos.z - a.z) / l) * 0.2, a.w + 0.2),
       );
     }
 
@@ -785,7 +803,7 @@ export class Apofis extends God {
       const s = i * 0.2;
       const q = r + Math.min(R0 - r, s * 0.35);
       const w = a - s / Math.max(r, q);
-      return V(Math.sin(w) * q, 0, Math.cos(w) * q);
+      return mark(Math.sin(w) * q, Math.cos(w) * q, -s);
     });
 
     if (ok) {
@@ -977,81 +995,53 @@ export class Apofis extends God {
     );
     B.jaw.rotation.x = clamp(v.jaw, -0.02, 1.15) * 0.85;
 
-    if (this.gulp >= 0 && (this.gulp += dt * 6) > NS + 3) {
+    if (this.gulp >= 0 && (this.gulp += dt * 9) > NS + 3) {
       this.gulp = -1;
     }
 
-    const back = V(-Math.sin(this.ry), 0, -Math.cos(this.ry));
-    const P = [];
-    // la onda se acumula: si dependiera del tiempo total, al cambiar de marcha saltaría todo el cuerpo
-    this.swim = (this.swim || 0) + ((this.fake || 0) - (this.swim || 0)) * (1 - Math.exp(-dt * 5));
-    this.ripple = (this.ripple || 0) + dt * (1.2 + this.swim * 0.25);
+    // la lengua prueba el aire a ratos, con la boca cerrada
+    this.lick -= dt;
 
-    for (let i = 0; i < NS + 1; i++) {
-      const s = 0.35 * S + i * LS;
-      let p;
-
-      if (this.coil) {
-        const c = this.coil;
-        const w = c.a - s / c.r;
-        const q = c.r + (s / 36) * 0.9 * 0;
-        p = V(Math.sin(w) * q, 0, Math.cos(w) * q);
-      } else {
-        // `nose`: lo que la cabeza va por delante del último punto del rastro
-        const e = (s - (this.nose || 0)) / 0.2;
-        const j = clamp(e, 0, this.trail.length - 1.01);
-        const a = e < 0 ? this.pos : this.trail[j | 0];
-        const b = e < 0 ? this.trail[0] : this.trail[(j | 0) + 1];
-        p = a.clone().lerp(b, e < 0 ? s / Math.max(1e-3, this.nose) : j % 1);
-        // ondula de lado, menos cerca de la cabeza
-        const am = Math.min(1, s / 7) * 0.34;
-        // la dirección se mide en un tramo largo: donde el rastro dobla, la onda gira con él poco a poco
-        const n = this.trail.length - 1;
-        const u = this.trail[Math.max(0, (j | 0) - 5)];
-        const o = this.trail[Math.min(n, (j | 0) + 6)];
-        const tx = u.x - o.x;
-        const tz = u.z - o.z;
-        const l = Math.hypot(tx, tz) || 1;
-        // y donde el rastro vuelve sobre sí mismo se calma, para no cambiar de lado de golpe
-        const w = Math.sin(s * 0.75 - this.ripple) * am * clamp(l / 1.6 - 0.2, 0, 1);
-        p.x += (tz / l) * w;
-        p.z -= (tx / l) * w;
-      }
-
-      const near = Math.max(0, 1 - s / 8);
-      // el cuello sale de la nuca y no de lado
-      p.lerp(V(head.x, 0, head.z).addScaledVector(back, s), near * near * near);
-      // recogido en S: dos curvas opuestas entre la nuca y el suelo
-      const bow = v.bow * Math.sin((s / 9) * TAU) * ease(clamp(near * 1.5, 0, 1)) * 1.5;
-      p.x += cs * bow;
-      p.z -= sn * bow;
-      const arch = v.bow * Math.sin(clamp(s / 7, 0, 1) * Math.PI) * 0.7;
-      p.y =
-        y0 * lerp(1, 0.35, i / NS) +
-        hy * ease(near) +
-        arch * clamp(hy / 2, 0, 1) -
-        (this.sunk || 0);
-      P.push(p);
+    if (this.lick < -0.55) {
+      this.lick = rnd(1.6, 4.2);
     }
 
-    this.slither(head, P, dt);
-    B.head.position.copy(head).divideScalar(S);
-    B.head.position.y -= (this.sunk || 0) / S;
+    const out =
+      this.lick < 0 && v.jaw < 0.3 && !this.dead ? Math.sin((-this.lick / 0.55) * Math.PI) : 0;
+    B.lengua.position.z = this.model.rest.lengua.z - 0.52 * (1 - out);
+    B.lengua.rotation.set(Math.sin(this.t * 38) * 0.1 * out, Math.sin(this.t * 23) * 0.06 * out, 0);
+
+    // la capucha se abre al alzarse, al amenazar y al rugir; al reptar va plegada
+    const open = this.dead || this.limp ? 0 : clamp(hy / 3.2, 0, 1) * 0.75 + v.bow * 0.4 + v.shake;
+    this.flare += (Math.min(1.15, open) - this.flare) * (1 - Math.exp(-dt * 7));
+    B.head.updateMatrix();
+    const P = this.spine.solve({
+      head,
+      face: V(0, 0, 1).applyQuaternion(B.head.quaternion),
+      up: V(0, 1, 0).applyQuaternion(B.head.quaternion),
+      lifted: head.y - y0,
+      bow: v.bow,
+      trail: this.trail,
+      nose: this.nose || 0,
+      ring: this.coil,
+      sunk: this.sunk || 0,
+      dt,
+      time: this.t * calm,
+    });
 
     for (let i = 0; i < NS; i++) {
       const b = seg[i];
-      const p = P[i];
-      const q = i ? P[i - 1] : head;
-      const n = P[i + 1];
-      const x = q.x - n.x;
-      const y = q.y - n.y;
-      const z = q.z - n.z;
-      b.position.copy(p).divideScalar(S);
-      b.rotation.set(-Math.atan2(y, Math.hypot(x, z)), Math.atan2(x, z), 0, 'YXZ');
+      b.position.copy(P[i]).divideScalar(S);
+      b.quaternion.copy(this.spine.quats[i]);
       // respira por anillos; al tragar, el bulto baja por el cuerpo
-      const g = this.gulp >= 0 ? 0.42 * Math.exp(-(((i - this.gulp) / 1.6) ** 2)) : 0;
-      const k = 1 + 0.025 * Math.sin(this.t * 1.8 - i * 0.5) * calm + g;
-      b.scale.set(k, k, 1);
+      const g = this.gulp >= 0 ? 0.42 * Math.exp(-(((i - this.gulp) / 2.4) ** 2)) : 0;
+      const k = 1 + 0.022 * Math.sin(this.t * 1.8 - i * 0.32) * calm + g;
+      const hood = Math.exp(-(((i - 2.5) / 1.9) ** 2));
+      b.scale.set(
+        k * (1 + hood * (this.flare * 0.78 - 0.42)),
+        k * (1 + hood * (0.3 - this.flare * 0.3)),
+        1,
+      );
     }
 
     if (this.dead) {
@@ -1072,7 +1062,7 @@ export class Apofis extends God {
     this.rub = Math.max(0, (this.rub || 0) - dt);
 
     if (this.mode !== 'intro' && this.rub <= 0) {
-      for (let i = 3; i < NS - 4; i++) {
+      for (let i = 5; i < NS - 6; i++) {
         const d = flat(P[i], player.pos);
 
         if (d < 1.5 && (this.wall || Math.hypot(P[i].x, P[i].z) < R0 + 1)) {
@@ -1097,33 +1087,6 @@ export class Apofis extends God {
     }
 
     this.shine(dt);
-  }
-  /** si el cuerpo cambia de golpe de recorrido, llega al nuevo deslizándose en vez de aparecer allí */
-  slither(head, P, dt) {
-    const all = [head, ...P];
-    const last = this.shape;
-    const slip = (this.slip ||= all.map(() => V()));
-    // lo que se mueve en este cuadro la parte más inquieta del cuello
-    const step = last ? Math.max(...all.slice(0, 5).map((p, i) => last.now[i].distanceTo(p))) : 0;
-    const now = all.slice(0, 5).map((p) => p.clone());
-
-    if (last && dt > 0) {
-      const jump = last.coil !== !!this.coil || step > Math.max(1.2, last.v * 3);
-
-      if (jump) {
-        all.forEach((p, i) => slip[i].subVectors(last.p[i], p));
-      }
-
-      const k = Math.exp(-dt * 6);
-      all.forEach((p, i) => p.add(slip[i].multiplyScalar(k)));
-    }
-
-    this.shape = {
-      coil: !!this.coil,
-      v: step,
-      now,
-      p: all.map((p) => p.clone()),
-    };
   }
   /** la lámpara mengua sola; fuera de su luz se acumula olvido */
   shine(dt) {

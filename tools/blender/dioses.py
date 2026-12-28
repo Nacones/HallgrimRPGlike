@@ -922,91 +922,211 @@ def serket():
 # ───────────────────────────────────────── Apofis: la serpiente que se come la hora
 
 
-NS = 26
-LS = 0.62
+NS = 40
+LS = 0.40
 
 
 def apofis():
+    """Cobra gigante: capucha, cabeza de víbora, escamas montadas una a una y las armas que otros le dejaron clavadas"""
     D = Dios("apofis", "Apofis, la Hora sin Sol")
     H = D.hueso
     H("head", (0, 0, 0))
-    H("jaw", (0, -0.10, 0.10), "head")
+    H("jaw", (0, -0.10, 0.02), "head")
+    H("lengua", (0, -0.10, 0.30), "jaw")
     for i in range(NS):
-        H(f"s{i:02d}", (0, 0, -0.35 - i * LS), "head")
-    largo = 0.35 + NS * LS
+        H(f"s{i:02d}", (0, 0, -0.30 - i * LS), "head")
+    largo = 0.30 + NS * LS
+    cum = lambda s, xs, ys: np.interp(s, xs, ys)
+    suave = lambda s, xs, ys: np.interp(s, FINO, np.convolve(np.pad(np.interp(FINO, xs, ys), 30, "edge"), np.hanning(61) / np.hanning(61).sum(), "valid"))
+    FINO = np.linspace(0, largo, 900)
+    X = [0.0, 0.35, 0.8, 1.35, 1.9, 2.5, 3.1, 5.5, 8.5, 11.5, 14.0, 15.6, largo]
+    ANCHO = [0.27, 0.27, 0.50, 0.80, 0.70, 0.42, 0.36, 0.49, 0.51, 0.40, 0.21, 0.085, 0.010]
+    ALTO = [0.25, 0.25, 0.23, 0.20, 0.22, 0.29, 0.32, 0.44, 0.46, 0.36, 0.19, 0.075, 0.010]
+    wx = lambda s: suave(s, X, ANCHO)
+    hy = lambda s: suave(s, X, ALTO)
+    capu = lambda s: np.clip((wx(s) / np.maximum(hy(s), 1e-3) - 1.35) / 2.4, 0, 1)
 
-    def radio(z):
-        t = np.clip(-z / largo, 0, 1)
-        return 0.60 * np.interp(t, [0, 0.03, 0.10, 0.35, 0.62, 0.85, 1.0], [0.52, 0.56, 0.86, 1.0, 0.86, 0.48, 0.03])
+    def rejilla(n, m):
+        s = np.linspace(0.02, largo, n)
+        a = np.linspace(0, TAU, m, endpoint=False)
+        S, C = np.sin(a)[None], np.cos(a)[None]
+        k = capu(s)[:, None]
+        # en la capucha el canto se afila y el dorso queda algo hundido entre las costillas
+        filo = 1 - k * 0.62 * np.abs(S) ** 1.6
+        y = C * hy(s)[:, None] * np.where(C < 0, 0.86, 1.0) * filo + k * 0.10 * np.abs(S) ** 2 * hy(s)[:, None]
+        V = np.stack([S * wx(s)[:, None], y, np.broadcast_to(-s[:, None], y.shape)], -1).reshape(-1, 3)
+        F = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n - 1) for j in range(m)]
+        return V, F + [tuple(range(m))[::-1], tuple((n - 1) * m + j for j in range(m))]
 
-    # cuerpo de un solo tramo, cada hueso manda sobre su anillo
-    n = 420
-    zs = np.linspace(-0.05, -largo, n)
-    a = np.linspace(0, TAU, 72, endpoint=False)
-    R = radio(zs)
-    P = np.stack([np.sin(a)[None] * R[:, None] * 1.04, np.cos(a)[None] * R[:, None] * np.where(np.cos(a) < 0, 0.80, 0.96)[None], np.broadcast_to(zs[:, None], (n, 72))], -1).reshape(-1, 3)
-    F = [(i * 72 + j, i * 72 + (j + 1) % 72, (i + 1) * 72 + (j + 1) % 72, (i + 1) * 72 + j) for i in range(n - 1) for j in range(72)]
-    F += [tuple(range(72))[::-1], tuple((n - 1) * 72 + j for j in range(72))]
-    cu = Pieza(P, F)
-    ang = lambda P: np.arctan2(P[:, 0], P[:, 1])
+    cu = Pieza(*rejilla(520, 72))
+    arco = lambda P: -P[:, 2]
+    # ángulo medido sobre la sección, no sobre el mundo: así las columnas de escamas siguen la capucha
+    ang = lambda P: np.arctan2(P[:, 0] / wx(arco(P)), P[:, 1] / hy(arco(P)))
+    M = 30
+    paso = 0.150 * np.maximum(wx(FINO), 0.05) / 0.5 * 0.5 + 0.150 * np.maximum(hy(FINO), 0.05) / 0.5 * 0.5
+    FILA = np.r_[0, np.cumsum(np.diff(FINO) / paso[1:])]
 
-    def rombo(P):
-        """escamas en rombo que se montan hacia la cola"""
-        t = ang(P)
-        m = 26
-        u = t / TAU * m
-        v = -P[:, 2] * 4.6 * 0.5
-        i = np.floor(v + 0.5 * 0)
-        A, B = u + v * 2, u - v * 2
-        fa, fb = A - np.floor(A), B - np.floor(B)
-        d = np.minimum(np.minimum(fa, 1 - fa), np.minimum(fb, 1 - fb))
-        h = 1 - np.clip(fa * 0.5 + (1 - fb) * 0.5, 0, 1)
-        al = np.modf(np.abs(np.sin(np.floor(A) * 12.9898 + np.floor(B) * 78.233)) * 43758.5453)[0]
-        _ = i
-        return d, h, al
+    def tejas(P):
+        """escamas que se montan como tejas: altura, distancia al canto, azar de cada una y centro (ángulo, arco)"""
+        u, v = ang(P) / TAU * M, np.interp(arco(P), FINO, FILA)
+        h, d, al, uc_, vc_, q = (np.zeros(len(P)) for _ in range(6))
+        for r in (0, -1):
+            f = np.floor(v) + r
+            o = 0.5 * (f % 2)
+            uc = np.round(u - o) + o
+            du, dv = np.abs(u - uc), v - f
+            w = 0.60 * np.sqrt(np.clip(1 - ((dv - 0.45) / 1.12) ** 2, 0, 1))
+            dentro = (w - du) > 0
+            z = 0.22 + 0.78 * dv / 1.57
+            m = dentro & (z > h)
+            h = np.where(m, z, h)
+            d = np.where(m, np.minimum(w - du, (1.57 - dv) * 0.8), d)
+            q = np.where(m, np.exp(-((du / 0.10) ** 2)), q)
+            al = np.where(m, np.modf(np.abs(np.sin(uc * 12.9898 + f * 78.233)) * 43758.5453)[0], al)
+            uc_, vc_ = np.where(m, uc, uc_), np.where(m, f + 0.7, vc_)
+        return h, d, al, q, uc_ / M * TAU, np.interp(vc_, FILA, FINO)
 
-    vientre = lambda P: sm(2.35, 2.55, np.abs(ang(P)))
-    dibujo = lambda P: sm(0.10, 0.20, 0.5 + 0.5 * np.cos(P[:, 2] * 3.1) - 0.34 * np.abs(ang(P)) / 1.2) * sm(2.1, 1.7, np.abs(ang(P)))
+    vientre = lambda P: sm(2.20, 2.30, np.abs(ang(P)))
+    placa = lambda P: (arco(P) / 0.185) % 1
+
+    def dibujo(a, s):
+        """rombos encadenados por el lomo: 1 dentro, y el filo dorado aparte"""
+        t = np.abs(((s - 2.9) / 1.35) % 1 - 0.5) * 2 + np.abs(a) * 0.72
+        cuerpo = sm(2.6, 3.0, s)
+        den, fil = sm(1.02, 0.94, t) * cuerpo, sm(0.16, 0.10, np.abs(t - 1.08)) * cuerpo
+        # el ojo doble de la capucha
+        r = np.hypot(np.abs(np.sin(a)) * wx(s) - 0.30, (s - 1.30) * 0.9)
+        dorso = (np.abs(a) < 1.6)
+        den = np.maximum(den, sm(0.10, 0.08, r) * dorso)
+        fil = np.maximum(fil, sm(0.045, 0.03, np.abs(r - 0.165)) * dorso)
+        return den, fil
 
     def talla(P, N):
-        d, h, al = rombo(P)
-        k = vientre(P)
-        z = (-P[:, 2] * 5.0) % 1
-        lom = (1 - k) * (0.030 * sm(0, 0.16, d) * (0.45 + 0.75 * h) + 0.006 * al)
-        pan = k * 0.034 * sm(0, 0.12, z) * (1 - 0.6 * z)
-        cresta = 0.05 * sm(0.20, 0.0, np.abs(ang(P))) * sm(0, 0.16, d) * h
-        g = (1 - k) * sm(0.05, 0.0, d) * dibujo(P) * sm(0.45, 0.62, ruido(P, 1.6, 2, 3))
-        return lom + pan + cresta + (ruido(P, 40, 2, 3) - 0.5) * 0.004, g, 0.35 + 0.8 * np.clip((1 - k) * sm(0, 0.14, d) + k * sm(0, 0.10, z), 0, 1)
+        h, d, al, q, a, s = tejas(P)
+        k, z = vientre(P), placa(P)
+        t = np.clip(hy(arco(P)) / 0.45, 0.12, 1)
+        lom = (1 - k) * t * (0.034 * h * sm(0.0, 0.10, d) + 0.007 * q * h + 0.004 * al)
+        pan = k * t * (0.030 * (1 - z) * sm(0.0, 0.07, z) + 0.004)
+        cost = 0.014 * capu(arco(P)) * np.sin(arco(P) * 26) * sm(0.35, 0.8, np.abs(np.sin(ang(P))))
+        den, _ = dibujo(a, s)
+        g = (1 - k) * den * sm(0.07, 0.0, d) * sm(0.42, 0.60, ruido(P, 1.4, 2, 3))
+        # cicatrices largas que cruzan las filas
+        c = sm(0.035, 0.012, np.abs(ruido(P * [1, 1, 0.45], 1.7, 2, 21) - 0.5)) * sm(0.62, 0.70, ruido(P, 0.8, 2, 8)) * (1 - k)
+        tono = (1 - k) * (0.28 + 0.72 * sm(0.0, 0.16, d)) * (0.72 + 0.5 * h) + k * (0.35 + 0.65 * sm(0, 0.12, z))
+        return lom + pan + cost - 0.020 * c * t + (ruido(P, 46, 2, 3) - 0.5) * 0.003, g, tono
 
     def tinte(P, N):
-        k, m = vientre(P)[:, None], dibujo(P)[:, None]
-        al = rombo(P)[2][:, None]
-        c = np.array([0.020, 0.012, 0.030]) * (0.6 + 1.0 * al)
-        c = c * (1 - m) + np.array([0.150, 0.014, 0.010]) * m * (0.5 + 0.8 * al)
-        return c * (1 - k) + np.array([0.30, 0.21, 0.10]) * k
+        h, d, al, q, a, s = tejas(P)
+        den, fil = (x[:, None] for x in dibujo(a, s))
+        k, al = vientre(P)[:, None], al[:, None]
+        lado = sm(1.1, 2.1, np.abs(a))[:, None]
+        c = np.array([0.018, 0.014, 0.022]) * (0.55 + 1.1 * al) * (1 - lado) + np.array([0.075, 0.045, 0.030]) * (0.5 + 0.9 * al) * lado
+        c = c * (1 - den) + np.array([0.170, 0.014, 0.010]) * (0.45 + 0.85 * al) * den
+        banda = sm(0.30, 0.45, 0.5 + 0.5 * np.sin(np.floor(arco(P) / 0.185) * 0.9))[:, None]
+        v = np.array([0.44, 0.31, 0.15]) * (0.25 + 0.75 * banda) * (0.75 + 0.5 * ruido(P, 5, 3, 2)[:, None])
+        # quilla y puntas algo gastadas
+        c = c + np.array([0.05, 0.035, 0.02]) * (q * h * 0.6)[:, None]
+        c = c * (1 - k) + v * k
+        return dorado(c, (fil * (al > 0.16) * (1 - k))[:, 0])
 
-    D.pon([(cu, "head")], tinte, "esmalte", talla, "sub", 26000)
-    b = np.array([q["p"][2] for q in D.huesos.values()][2:])
-    D.partes[-1]["cadena"] = b
-    # cabeza de pedernal
-    C = [(E((0, 0.08, 0.10), (0.44, 0.27, 0.42)), "head"), (T([(0, 0.08, 0.20), (0, 0.06, 0.62), (0, 0.0, 1.02)], [0.36, 0.28, 0.17]), "head"), (E((0, 0.02, 1.00), (0.19, 0.12, 0.14)), "head"), (E((0, 0, -0.12), (0.33, 0.30, 0.40)), "head")]
+    D.pon([(cu, "head")], tinte, "esmalte", talla, "sub", 12000)
+    D.partes[-1]["cadena"] = np.array([D.huesos[f"s{i:02d}"]["p"][2] for i in range(NS)])
+    V, F = rejilla(236, 28)
+    a = ang(V)
+    t = np.clip(hy(arco(V)) / 0.45, 0.12, 1)
+    V = V + unit(V * [1, 1, 0] + [0, 1e-6, 0]) * (0.017 * t)[:, None]
+    D.partes[-1]["ligera"] = tri(Pieza(V, F))
+
+    # ── cabeza
+    R = lambda pts, r, b="head", n=18: (T(pts, r, n), b)
+    C = [
+        (E((0, 0.05, 0.02), (0.40, 0.235, 0.42)), "head"),
+        (E((0, 0.02, -0.26), (0.30, 0.24, 0.36)), "head"),
+        R([(0, 0.075, 0.16), (0, 0.065, 0.50), (0, 0.030, 0.80), (0, 0.000, 1.02)], [0.33, 0.255, 0.185, 0.125], n=26),
+        (E((0, 0.005, 0.98), (0.165, 0.115, 0.13)), "head"),
+    ]
+    C[2][0].V[:, 1] = (C[2][0].V[:, 1] - 0.05) * 0.78 + 0.05
     for g in (-1, 1):
-        C += [(E((g * 0.27, 0.16, 0.34), (0.15, 0.13, 0.24)), "head"), (E((g * 0.32, -0.02, -0.02), (0.22, 0.20, 0.30)), "head"), (T([(g * 0.12, 0.27, 0.62), (g * 0.27, 0.31, 0.34), (g * 0.34, 0.24, 0.02)], [0.045, 0.075, 0.04]), "head")]
-    D.pon(C, lambda P, N: np.array([0.022, 0.014, 0.032]) * (0.6 + 1.2 * ruido(P, 5, 3, 1)[:, None]) + np.array([0.14, 0.014, 0.01]) * (sm(0.05, 0.02, np.abs(np.abs(P[:, 0]) - 0.13 - 0.05 * np.sin(P[:, 2] * 7))) * (N[:, 1] > 0.3))[:, None], "esmalte", escamas(13, 0.012, lambda P, N: sm(0.3, 0.8, N[:, 1]) * 0.6, 0.6), 0.0115, 5200, 0.06, 3)
-    ped = []
-    for i, (x, y, z, l, r) in enumerate(((0, 0.30, 0.52, 0.42, 0.085), (0, 0.33, 0.26, 0.62, 0.105), (0, 0.32, -0.02, 0.70, 0.105), (0, 0.28, -0.32, 0.56, 0.09), (-0.24, 0.30, 0.10, 0.56, 0.085), (0.24, 0.30, 0.10, 0.56, 0.085), (-0.38, 0.12, -0.14, 0.60, 0.085), (0.38, 0.12, -0.14, 0.60, 0.085), (-0.42, -0.08, -0.12, 0.42, 0.07), (0.42, -0.08, -0.12, 0.42, 0.07))):
-        d = unit(np.array([x * 1.5, 0.55 - 0.9 * abs(x), -0.85]))
-        ped.append((cono((x, y - 0.06, z), np.array([x, y, z]) + d * l, r, 0.006, 6, (0, 0.05, 0)), "head"))
-    D.pon(ped, lambda P, N: np.array([0.17, 0.13, 0.11]) * (0.5 + 1.0 * ruido(P, 7, 3, 9)[:, None]), "obsidiana", piedra(0.55), 0.0095, 2600)
-    Q = [(T([(0, -0.10, 0.06), (0, -0.14, 0.50), (0, -0.10, 0.98)], [0.27, 0.205, 0.11]), "jaw")]
+        C += [
+            (E((g * 0.30, -0.015, -0.04), (0.205, 0.175, 0.34)), "head"),  # glándulas del veneno: el ancho de víbora
+            R([(g * 0.115, 0.185, 0.76), (g * 0.215, 0.255, 0.54), (g * 0.315, 0.262, 0.30), (g * 0.355, 0.185, 0.06)], [0.035, 0.062, 0.070, 0.035]),  # ceja que tapa el ojo
+            R([(g * 0.300, 0.055, 0.60), (g * 0.345, 0.045, 0.40), (g * 0.375, 0.040, 0.16)], [0.035, 0.050, 0.045]),  # pómulo
+            R([(g * 0.145, -0.055, 0.98), (g * 0.245, -0.070, 0.62), (g * 0.330, -0.075, 0.26), (g * 0.375, -0.060, -0.06)], [0.034, 0.045, 0.052, 0.045]),  # labio
+            (E((g * 0.085, 0.080, 1.015), (0.036, 0.030, 0.045)), "head"),  # nariz
+        ]
+    franja = lambda P: sm(0.045, 0.030, np.abs(P[:, 1] - 0.115 - 0.05 * (P[:, 2] - 0.3))) * sm(0.24, 0.27, np.abs(P[:, 0])) * (P[:, 2] < 0.36)
+    corona = lambda P, N: sm(0.45, 0.8, N[:, 1]) * sm(-0.35, -0.1, P[:, 2])
+
+    def tcab(P, N):
+        b, al = an.celdas(P + 0.008 * (np.stack([ruido(P, 12, 2, s) for s in (1, 2, 3)], 1) - 0.5), 17, 3)
+        c = np.array([0.018, 0.013, 0.022]) * (0.6 + 1.0 * al[:, None])
+        labio = (sm(-0.02, -0.05, P[:, 1]) * (N[:, 1] < 0.4))[:, None]
+        c = c * (1 - labio) + np.array([0.30, 0.20, 0.095]) * (0.6 + 0.6 * al[:, None]) * labio
+        # flecha carmesí sobre el cráneo
+        fl = (sm(0.040, 0.025, np.abs(np.abs(P[:, 0]) - 0.06 - 0.17 * np.clip(0.75 - P[:, 2], 0, 1))) * (N[:, 1] > 0.3))[:, None]
+        c = c * (1 - fl) + np.array([0.170, 0.014, 0.010]) * fl
+        return dorado(c, franja(P))
+
+    def thc(P, N):
+        k = corona(P, N)
+        e, r, c = escamas(17, 0.010, None, 0.0)(P, N)
+        b, a2 = an.celdas(P + 0.02 * (np.stack([ruido(P, 5, 2, s) for s in (4, 5, 6)], 1) - 0.5), 5.2, 11)
+        g = sm(0.0, 0.020, b)
+        poro = sm(0.030, 0.018, np.linalg.norm((np.abs(P) - [0.095, 0.085, 1.075]) * [1, 1, 0.8], axis=1)) + sm(0.040, 0.025, np.linalg.norm((np.abs(P) - [0.265, 0.075, 0.70]) * [1, 1, 0.8], axis=1))
+        h = (1 - k) * e + k * (0.016 * g + 0.006 * a2) - 0.035 * np.clip(poro, 0, 1)
+        return h + (ruido(P, 40, 2, 3) - 0.5) * 0.003, np.zeros(len(P)), ((1 - k) * c + k * (0.45 + 0.6 * g)) * (1 - 0.8 * np.clip(poro, 0, 1))
+
+    D.pon(C, tcab, "esmalte", thc, 0.0095, 6200, 0.06, 3)
+    # cuernos barridos hacia atrás, del cráneo y de la quijada
+    cu_ = []
     for g in (-1, 1):
-        Q.append((E((g * 0.24, -0.09, 0.14), (0.14, 0.12, 0.24)), "jaw"))
-    D.pon(Q, lambda P, N: np.array([0.28, 0.19, 0.10]) * (0.5 + 0.8 * ruido(P, 6, 3, 2)[:, None]) * (1 - 0.75 * sm(0.3, 0.8, N[:, 1])[:, None]) + np.array([0.20, 0.01, 0.02]) * sm(0.4, 0.8, N[:, 1])[:, None], "cuero", escamas(15, 0.008), 0.0105, 2000, 0.05, 3)
-    for b_, L in (("head", [(g * 0.13, 0.0, 0.92, -0.36, 0.034) for g in (-1, 1)] + [(g * (0.17 + 0.03 * i), -0.02, 0.76 - 0.13 * i, -0.13, 0.020) for g in (-1, 1) for i in range(4)]), ("jaw", [(g * 0.10, -0.06, 0.88, 0.22, 0.026) for g in (-1, 1)] + [(g * (0.13 + 0.025 * i), -0.05, 0.72 - 0.13 * i, 0.11, 0.018) for g in (-1, 1) for i in range(4)])):
-        D.pon([(T([(x, y, z), (x * 1.06, y + l * 0.55, z + 0.03), (x * 1.0, y + l, z - 0.06)], [r, r * 0.7, 0.003], 9, 12), b_) for x, y, z, l, r in L], HUESO, "hueso", None, None, 700)
+        for x, y, z, l, r, ab, su in ((0.17, 0.22, 0.02, 0.86, 0.075, 0.30, 0.34), (0.31, 0.13, -0.12, 0.64, 0.062, 0.62, 0.12), (0.39, -0.01, -0.22, 0.46, 0.050, 0.85, -0.05), (0.38, -0.12, -0.20, 0.30, 0.036, 0.95, -0.30)):
+            p = np.array([g * x, y, z])
+            d = unit(np.array([g * ab * 0.8, su, -1.0]))
+            cu_.append((T([p - d * 0.08, p + d * l * 0.35 + [0, 0.02, 0], p + d * l * 0.7 + [0, 0.055 * l, 0], p + d * l + [0, 0.17 * l, 0]], [r, r * 0.82, r * 0.46, 0.004], 14, 26), "head"))
+    anillos = lambda P: 0.5 + 0.5 * np.sin(np.linalg.norm(P * [0.6, 0.6, 1], axis=1) * 95)
+    D.pon(cu_, lambda P, N: np.array([0.030, 0.022, 0.026]) + np.array([0.30, 0.22, 0.13]) * (sm(-0.42, -0.80, P[:, 2])[:, None] * 0.8), "hueso", lambda P, N: (0.004 * anillos(P), np.zeros(len(P)), 0.6 + 0.5 * anillos(P)), None, 1500)
+    # quijada, encías y paladar
+    Q = [(T([(0, -0.13, -0.16), (0, -0.165, 0.20), (0, -0.150, 0.60), (0, -0.105, 0.97)], [0.25, 0.235, 0.175, 0.095], 22), "jaw")]
+    Q[0][0].V[:, 1] = (Q[0][0].V[:, 1] + 0.14) * 0.52 - 0.15
     for g in (-1, 1):
-        D.luz(E((g * 0.355, 0.185, 0.42), (0.060, 0.070, 0.105)), "head")
-    D.luz(E((0, -0.04, 0.10), (0.15, 0.07, 0.22)), "head")
+        Q.append((T([(g * 0.31, -0.125, -0.12), (g * 0.275, -0.130, 0.25), (g * 0.195, -0.125, 0.62), (g * 0.085, -0.105, 0.95)], [0.062, 0.052, 0.042, 0.034], 12), "jaw"))
+    dentro = lambda P, N: (sm(0.25, 0.7, N[:, 1]) * sm(0.30, 0.24, np.abs(P[:, 0]) + 0.12 * P[:, 2]))[:, None]
+    D.pon(Q, lambda P, N: np.array([0.33, 0.225, 0.11]) * (0.55 + 0.7 * ruido(P, 6, 3, 2)[:, None]) * (1 - dentro(P, N)) + np.array([0.26, 0.020, 0.028]) * dentro(P, N), "cuero", escamas(18, 0.007), 0.0095, 2400, 0.05, 3)
+
+    def paladar(u, v):
+        x = (v - 0.5) * 2
+        z = -0.05 + 0.98 * u
+        return x * np.interp(u, [0, 0.4, 0.8, 1], [0.27, 0.23, 0.15, 0.07]), -0.085 + 0.045 * (1 - x**2), z
+
+    D.pon([(lamina(paladar, 26, 12, 0.02), "head")], (0.24, 0.018, 0.026), "cuero", lambda P, N: (0.006 * np.sin(P[:, 2] * 60), np.zeros(len(P)), np.ones(len(P))), None, 420)
+    # colmillos curvos y dos filas menores
+    for b_, L in (
+        ("head", [(g * 0.150, -0.055, 0.80, -0.44, 0.046, -0.15) for g in (-1, 1)] + [(g * (0.215 + 0.028 * i), -0.075, 0.60 - 0.12 * i, -0.10, 0.018, -0.04) for g in (-1, 1) for i in range(5)]),
+        ("jaw", [(g * 0.085, -0.095, 0.90, 0.17, 0.024, -0.05) for g in (-1, 1)] + [(g * (0.130 + 0.026 * i), -0.105, 0.77 - 0.12 * i, 0.085, 0.016, -0.03) for g in (-1, 1) for i in range(5)]),
+    ):
+        D.pon([(T([(x, y - l * 0.10, z), (x * 1.03, y + l * 0.40, z + 0.045 * abs(l) / 0.4), (x * 1.0, y + l * 0.8, z + q * 0.35), (x * 0.97, y + l, z + q)], [r, r * 0.80, r * 0.38, 0.002], 12, 20), b_) for x, y, z, l, r, q in L], lambda P, N: np.array(HUESO) * (0.75 + 0.35 * ruido(P, 9, 2, 4)[:, None]), "hueso", None, None, 900)
+    # lengua partida
+    le = [(T([(0, -0.115, 0.20), (0, -0.105, 0.70), (0, -0.110, 1.05)], [0.030, 0.026, 0.018], 10, 16), "lengua")]
+    le += [(T([(0, -0.110, 1.03), (g * 0.030, -0.105, 1.17), (g * 0.085, -0.085, 1.32)], [0.016, 0.011, 0.002], 8, 12), "lengua") for g in (-1, 1)]
+    D.pon(le, (0.20, 0.008, 0.020), "cuero", None, None, 420)
+    # ── lo que otros le dejaron: cuchillos de oro y lanzas rotas, siempre entrando hacia la cola
+    CLAVOS = [(4.4, 0.55, 0), (6.6, -0.80, 1), (7.3, 0.30, 0), (9.2, 0.95, 1), (10.6, -0.40, 0), (12.3, 0.55, 1)]
+    for s, a, tipo in CLAVOS:
+        b_ = f"s{int(round((s - 0.30) / LS)):02d}"
+        n = unit(np.array([np.sin(a), np.cos(a), 0]))
+        p = np.array([np.sin(a) * float(wx(s)), np.cos(a) * float(hy(s)), -s])
+        d = unit(n * 1.0 + np.array([0.12 * np.sin(s * 5), 0, 0.42]))
+        if tipo:
+            D.pon([(T([p - d * 0.14, p + d * 0.34, p + d * 0.78], [0.026, 0.026, 0.024], 10, 14), b_)] + [(cono(p + d * 0.76 + e * 0.012, p + d * (0.86 + 0.03 * i) + e * 0.02, 0.014, 0.003, 6), b_) for i, e in enumerate(np.array([[1, 0, 0], [-1, 0, 0.6], [0, 0, 1.0]]))], (0.10, 0.055, 0.028), "cuero", lambda P, N: (0.005 * (ruido(P * [6, 1, 6], 12, 2, 3) - 0.5), np.zeros(len(P)), np.ones(len(P))), None, 300)
+            D.pon([(T([p + d * 0.02, p + d * 0.13], [0.036, 0.036], 12, 6), b_)], ORO, "oro", cincel(), None, 120)
+        else:
+            lat = unit(np.cross(d, [0, 0, 1]))
+            D.pon([(T([p - d * 0.12, p + d * 0.16], [0.040, 0.050], 4, 6), b_), (T([p + d * 0.17 - lat * 0.12, p + d * 0.20, p + d * 0.17 + lat * 0.12], [0.020, 0.032, 0.020], 10, 10), b_), (T([p + d * 0.20, p + d * 0.46], [0.026, 0.024], 12, 8), b_), (E(p + d * 0.49, (0.040, 0.040, 0.040)), b_)], ORO, "oro", cincel(0.004, lambda P, d=d: sm(0.3, 0.1, np.abs((P @ d * 22) % 1 - 0.5))), None, 420)
+    for g in (-1, 1):
+        D.luz(E((g * 0.318, 0.135, 0.445), (0.050, 0.062, 0.088)), "head")
+    D.luz(E((0, -0.075, -0.02), (0.13, 0.05, 0.16)), "head")
+    _ = cum
     return D
 
 
@@ -1146,7 +1266,7 @@ def hacer(hid, res, salida, muestras):
         c, met = c if isinstance(c, tuple) else (c, None)
         c = np.clip(c * np.asarray(tono)[:, None], 0.002, 1)
         r = min(1.0, part["meta"] / len(F))
-        Vb, Fb, _ = an.modif(Va, F, "DECIMATE", col, ratio=r, use_collapse_triangulate=True) if r < 0.999 else (Va, F, None)
+        Vb, Fb, _ = (*part["ligera"], None) if "ligera" in part else an.modif(Va, F, "DECIMATE", col, ratio=r, use_collapse_triangulate=True) if r < 0.999 else (Va, F, None)
         Fb = an.sin_astillas(Vb, Fb)
         lo, hi = Va.min(0), Va.max(0)
         if x + hi[0] - lo[0] > 9:
