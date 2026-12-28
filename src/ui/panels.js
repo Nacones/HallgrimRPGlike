@@ -16,6 +16,8 @@ import {
 } from '../run/gear.js';
 import { UPG } from '../run/run.js';
 import { ULTS, ULT_COST } from '../combat/ultimate-rules.js';
+import { duosWith } from '../combat/duo-rules.js';
+import { SKILLS } from '../combat/skills.js';
 import { FOUR } from '../combat/set-skills.js';
 import { DYE_PRICE, RELIC_WORTH, piecePrice, pieceWorth } from '../run/economy.js';
 import { DEBT, ERRANDS } from '../run/deals.js';
@@ -51,6 +53,15 @@ const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const svg = (e, EL) =>
   `<svg viewBox="-1 -1 26 26" fill="${hex(EL[e].color)}" aria-label="${EL[e].label}"><path d="${ICON[e]}"/></svg>`;
+
+/** con qué hace dúo una habilidad, para la tienda y los dones */
+export const duoText = (c, s) =>
+  duosWith(c, s)
+    .map(
+      ([a, b, n]) =>
+        ` · Dúo ${n}: ${a === s ? `úsala justo antes de ${SKILLS[c][b].name}` : `úsala justo después de ${SKILLS[c][a].name}`}`,
+    )
+    .join('');
 
 export function createPanels({
   getRun,
@@ -654,7 +665,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
         efecto: k.desc,
         pie: k.ult
           ? 'Definitiva: seis o doce velas'
-          : `${k.vigil ? `Quema ${k.vigil / 10} velas · recarga` : 'Recarga'} ${k.cd} latidos`,
+          : `${k.vigil ? `Quema ${k.vigil / 10} velas · recarga` : 'Recarga'} ${k.cd} latidos${duoText(c, s)}`,
         precio: R.precio(k.cost),
         verbo: 'Aprender',
         extra: { sk: 1 },

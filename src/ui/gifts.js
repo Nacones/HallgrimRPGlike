@@ -1,4 +1,5 @@
 // Panel de los dones: cada habilidad es una vidriera rota y cada don entregado enciende uno de sus vidrios. La primera ventana es el oficio del campeón.
+import { duosWith } from '../combat/duo-rules.js';
 import { both, glyph, keyLabel } from './glyphs.js';
 import { twice } from './twice.js';
 import { skillDesc, skillName } from '../combat/skill-names.js';
@@ -255,7 +256,12 @@ export function pintarArbol(box, o) {
 
     if (k === 's') {
       T = nom(s);
-      d = des(s);
+      d = `${des(s)}${duosWith(c, s)
+        .map(
+          ([a, b, n, q]) =>
+            `<br><b>Dúo ${n}.</b> ${a === s ? `Úsala justo antes de ${nom(b)}` : `Úsala justo después de ${nom(a)}`}: ${q[0].toLowerCase()}${q.slice(1)}.`,
+        )
+        .join('')}`;
       sub = `${keyLabel(key(s))} · ${S.ult ? 'definitiva' : `${S.vigil ? `${S.vigil / 10} velas · ` : ''}recarga ${cd(rank(s, 'r'))} latidos`}`;
       uso = t.v ? `${CLIC}: volver a la forma original` : 'Forma original activa';
     } else if (isVariant(k)) {

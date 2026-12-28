@@ -16,6 +16,7 @@ import { fourOn, runFour } from './set-skills.js';
 import { doorPower, keepsVigil } from './vigil.js';
 import { MAESTRIA, PASO } from './talent-tree.js';
 import { oficio } from './craft.js';
+import { duoOn } from './duos.js';
 import { soulCast, soulRune } from './ultimate-rules.js';
 import { faceAim } from './targeting.js';
 import { elementColor, sfx } from '../core/feedback.js';
@@ -211,6 +212,7 @@ for (const sl of ELS) {
     }
 
     perkOnCast(el);
+    let duo = s.ult ? null : duoOn(sl);
     soulCast();
     ui.flashSkill(sl);
     sfx('cast_' + el);
@@ -272,6 +274,8 @@ for (const sl of ELS) {
         abilityKit.fury(4);
       }
 
+      duo?.();
+
       if (S.four) {
         runFour(X, sl, 0, S);
       }
@@ -310,6 +314,8 @@ for (const sl of ELS) {
           : elementColor(el),
       hit(i) {
         s.run(X, i, S);
+        duo?.();
+        duo = null;
 
         if (S.four) {
           runFour(X, sl, i, S);
