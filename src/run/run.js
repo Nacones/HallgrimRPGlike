@@ -4,6 +4,8 @@ import { FRIENDS, landOf, waiting } from '../combat/friend-rules.js';
 import { ECOS, slotsOf } from '../core/config.js';
 import { MARKS, markEnemy } from '../enemies/marked.js';
 import { godReady, loadEgypt, loadGod } from '../enemies/egypt.js';
+import { guardianReady, loadAnnwn, loadGuardian } from '../enemies/annwn.js';
+import { mud, mudPower } from './mud.js';
 import { createScenes } from './scenes.js';
 import { LEMA } from '../ui/broken-clock.js';
 import { OFICIO, PASO, gastado, nudos, traba, valida } from '../combat/talent-tree.js';
@@ -105,6 +107,8 @@ const NUEVO = () => ({
   temple: {},
   /** pieza elegida a mano para un hueco: hueco → traje */
   pone: {},
+  /** pieza que se quedó en el lodo: { slot, n }. Vuelve al vencer o al empezar de nuevo la sala */
+  hundida: null,
   /** encargo aceptado: { id, de, n }, y tiendas donde ya se trató */
   encargo: null,
   tratos: {},
@@ -195,6 +199,16 @@ const BINFO = {
     h: 'Pelea dentro de la luz. Golpea la lámpara para avivarla y castiga la cabeza cuando se clava.',
   },
   vharos: { el: 'tierra', t: 'Vharos, el Perro de las Mil Ciegas', h: '' },
+  balor: {
+    el: 'fuego',
+    t: 'Balor, el Ojo',
+    h: 'Rompe los cuatro tornos para que se le cierre el ojo. Hundido en el barro, su mirada no te mueve.',
+  },
+  morghat: {
+    el: 'tierra',
+    t: 'Mórghat, Señor del Lodo',
+    h: 'Tira de ti hacia el pecho. Tres golpes fuertes le rompen las cadenas.',
+  },
 };
 
 export const UPG = {
@@ -1801,6 +1815,7 @@ export function createRun(X) {
             pot: R.pot,
             carga: enEgipto() ? R.carga : null,
             inst: P.instantes,
+            barro: mud.on ? mud.lvl : null,
             amigo: R.espera && FRIENDS[R.espera].name,
             encargo: R.encargo && [
               ERRANDS[R.encargo.id].name,
@@ -1977,8 +1992,61 @@ export function createRun(X) {
       })
       .catch(() => {});
 
+  /** los de Annwn llegan igual: aparte, y su guardián una sala antes */
+  let annwn = false;
+  const traeAnnwn = (dios) =>
+    loadAnnwn()
+      .then(() => {
+        annwn = true;
+        return dios && loadGuardian(dios);
+      })
+      .catch(() => {});
+
+  /** lo que se dejó en el fondo vuelve a su sitio */
+  function recupera() {
+    const q = R.hundida;
+
+    if (!q) {
+      return false;
+    }
+
+    R.hundida = null;
+
+    if (!R.armario[q.n].includes(q.slot)) {
+      R.armario[q.n].push(q.slot);
+    }
+
+    stats();
+    viste();
+    return true;
+  }
+
   function enter(id, from) {
     const d = ROOMS[id];
+
+    if (d.act === 3 && (!annwn || !guardianReady(d.dios))) {
+      R.id = id;
+      espera = true;
+      panels.fade(1);
+      traeAnnwn(d.dios).then(() => {
+        espera = false;
+
+        if (!R.active || R.id !== id) {
+          return;
+        }
+
+        if (annwn && guardianReady(d.dios)) {
+          enter(id, from);
+          panels.fade(0);
+        } else {
+          ui.toast('No se pudo cargar la sala. Se vuelve a intentar');
+          X.after(3, () => R.active && enter(id, from));
+        }
+      });
+      return;
+    }
+
+    recupera();
 
     if (d.act === 2 && (!egipto || !godReady(d.dios))) {
       R.id = id;
@@ -2062,11 +2130,17 @@ export function createRun(X) {
       traeEgipto(Object.values(d.next).map((q) => ROOMS[q].dios)[0]);
     }
 
+    if (d.act === 3) {
+      traeAnnwn(Object.values(d.next).map((q) => ROOMS[q].dios)[0]);
+    }
+
     if (d.arena) {
       stage.toArena();
     } else {
       stage.show(d);
     }
+
+    mud.enter(d);
 
     R.cleared = (!d.waves && !d.boss && !d.prueba) || R.dioses.includes(d.dios);
     wave = -1;
@@ -2147,6 +2221,10 @@ export function createRun(X) {
 
     if (d.prueba) {
       prueba = PR.usar(d.prueba);
+    }
+
+    if (mud.on) {
+      ctx.zonaDmg = mudPower;
     }
 
     if (d.calma) {
@@ -2436,12 +2514,46 @@ export function createRun(X) {
     X.after(5, () => R.active && panels.victory(R));
   }
 
+  /** cayó Mórghat: diez latidos de silencio y termina la tercera tierra */
+  function finAnnwn(e) {
+    audio.setBoss?.(false);
+    ctx.dim(1);
+    ctx.slowmo(1);
+    shake(1);
+    R.cleared = true;
+    avanza();
+    R.dioses = [...new Set([...R.dioses, e.type])];
+    recuerda(e.type, WORTH.morghat);
+    const vuelve = recupera();
+    save();
+    X.after(0.25, () => R.active && P.alive && scenes.fall(e, ...ADIOS[e.type]));
+
+    if (vuelve) {
+      X.after(
+        5.5,
+        () => R.active && ui.cine.note('El lodo se abre', 'Tu pieza vuelve a la superficie'),
+      );
+    }
+
+    X.after(10, () => {
+      if (R.active && ROOMS[R.id].remate) {
+        epi = 1;
+        finCanto();
+      }
+    });
+  }
+
   /** cayó un guardián: premio, despedida y la reja que se abre */
   function caeDios(e) {
     for (const q of enemies) {
       if (!q.dead && q !== e && !q.limb) {
         X.hurt(q, 9999, { el: null, noReact: true, dot: true });
       }
+    }
+
+    if (ROOMS[R.id].remate) {
+      finAnnwn(e);
+      return;
     }
 
     audio.setBoss?.(false);
@@ -2975,6 +3087,7 @@ export function createRun(X) {
         LEC.acaba(false);
       }
 
+      mud.leave();
       quitaEntrada();
       scenes.cancel();
       ctx.dim(1);
@@ -3274,8 +3387,8 @@ export function createRun(X) {
       // al fondo de la mazmorra reaccionan antes y atacan más a la vez
       ctx.hurry = Math.min(1, i / 11);
 
-      // la copia ya trae lo suyo: ni costra ni marcas
-      if (e.type === 'caido') {
+      // la copia ya trae lo suyo, y las bestias de Annwn no lo necesitan: ni costra ni marcas
+      if (e.type === 'caido' || e.beast) {
         return;
       }
 
@@ -3734,6 +3847,35 @@ export function createRun(X) {
       save();
       paint();
     },
+    /** tras vencer a Vharos se puede seguir: la misma partida cruza al pantano */
+    aAnnwn() {
+      audio.nana?.(false, 0);
+      R.pot = R.potMax;
+      P.hp = P.maxHp;
+      R.pts += CROSSING_GIFT;
+      go(() => enter('escudos'));
+    },
+    /** hasta tres piezas puestas que se pueden dejar en el lodo */
+    sueltas: () =>
+      GEAR_ORDER.filter((s) => R.puesto[s] !== undefined)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3)
+        .map((slot) => ({ slot, name: SETS[getCls()][R.puesto[slot]].pieces[slot] })),
+    suelta(slot) {
+      const n = R.puesto[slot];
+
+      if (n === undefined) {
+        return;
+      }
+
+      R.hundida = { slot, n };
+      R.armario[n] = R.armario[n].filter((s) => s !== slot);
+      stats();
+      P.hp = Math.min(P.hp, P.maxHp);
+      viste();
+      save();
+      paint();
+    },
     /** quién espera la llamada en esta tierra */
     get espera() {
       if (R.dev) {
@@ -4089,6 +4231,8 @@ export function createRun(X) {
       if (prueba) {
         prueba.update(dt, performance.now() / 1000, st);
       }
+
+      mud.update(dt);
 
       if (!P.alive) {
         if (promptOn) {

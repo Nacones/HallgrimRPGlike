@@ -323,6 +323,10 @@ const SUN_TIER = [
   ['anubis', 'Pesador de Anubis'],
   ['hijo', 'Hijo de Sobek'],
   ['faraon', 'El Rey sin Nombre'],
+  ['ahogado', 'Ahogado con escudo'],
+  ['fatuo', 'Fuego fatuo'],
+  ['druida', 'Druida de tejo'],
+  ['sabueso', 'Sabueso de Arawn'],
 ];
 // habilidades para la guía: [nombre, 'r' esquivar | 'o' para el golpe | '' aviso, cómo responder]
 const FOE_GUIDE = {

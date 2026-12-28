@@ -730,7 +730,7 @@ export function createMenu(root, U) {
         'Invoca con Tab, abre el taller con Y y la tienda con X.',
       ).ref = 'campo';
 
-      for (const act of [1, 2]) {
+      for (const act of [1, 2, 3]) {
         const st = stageOf(roomsOf(act)[0]);
         const col = mk('div', 'dv-f f' + act, w);
         const f = mk('section', '', col);
@@ -741,7 +741,9 @@ export function createMenu(root, U) {
           'gran',
           act === 1
             ? 'Desde La Víspera, como una partida nueva.'
-            : 'Directo a la otra orilla, sin pasar por la Herida.',
+            : act === 2
+              ? 'Directo a la otra orilla, sin pasar por la Herida.'
+              : 'Directo al pantano, sin pasar por Egipto.',
         ).ref = 'fase' + act;
         const jf = mk('section', '', col, '<h3>Jefes</h3>');
         const lj = mk('div', 'dv-l', jf);

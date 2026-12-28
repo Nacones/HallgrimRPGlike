@@ -12,7 +12,7 @@ export const FRIENDS = {
 };
 
 /** en qué tierra está una sala: cada una da una llamada */
-export const landOf = (room) => (room?.act === 2 ? 2 : 1);
+export const landOf = (room) => room?.act ?? 1;
 
 /**
  * Quién espera tu llamada en esta tierra, o null. Es el último con quien se habló junto al fuego;

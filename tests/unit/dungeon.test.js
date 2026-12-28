@@ -3,6 +3,10 @@ import { test } from 'node:test';
 import { ROOMS } from '../../src/world/dungeon-rooms.js';
 
 const ENEMY_TYPES = [
+  'ahogado',
+  'fatuo',
+  'druida',
+  'sabueso',
   'ra',
   'osiris',
   'thot',

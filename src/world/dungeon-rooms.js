@@ -1,5 +1,6 @@
 // Las diecisiete salas: composición, recorrido y oleadas. Las piezas (k.*) están en stage.js.
 import { EGYPT_ROOMS } from './egypt-rooms.js';
+import { ANNWN_ROOMS } from './annwn-rooms.js';
 
 const TAU = Math.PI * 2;
 const MOON = 0x8fb6ff;
@@ -2135,4 +2136,5 @@ export const ROOMS = {
     },
   },
   ...EGYPT_ROOMS,
+  ...ANNWN_ROOMS,
 };

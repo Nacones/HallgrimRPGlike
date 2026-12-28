@@ -39,13 +39,14 @@ export const FIGHTS = [
   { name: 'Serket', room: 'garganta', act: 2 },
   { name: 'El Rey sin Nombre', room: 'campo', solo: 'faraon', act: 2, like: 'necropolis' },
   { name: 'Apofis', room: 'septima', act: 2 },
+  { name: 'Balor', room: 'ojo', act: 3 },
 ];
 
 /** Anomalías: dos se pelean ya; las otras tres solo tienen cuerpo y se ven en la galería */
 export const ANOMALIES = [
   { name: 'Anomalía', room: 'herida', act: 1 },
   { name: 'Vharos', room: 'juicio', act: 2 },
-  { name: 'Mórghat' },
+  { name: 'Mórghat', room: 'fondo', act: 3 },
   { name: 'Sílvara' },
   { name: 'Oskael' },
   { name: 'Bael-Nul' },

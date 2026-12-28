@@ -8,13 +8,19 @@ import { ULTS } from '../combat/ultimate-rules.js';
 import { applyOption } from '../core/quality.js';
 import { restartGame, returnToMenu, startGame } from '../core/session.js';
 import { EGYPT_TYPES, loadEgypt } from '../enemies/egypt.js';
+import { ANNWN_TYPES, loadAnnwn } from '../enemies/annwn.js';
 import { clearAll, spawnGroup } from '../enemies/spawner.js';
 import { setHero, switchHero } from '../player/hero-switch.js';
 import { gamepad } from '../core/gamepad.js';
 import { createUI } from './hud.js';
 
 /** los moradores de la segunda tierra se descargan la primera vez que se invocan */
-const loadFoes = (type) => (EGYPT_TYPES.includes(type) ? loadEgypt() : Promise.resolve());
+const loadFoes = (type) =>
+  EGYPT_TYPES.includes(type)
+    ? loadEgypt()
+    : ANNWN_TYPES.includes(type)
+      ? loadAnnwn()
+      : Promise.resolve();
 
 export const ui = createUI(options, {
   onSpawn: (t, n, el) =>
@@ -54,7 +60,13 @@ export const ui = createUI(options, {
     });
   },
   onControl: (a) => gamepad.setup?.(a),
-  onPanel: (k) => ({ t: game.panels.talents, m: game.panels.map, y: game.panels.workshop })[k](),
+  onPanel: (k) =>
+    ({
+      t: game.panels.talents,
+      i: game.panels.equipment,
+      m: game.panels.map,
+      y: game.panels.workshop,
+    })[k](),
   onNextPhase: () => game.run.taller.nextPhase(),
   onQuit: () => returnToMenu(),
 });

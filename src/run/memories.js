@@ -81,7 +81,7 @@ export const OATHS = {
 };
 
 /** recuerdos que deja cada cosa vencida */
-export const WORTH = { sala: 1, rey: 4, jefe: 4, dios: 5, anomalia: 15, vharos: 25 };
+export const WORTH = { sala: 1, rey: 4, jefe: 4, dios: 5, anomalia: 15, vharos: 25, morghat: 25 };
 
 /** reliquias que no salen hasta llenar su cuenco */
 export const LOCKED = {
@@ -99,7 +99,7 @@ const cleanFall = (f) =>
     ? {
         cls: String(f.cls),
         id: String(f.id),
-        act: f.act === 2 ? 2 : 1,
+        act: [2, 3].includes(f.act) ? f.act : 1,
         at: +f.at || 0,
         conj: [0, 1, 2].includes(f.conj) ? f.conj : 0,
         ropa: f.ropa,

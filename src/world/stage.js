@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V3, R, rnd, clamp, sm, vn, block, horn, xf, Bag, setSeed } from './room-geometry.js';
 import { bond, medallion, frame, pave, cut } from './stage-floor.js';
+import { ANNWN_THEMES } from './annwn-themes.js';
 import { setPools } from './water-light.js';
 import { stageFx } from './stage-effects.js';
 import { canvas } from './room-textures.js';
@@ -22,6 +23,7 @@ const G = (lift, mid, gain, sat) => ({
 const ARENISCA = [2.0, 1.46, 0.88];
 
 export const THEMES = {
+  ...ANNWN_THEMES,
   arena: {
     stone: ARENISCA,
     egypt: true,

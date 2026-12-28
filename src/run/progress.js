@@ -5,13 +5,17 @@ import { ROOMS } from '../world/dungeon-rooms.js';
 export const STAGES = [
   { act: 1, name: 'La mazmorra', from: 1, to: 8 },
   { act: 2, name: 'La tierra del sol', from: 8, to: 15 },
+  { act: 3, name: 'Annwn', from: 15, to: 20 },
 ];
 
 /**
  * Fuerza de cada nivel (la posición 1 es el nivel 1). La vida y el daño se miden por ella:
  * se sube menos veces, así que cada subida pesa más.
  */
-const VIGOR = [0, 1, 3, 5, 6.5, 8.5, 10, 11.2, 12, 13, 14, 14.8, 15.6, 16.4, 17.2, 18];
+const VIGOR = [
+  0, 1, 3, 5, 6.5, 8.5, 10, 11.2, 12, 13, 14, 14.8, 15.6, 16.4, 17.2, 18, 18.8, 19.6, 20.4, 21.2,
+  22,
+];
 
 export const vigorOf = (level) => VIGOR[Math.max(1, Math.min(VIGOR.length - 1, level))];
 
@@ -32,7 +36,7 @@ export const stageOf = (id) => STAGES.find((s) => s.act === (ROOMS[id]?.act ?? 1
 /** cuánto pesa cada sala dentro de su tierra */
 export function weightOf(d) {
   // la primera pelea del juego deja un nivel entero: enseña qué es subir
-  if (d.act !== 2 && d.at[1] === 1) {
+  if ((d.act ?? 1) === 1 && d.at[1] === 1) {
     return 1.9;
   }
 

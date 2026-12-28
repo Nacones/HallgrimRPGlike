@@ -821,6 +821,28 @@
   font: 700 16px/1 var(--texto);
   color: #ffe2a0;
 }
+.hgp-hud .lodo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 12px;
+  font: 700 16px/1 var(--texto);
+  color: #d9c7a4;
+}
+.hgp-hud .lodo i {
+  width: 11px;
+  height: 14px;
+  border: 1.6px solid #a98a5c;
+  border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%;
+}
+.hgp-hud .lodo.n1 i:first-child,
+.hgp-hud .lodo.n2 i {
+  background: #8a5f30;
+  border-color: #e0b878;
+}
+.hgp-hud .lodo.n2 {
+  color: #ffd9a0;
+}
 .hgp-hud .peso {
   display: inline-flex;
   align-items: center;

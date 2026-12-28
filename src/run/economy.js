@@ -5,7 +5,7 @@ import { weightOf } from './progress.js';
 /** lo que se lleva al empezar: una habilidad o dos piezas de traje */
 export const START_GOLD = 130;
 /** bolsa de cada tramo, de tienda a tienda. Tras la última no queda dónde gastar. Lo que falta lo ponen las puertas (paths.js) */
-export const PURSES = [310, 610, 430, 540, 500, 0];
+export const PURSES = [310, 610, 430, 540, 500, 0, 420, 0];
 /** parte de la bolsa de una sala que sueltan sus enemigos; el resto llega al dejarla en paz */
 const FIGHT = 0.7;
 
@@ -31,20 +31,22 @@ export const LEG = {};
 
   for (const [id, d] of Object.entries(ROOMS)) {
     const at = ((d.act ?? 1) - 1) * 100 + d.at[1];
-    const q = (steps[at] ??= { ids: [], w: 0, shop: false });
+    const q = (steps[at] ??= { ids: [], w: 0, shop: false, land: d.act });
     q.ids.push(id);
     q.w = Math.max(q.w, weightOf(d));
     q.shop ||= !!d.shop;
   }
 
   const legs = [];
+  let at3 = 0;
 
   for (const q of steps) {
     if (!q) {
       continue;
     }
 
-    if (q.shop || !legs.length) {
+    // Annwn abre cuenta aunque su tienda quede más adentro
+    if (q.shop || !legs.length || (q.land === 3 && at3++ === 0)) {
       legs.push([]);
     }
 
