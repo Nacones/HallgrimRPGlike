@@ -1,9 +1,9 @@
 // YSOLDE, Reina del Invierno (jefe). Su égida de escarcha solo cae si llevas la Brasa Eterna a los tres braseros apagados, mientras el frío te muerde lejos del fuego.
-import { BOSSES } from '../../data/bosses-data.js';
+import { JEFES } from '../../data/jefes-data.js';
 import { K, V3, rnd } from '../shared/foe-kit.js';
 
 const TAU = Math.PI * 2;
-const D = BOSSES.reina;
+const D = JEFES.reina;
 const I = {
   hip: [0, -0.02, 0],
   hipR: [0, -0.2, 0.02],

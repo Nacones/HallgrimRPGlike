@@ -1,10 +1,10 @@
 // VÖRNIR, el Coloso de Basalto (jefe). Su armadura lo hace inmune: hay que esquivar su embate junto a un pilar agrietado para que se estrelle. Tres choques la destrozan.
 import { atEdge } from '../../core/area.js';
-import { BOSSES } from '../../data/bosses-data.js';
+import { JEFES } from '../../data/jefes-data.js';
 import { K, V3, rnd } from '../shared/foe-kit.js';
 
 const TAU = Math.PI * 2;
-const D = BOSSES.coloso;
+const D = JEFES.coloso;
 
 const G = (h, d, sep = 0.34) => {
   const l = Math.hypot(...d) || 1;

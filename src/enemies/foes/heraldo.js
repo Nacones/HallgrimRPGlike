@@ -1,10 +1,10 @@
 // ÓSK, el Astrónomo Ciego (jefe). Su velo estelar se rompe pisando los sellos del suelo en el orden que muestran las estrellas sobre su cabeza.
 import { keepInside } from '../../core/area.js';
-import { BOSSES } from '../../data/bosses-data.js';
+import { JEFES } from '../../data/jefes-data.js';
 import { K, V3, rnd } from '../shared/foe-kit.js';
 
 const TAU = Math.PI * 2;
-const D = BOSSES.heraldo;
+const D = JEFES.heraldo;
 const I = {
   hip: [0, 0.1, 0],
   hipR: [0.02, 0.05, 0],

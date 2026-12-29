@@ -748,14 +748,15 @@ def guardar(nom, C, P, armas, meta, op):
 
     col = base.limpiar("moradores")
     B = base.BONES
-    rest = {b: C.J[b].round(4).tolist() for b in B}
+    J2 = getattr(C, "J2", C.J)  # reposo final, si el cuerpo se llevó a otras medidas
+    rest = {b: J2[b].round(4).tolist() for b in B}
     bones = list(B)
     ext = {}
     for q in armas:
         b = q.hueso_arma
         if b not in ext:
             s = b[-1]
-            ext[b] = C.J["laL"] * 0.25 + C.J["haL"] * 0.75 if b == "shd" else C.J["ha" + s] + unit(C.J["ha" + s] - C.J["la" + s]) * 0.07
+            ext[b] = J2["laL"] * 0.25 + J2["haL"] * 0.75 if b == "shd" else J2["ha" + s] + unit(J2["ha" + s] - J2["la" + s]) * 0.07
             bones.append(b)
     area = lambda p: sum(np.linalg.norm(np.cross(p.V[f[1]] - p.V[f[0]], p.V[f[2]] - p.V[f[0]])) for f in p.F)
     todas = P + armas
@@ -766,7 +767,9 @@ def guardar(nom, C, P, armas, meta, op):
         arma = p in armas
         V0 = p.V + (ext[p.hueso_arma] if arma else 0)
         q = Pieza(V0, p.F)
-        V, F = aligera(q, max(40, int(meta * 1.75 * w)), col)
+        nt = sum(len(f) - 2 for f in p.F)
+        # `entero`: lo de caras planas no se recorta, que perdería el canto
+        V, F = aligera(q, 10**9 if op.get("entero") and (nt < 1500 or getattr(p, "entera", False)) else max(40, int(meta * 1.75 * w)), col)
         ok = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1) > 1e-9
         F = F[ok]
         if getattr(p, "roto", 0):  # bajos comidos por el tiempo
@@ -788,7 +791,8 @@ def guardar(nom, C, P, armas, meta, op):
                 W[:, bones.index(d)] += g[:, j]
         c = color(Pieza(V, []).de(p.mat, p.col, "x") if False else _con(p, i), V)
         N = normales(V, F, 30 if arma else 46)
-        grupos.setdefault("weapon" if arma and p.hueso_arma != "shd" else "shield" if arma else {"cuerpo": "body", "cabeza": "head"}.get(p.hueco, "gear"), []).append((V, F, N, W, c, RUG[p.mat], MET[p.mat], p.em))
+        em = p.em if getattr(p, "emv", None) is None else p.emv[i]
+        grupos.setdefault(getattr(p, "grupo", None) or ("weapon" if arma and p.hueso_arma != "shd" else "shield" if arma else {"cuerpo": "body", "cabeza": "head"}.get(p.hueco, "gear")), []).append((V, F, N, W, c, RUG[p.mat], MET[p.mat], em))
     # sombra propia: todas las piezas a la vez
     VV, FF, n = [], [], 0
     for g in grupos.values():
@@ -802,7 +806,7 @@ def guardar(nom, C, P, armas, meta, op):
         Q = []
         for V, F, N, W, c, ru, me, em in L:
             v = F.ravel()
-            Q.append(np.c_[V[v], N.reshape(-1, 3), W[v], c[v], np.tile([ru, me, em], (len(v), 1))])
+            Q.append(np.c_[V[v], N.reshape(-1, 3), W[v], c[v], np.full(len(v), ru), np.full(len(v), me), np.full(len(v), em) if np.isscalar(em) else np.asarray(em)[v]])
         Q = np.concatenate(Q)
         k = np.c_[np.round(Q[:, :3] * 2e4), np.round(Q[:, 3:6] * 24)].astype(int)
         _, ini, inv = np.unique(k, axis=0, return_index=True, return_inverse=True)
