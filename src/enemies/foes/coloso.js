@@ -644,10 +644,10 @@ export default {
       run(e, ctx) {
         e.at(0.92, () => {
           e.slam(e.pos.clone(), 3);
-          const n = 5 + e.phase * 3;
+          const n = 3 + Math.ceil(e.phase * 1.5);
 
           for (let i = 0; i < n; i++) {
-            e.after(i * 0.16, () => {
+            e.after(i * 0.3, () => {
               const c = e.aim(30, i % 2 ? 0.55 : 0);
               const a = rnd(0, TAU);
               const r = i % 3 ? rnd(1.5, 5.5) : 0;

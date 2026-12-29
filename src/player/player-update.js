@@ -1,4 +1,5 @@
 // Actualización del jugador en cada paso: movimiento, acción en curso, embestidas y recursos.
+import { stepPosture } from '../combat/posture.js';
 import { angleDelta, clamp } from '../core/math.js';
 import { CFG, HERO_IDS } from '../core/config.js';
 import {
@@ -140,6 +141,7 @@ export function updatePlayer(dt, rdt) {
   }
 
   player.groundT = Math.max(0, player.groundT - dt);
+  stepPosture(player, dt);
 
   player.bashCd = Math.max(0, player.bashCd - dt);
 
@@ -156,9 +158,14 @@ export function updatePlayer(dt, rdt) {
 
   player.mute = Math.max(0, player.mute - dt);
 
-  if (player.stealth > 0 && (player.stealth -= dt) <= 0) {
-    player.stealth = 0;
-    game.hero.setAlpha?.(1);
+  player.stealth = Math.max(0, player.stealth - dt);
+
+  // quien no está oculto se ve entero, lo haya destapado lo que sea
+  if (!player.stealth && player.alive && !player.cine && game.hero.alpha < 1) {
+    game.hero.setAlpha(1);
+  }
+
+  if (!player.stealth && buffs.has('stealth')) {
     buffs.delete('stealth');
   }
 

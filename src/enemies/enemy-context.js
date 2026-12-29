@@ -136,6 +136,7 @@ Object.assign(enemyContext, {
       o.e,
       null,
       o.unblockable,
+      o.sky,
     );
 
     if (ground && heavy && res === 'hit') {

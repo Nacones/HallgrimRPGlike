@@ -1528,7 +1528,7 @@ class Enemy {
     });
     this.props.drop(kind, pos.x, pos.z, delay, scale);
     this.after(delay, () => {
-      this.area({ shape: 'circle', pos, r, dmg, heavy, unblockable });
+      this.area({ shape: 'circle', pos, r, dmg, heavy, unblockable, sky: true });
       const f = this.ctx?.fx;
       const q = V(pos.x, 0.04, pos.z);
       f?.burst?.(kind === 'rock' ? 'stone' : 'sparks', q, UP, 1.1 * scale);
@@ -2560,13 +2560,16 @@ class Enemy {
         return h.fwd ? p.addScaledVector(this.dir, h.fwd) : p;
       };
 
-      if (h.tele) {
-        const t0 = Math.max(0, h.t - h.tele);
+      // todo golpe pesado se anuncia: clara si se puede parar, roja si solo cabe esquivar
+      const warn = h.tele ?? ((h.heavy && this.tier >= 2) || h.r > 2.4 ? Math.min(0.55, h.t) : 0);
+
+      if (warn) {
+        const t0 = Math.max(0, h.t - warn);
         let H = null;
         this.at(t0, () => {
           H = this.tele(h.shape && h.shape !== 'melee' ? h.shape : 'cone', fp(), {
             dir: this.dir,
-            r: h.r ?? h.range,
+            r: h.r ?? (h.range ?? 0) + 0.2,
             r0: h.r0,
             len: h.len,
             w: h.w,

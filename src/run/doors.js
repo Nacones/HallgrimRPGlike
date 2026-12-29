@@ -1,12 +1,8 @@
-// Las tres puertas en el mundo: arcos de piedra que se alzan frente a la salida, cada uno con su premio dentro y su cartel encima.
+// Las tres puertas: están en el muro desde que se entra, cerradas. Al dejar la sala en paz suben las rejas y cada una enseña su premio.
 import * as THREE from 'three';
-import { Bag, block, setSeed, xf } from '../world/room-geometry.js';
 import { ROOMS } from '../world/dungeon-rooms.js';
 import { PRIZES, RISKS } from './paths.js';
 import { PRIZE_ART } from '../ui/door-art.js';
-
-const GAP = 3.3;
-const DEEP = 3.9;
 
 const veil = (color) =>
   new THREE.ShaderMaterial({
@@ -33,54 +29,21 @@ void main(){vec2 p=(vUv-.5)*vec2(1.5,2.3);float r=length(p),a=atan(p.y,p.x);
     side: THREE.DoubleSide,
   });
 
-export function createDoors(X, { cross, layer }) {
-  const { P, V, scene, room, fx, sfx, shake, toScreen } = X;
+export function createDoors(X, { cross, layer, stage }) {
+  const { P, V, scene, fx, sfx, shake, toScreen } = X;
   const root = new THREE.Group();
   root.name = 'puertas';
   root.visible = false;
   scene.add(root);
 
-  const arch = (i) => {
+  // el velo que llena el vano cuando sube la reja, con el color de lo que paga
+  const veilAt = () => {
     const g = new THREE.Group();
-    const bag = Bag();
-    setSeed(211 + i * 17);
-
-    for (const s of [-1, 1]) {
-      let y = 0;
-
-      for (let k = 0; k < 4; k++) {
-        const h = 0.66 - k * 0.03;
-        bag.add(
-          'wall',
-          block(0.52 - k * 0.03, h, 0.58 - k * 0.03, { b: 0.07, amp: 0.045 }),
-          xf(s * (0.98 + (k % 2) * 0.03), y + h / 2, 0, k * 0.09 * s, 0, s * 0.012 * k),
-          { tint: 1.08 },
-        );
-        y += h - 0.02;
-      }
-    }
-
-    bag.add(
-      'wall',
-      block(2.72, 0.44, 0.7, { b: 0.09, amp: 0.05 }),
-      xf(0, 2.68, 0, 0, 0, i % 2 ? 0.022 : -0.018),
-      { tint: 1.14 },
-    );
-    bag.add('wall', block(0.62, 0.34, 0.76, { b: 0.08, amp: 0.03 }), xf(0, 2.98, 0), { tint: 1.2 });
-    bag.add('wall', block(2.5, 0.12, 0.95, { b: 0.04, amp: 0.02 }), xf(0, 0.02, 0), { tint: 0.95 });
-    bag.build(g, room.mats);
-    g.traverse((o) => {
-      if (o.isMesh) {
-        o.layers.disable(5);
-        o.castShadow = o.receiveShadow = true;
-        o.userData.keep = true;
-      }
-    });
     const m = veil(0xffffff);
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.44), m);
-    plane.position.y = 1.28;
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(2, 3.45), m);
+    plane.position.y = 1.7;
     g.add(plane);
-    const disc = new THREE.CircleGeometry(1.9, 32).rotateX(-Math.PI / 2);
+    const disc = new THREE.CircleGeometry(2.1, 32).rotateX(-Math.PI / 2);
     // luz que se apaga hacia fuera: blanco en el centro, negro en el borde
     disc.setAttribute(
       'color',
@@ -99,56 +62,20 @@ export function createDoors(X, { cross, layer }) {
         blending: THREE.AdditiveBlending,
       }),
     );
-    glow.position.set(0, 0.07, 0.5);
+    glow.position.set(0, 0.07, 1.5);
     g.add(glow);
     root.add(g);
     const tag = document.createElement('div');
     tag.className = 'pt';
     tag.hidden = true;
     layer.append(tag);
-    return { g, m, glow, tag, k: 0, c: [-1, 1].map(() => ({ x: 0, z: 0, r: 0.42 })) };
+    return { g, m, plane, glow, tag, k: 0, gate: null };
   };
 
-  const A = [0, 1, 2].map(arch);
+  const A = [0, 1, 2].map(veilAt);
   let list = [];
   let near = -1;
   let gone = false;
-
-  const free = (x, z, r) =>
-    !room.colliders.some((c) => Math.hypot(c.x - x, c.z - z) < (c.r || 0) + r);
-
-  /** sitio para los tres arcos: en fila frente al muro del fondo, donde no estorben */
-  function place(d) {
-    let best = null;
-
-    for (let z = -d.hz + 2.2; z < -d.hz + 6.5; z += 0.4) {
-      for (let x = 0; x < d.hx - GAP - 1; x += 0.4) {
-        for (const s of x ? [-1, 1] : [1]) {
-          const cx = x * s;
-          let bad = 0;
-
-          for (const k of [-1, 0, 1]) {
-            for (const [ox, oz] of [
-              [0, 0],
-              [-1, 0],
-              [1, 0],
-              [0, 1.3],
-            ]) {
-              bad += free(cx + k * GAP + ox, z + oz, 0.45) ? 0 : 1;
-            }
-          }
-
-          const cost = bad * 4 + x * 0.6 + (z + d.hz) * 0.5;
-
-          if (!best || cost < best.cost) {
-            best = { x: cx, z, cost };
-          }
-        }
-      }
-    }
-
-    return best;
-  }
 
   const css = (p) => '#' + p.color.toString(16).padStart(6, '0');
 
@@ -187,41 +114,38 @@ export function createDoors(X, { cross, layer }) {
       return list.length > 0;
     },
     get list() {
-      return list.map((o, i) => ({ ...o, x: A[i].g.position.x, z: A[i].g.position.z }));
+      return list.map((o, i) => ({ ...o, x: A[i].gate.pos.x, z: A[i].gate.pos.z }));
     },
-    /** alza los arcos. `ahead(to)`: premios que hay detrás de la puerta siguiente */
-    rise(doors, d, ahead) {
+    /** abre las tres rejas del muro. `ahead(to)`: premios que hay detrás de la puerta siguiente */
+    rise(doors, ahead) {
       list = doors;
       beyond = ahead;
       told = null;
       gone = false;
-      const at = place(d);
       root.visible = true;
 
       list.forEach((o, i) => {
         const a = A[i];
+        const q = stage().gates[`p${i}`];
+        const color = PRIZES[o.prize].color;
+        a.gate = q;
         a.k = 0;
-        a.g.position.set(at.x + (i - 1) * GAP, -DEEP, at.z);
-        a.m.uniforms.uC.value.setHex(PRIZES[o.prize].color);
-        a.glow.material.color.setHex(PRIZES[o.prize].color);
+        // el velo queda detrás de la reja, dentro del grueso del muro
+        a.g.position.set(q.pos.x, 0, q.pos.z);
+        a.g.rotation.y = q.s === 'n' ? 0 : Math.PI / 2;
+        a.g.translateZ(-1.65);
+        a.plane.scale.x = q.w;
+        a.m.uniforms.uC.value.setHex(color);
+        a.glow.material.color.setHex(color);
         write(o, i);
-        a.c.forEach((c, k) => {
-          c.x = a.g.position.x + (k ? 1 : -1) * 1.0;
-          c.z = at.z;
-          room.colliders.push(c);
-        });
-        fx.ring?.(V(a.g.position.x, 0.06, at.z), {
-          color: PRIZES[o.prize].color,
-          r0: 0.3,
-          r1: 2.2,
-          dur: 0.9,
-        });
+        q.open = true;
+        fx.ring?.(V(q.pos.x, 0.06, q.pos.z), { color, r0: 0.3, r1: 2.2, dur: 0.9 });
       });
 
-      sfx('quake', V(at.x, 0, at.z), { vol: 0.7 });
+      sfx('quake', V(A[1].gate.pos.x, 0, A[1].gate.pos.z), { vol: 0.7 });
       shake(0.35);
     },
-    /** cambia los premios sin volver a alzar los arcos */
+    /** cambia los premios sin volver a abrir las rejas */
     swap(doors) {
       list = doors;
       told = null;
@@ -240,16 +164,9 @@ export function createDoors(X, { cross, layer }) {
 
       for (const a of A) {
         a.tag.hidden = true;
-        a.c.forEach((c) => {
-          const i = room.colliders.indexOf(c);
-
-          if (i >= 0) {
-            room.colliders.splice(i, 1);
-          }
-        });
       }
     },
-    /** ¿está el campeón junto a los arcos? */
+    /** ¿está el campeón junto a las puertas? */
     close: () => near >= 0,
     update(dt, t, quiet) {
       if (!list.length) {
@@ -260,8 +177,8 @@ export function createDoors(X, { cross, layer }) {
       let nd = 3.6;
 
       list.forEach((_, i) => {
-        const p = A[i].g.position;
-        const q = Math.hypot(P.pos.x - p.x, P.pos.z - p.z - 0.6);
+        const p = A[i].gate.pos;
+        const q = Math.hypot(P.pos.x - p.x, P.pos.z - p.z);
 
         if (q < nd) {
           nd = q;
@@ -277,8 +194,7 @@ export function createDoors(X, { cross, layer }) {
         const a = A[i];
         a.k = Math.min(1, a.k + dt / (0.85 + i * 0.18));
         const e = 1 - Math.pow(1 - a.k, 3);
-        const p = a.g.position;
-        p.y = -DEEP * (1 - e);
+        const p = a.gate.pos;
         const u = a.m.uniforms;
         u.uT.value = t + i * 7;
         u.uK.value += ((near === i ? 1 : 0) - u.uK.value) * Math.min(1, dt * 8);
@@ -286,7 +202,7 @@ export function createDoors(X, { cross, layer }) {
         a.tag.hidden = quiet || a.k < 0.6;
 
         if (!a.tag.hidden) {
-          const s = toScreen(V(p.x, 1.45, p.z));
+          const s = toScreen(V(a.g.position.x, 2.05, a.g.position.z));
           a.tag.classList.toggle('cerca', near === i);
           a.tag.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-50%)`;
         }
@@ -299,8 +215,8 @@ export function createDoors(X, { cross, layer }) {
           !gone &&
           !quiet &&
           a.k >= 1 &&
-          Math.abs(P.pos.x - p.x) < 0.75 &&
-          Math.abs(P.pos.z - p.z) < 0.5
+          a.gate.k > 0.6 &&
+          Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 1
         ) {
           gone = true;
           cross(o);
@@ -310,7 +226,6 @@ export function createDoors(X, { cross, layer }) {
     /** para compilar los materiales antes de jugar */
     ver(v) {
       root.visible = v;
-      A.forEach((a) => (a.g.position.y = 0));
     },
   };
   return api;

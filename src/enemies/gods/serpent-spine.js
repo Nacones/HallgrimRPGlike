@@ -7,6 +7,7 @@ const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const table = (xs, ys) => (x) => {
   let i = 1;
 
@@ -239,6 +240,45 @@ export function createSpine({ n, seg, first, xs, half }) {
 
           out[i].add(slip[i].multiplyScalar(fade * smooth(-1, 6, i)));
         }
+      }
+
+      // ningún hueso se dobla más de lo que da el lomo ni cambia de largo, venga de donde venga el trazado
+      t.copy(face).negate();
+      x.copy(out[0]);
+
+      for (let i = 0; i <= n; i++) {
+        const from = i ? out[i - 1] : head;
+        const long = i ? seg : first;
+        u.subVectors(i ? out[i] : x, from);
+        u.normalize();
+        const most = i < 6 ? 0.5 : i > n * 0.8 ? 0.55 : 0.4;
+        const w = Math.acos(clamp(u.dot(t), -1, 1));
+
+        if (w > most) {
+          y.copy(u).addScaledVector(t, -u.dot(t));
+
+          // media vuelta exacta: rodea por un lado, sin partirse
+          if (y.lengthSq() < 1e-4) {
+            y.set(t.z, 0.2, -t.x);
+          }
+
+          y.normalize();
+          u.copy(t).multiplyScalar(Math.cos(most)).addScaledVector(y, Math.sin(most));
+        }
+
+        out[i].copy(from).addScaledVector(u, long);
+        const low = tall(first + i * seg);
+
+        // la panza no atraviesa el suelo: lo que no baja, lo avanza
+        if (out[i].y < low && from.y >= low - 0.05) {
+          const drop = clamp(from.y - low, 0, long);
+          const side = Math.sqrt(long * long - drop * drop);
+          y.set(u.x, 0, u.z);
+          y.lengthSq() > 1e-5 ? y.normalize() : y.set(t.x, 0, t.z).normalize();
+          out[i].set(from.x + y.x * side, from.y - drop, from.z + y.z * side);
+        }
+
+        t.subVectors(out[i], from).normalize();
       }
 
       last ??= out.map(() => V());

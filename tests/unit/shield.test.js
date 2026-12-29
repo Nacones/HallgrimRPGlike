@@ -15,17 +15,17 @@ test('el escudo siempre es de un elemento que el campeón tiene', () => {
   assert.equal(shieldElement('mago', { fuego: true, hielo: true }, 'hielo', 0), 'hielo');
 });
 
-test('solo su elemento hace daño con el escudo puesto', () => {
-  assert.equal(throughShield('fuego', { el: 'hielo' }).dmg, 0);
-  assert.equal(throughShield('fuego', { el: 'hielo' }).chip, 0);
-  assert.ok(throughShield('fuego', { el: 'fuego' }).dmg > 0);
-  assert.equal(throughShield('fuego', { rx: true }).dmg, 0);
+test('su elemento hace el daño entero; los demás golpes, un 20 % menos', () => {
+  assert.equal(throughShield('fuego', { el: 'fuego' }).dmg, 1);
+  assert.equal(throughShield('fuego', { el: 'hielo' }).dmg, 0.8);
+  assert.equal(throughShield('fuego', { basic: true }).dmg, 0.8);
 });
 
-test('los básicos lo desgastan, pero la habilidad justa es mucho más rápida', () => {
+test('los básicos rompen el escudo sin ayuda, y la habilidad justa es mucho más rápida', () => {
   const n = shieldOf(3);
-  const skill = Math.ceil(n / throughShield('luz', { el: 'luz' }).chip);
-  const basic = Math.ceil(n / throughShield('luz', { basic: true }).chip);
-  assert.ok(skill <= 3);
-  assert.ok(basic > skill * 4 && basic < 40);
+  const hits = (o) => Math.ceil(n / throughShield('luz', o).chip);
+  assert.ok(hits({ el: 'luz' }) <= 3);
+  assert.ok(hits({ basic: true }) <= 16);
+  assert.ok(hits({ basic: true }) >= hits({ el: 'luz' }) * 4);
+  assert.ok(hits({ el: 'luz' }) < hits({ el: 'hielo' }));
 });

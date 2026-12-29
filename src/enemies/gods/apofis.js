@@ -63,6 +63,8 @@ export class Apofis extends God {
     this.bowTo = 0;
     this.backTo = 0;
     this.gulp = -1;
+    /** cabeza de tres metros: el retrato se toma de más lejos */
+    this.big = true;
     this.lastRy = 0;
     this.spin = 1;
     this.cruise = 5;

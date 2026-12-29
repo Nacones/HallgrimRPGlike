@@ -736,6 +736,7 @@ export function createRun(X) {
   const masAlla = (to) => (lleno('vista') ? premiosDe(to).map((q) => q.prize) : null);
   const puertas = createDoors(X, {
     layer: X.ui.cine.layer,
+    stage: () => stage.cur,
     cross(o) {
       sfx('swap');
       R.paso = { prize: o.prize, to: o.to, risk: o.risk, n: o.n };
@@ -743,13 +744,13 @@ export function createRun(X) {
     },
   });
 
-  /** abre la salida: tres puertas si lo de delante se elige, la reja si no */
+  /** abre la salida: las tres rejas si lo de delante se elige, la única si no */
   function salida() {
     const d = ROOMS[R.id];
     const L = premiosDe(R.id);
 
     if (L.length) {
-      puertas.rise(L, d, masAlla);
+      puertas.rise(L, masAlla);
       return true;
     }
 
@@ -1041,7 +1042,7 @@ export function createRun(X) {
     ecoListo();
     save();
     panels.banner(
-      cantoDe(R.id) || (elige ? 'Tres puertas' : 'La reja se abre'),
+      cantoDe(R.id) || (elige ? 'Se abren las tres' : 'La reja se abre'),
       elige
         ? 'Cada una enseña lo que paga. Cruza una'
         : d.exits.length > 1
@@ -1622,14 +1623,14 @@ export function createRun(X) {
           title: e.costra > 0 ? `Escudo de ${EL[shieldEl(e)].label}` : 'Sin escudo',
           todo:
             e.costra > 0
-              ? `Solo le hace daño ${EL[shieldEl(e)].label}: rómpele el escudo`
+              ? `Rómpele el escudo: con ${EL[shieldEl(e)].label} cae antes y estalla`
               : 'Ahora sí le duele: ¡golpéalo!',
           step: '',
           tone: e.costra > 0 ? '' : 'bien',
         }),
         hud: () =>
           (e.costra > 0
-            ? `Escudo de ${EL[shieldEl(e)].label}: usa ese mismo elemento`
+            ? `Escudo de ${EL[shieldEl(e)].label}: su elemento lo rompe antes`
             : 'Sin escudo: ¡golpea!') + (foe?.potion ? ' · Le queda un frasco' : ''),
         update(dt) {
           if (e.costra > 0) {
@@ -2618,7 +2619,7 @@ export function createRun(X) {
           abierta = true;
 
           sfx('quake', P.pos);
-          ui.toast(salida() ? 'Tres puertas se alzan' : 'La reja está abierta');
+          ui.toast(salida() ? 'Las tres rejas suben' : 'La reja está abierta');
         };
         scenes.fall(e, a[0], a[1], abre);
         // si algo corta la escena, la reja se abre igual
@@ -2719,11 +2720,17 @@ export function createRun(X) {
     return e;
   }
 
+  /** lo deshace del todo, lleve escudo o protección */
+  const acaba = (e) => {
+    e.hp = 1;
+    e.costra = 0;
+    X.hurt(e, 99, { el: null, noReact: true, dot: true, pierceWard: true });
+  };
+
   const barre = () => {
     for (const e of enemies) {
       if (e.add && !e.dead) {
-        e.hp = 1;
-        X.hurt(e, 9, { el: null, noReact: true, dot: true });
+        acaba(e);
       }
     }
   };
@@ -2780,10 +2787,16 @@ export function createRun(X) {
     const dx = P.pos.x - e.pos.x;
     const dz = P.pos.z - e.pos.z;
     const b = Math.atan2(dx, dz) + 0.36 + k * 0.36;
-    const D = (3.6 + h * 1.25) * (1.12 - k * 0.16);
+    // el retrato sigue a la cara de verdad, esté donde esté: alzada, agachada o fuera de su sitio
+    const cara = e.B?.head?.getWorldPosition(V()) ?? V(e.pos.x, h * 0.8, e.pos.z);
+    ent.cara = ent.cara ? ent.cara.lerp(cara, 1 - Math.exp(-dt * 5)) : cara;
+    const top = Math.max(h, ent.cara.y + 0.7);
+    const D = Math.max(3.6 + h * 1.25, top * 1.3 + 4.4 + (e.big ? 3 : 0)) * (1.12 - k * 0.16);
+    const mx = e.pos.x + (ent.cara.x - e.pos.x) * 0.75;
+    const mz = e.pos.z + (ent.cara.z - e.pos.z) * 0.75;
     X.CAM.cine = {
-      p: V(e.pos.x + Math.sin(b) * D, h * (0.42 + k * 0.22), e.pos.z + Math.cos(b) * D),
-      l: V(e.pos.x, h * 0.62, e.pos.z),
+      p: V(mx + Math.sin(b) * D, Math.max(0.7, top * (0.5 + k * 0.22)), mz + Math.cos(b) * D),
+      l: V(mx, top * 0.68, mz),
       cut: a === 0 || t < 0.1,
       fov: 36,
       in: 0.5,
@@ -4355,8 +4368,7 @@ export function createRun(X) {
         if (prueba.lleno()) {
           for (const e of enemies) {
             if (!e.dead) {
-              e.hp = 1;
-              X.hurt(e, 9, { el: null, noReact: true, dot: true });
+              acaba(e);
             }
           }
 

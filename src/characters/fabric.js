@@ -22,9 +22,36 @@ const TORSO = [
  * drag: aire · damp: freno (1/s) · wind: brisa · squash: resistencia a arrugarse · bend: a doblarse
  */
 const KINDS = {
-  skirt: { carry: 0.78, shape: 46, plumb: 0.55, drag: 1.1, damp: 2.8, wind: 0.5, squash: 0.5, bend: 0.4 },
-  robe: { carry: 0.74, shape: 28, plumb: 0.65, drag: 1.3, damp: 2.4, wind: 0.7, squash: 0.45, bend: 0.35 },
-  cape: { carry: 0.72, shape: 22, plumb: 0.9, drag: 1.4, damp: 1.9, wind: 1.1, squash: 0.6, bend: 0.5 },
+  skirt: {
+    carry: 0.78,
+    shape: 46,
+    plumb: 0.55,
+    drag: 1.1,
+    damp: 2.8,
+    wind: 0.5,
+    squash: 0.5,
+    bend: 0.4,
+  },
+  robe: {
+    carry: 0.74,
+    shape: 28,
+    plumb: 0.65,
+    drag: 1.3,
+    damp: 2.4,
+    wind: 0.7,
+    squash: 0.45,
+    bend: 0.35,
+  },
+  cape: {
+    carry: 0.72,
+    shape: 22,
+    plumb: 0.9,
+    drag: 1.4,
+    damp: 1.9,
+    wind: 1.1,
+    squash: 0.6,
+    bend: 0.5,
+  },
 };
 
 const COLS = 24;

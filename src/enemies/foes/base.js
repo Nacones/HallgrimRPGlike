@@ -1,7 +1,6 @@
 // Enemigos base: draugr (melee), brujo arquero (archer) y coloso (brute).
 import { atEdge } from '../../core/area.js';
 import { K, V3, rnd, deaths, getups } from '../shared/foe-kit.js';
-import { only } from '../shared/ground.js';
 import { ENEMIES } from '../../data/enemies-data.js';
 import { OFF as O } from '../../characters/rig.js';
 
@@ -1006,21 +1005,30 @@ const headTic = (e, o, tt, w) => {
   o[O.hL + 2] += 0.12 * w;
 };
 
-// los dos primeros golpes avisan; el tercero, con su onda, es el que castiga
+// tres pisotones, una sola onda: los dos primeros solo levantan polvo; el tercero es el que castiga
 const RING = (e, ctx, i) => {
-  const last = i === 2;
   const p = V3(e.pos.x, 0, e.pos.z).addScaledVector(e.dir, 1.7);
-  const a = Math.atan2(e.look.x - p.x, e.look.z - p.z) + rnd(0.5, 1.25) * (i % 2 ? 1 : -1);
-  e.slam(p, last ? 2.6 : 1.8);
+  const a =
+    Math.atan2(e.look.x - p.x, e.look.z - p.z) + rnd(0.5, 1.25) * (Math.random() < 0.5 ? 1 : -1);
+
+  if (i < 2) {
+    e.shake(0.12);
+    ctx.fx?.burst?.('dust', p, null, 1.2);
+    e.sfx('footstep_stone', p, { pitch: 0.6, vol: 1.4 });
+    return;
+  }
+
+  e.slam(p, 2.6);
   e.area({
     shape: 'circle',
     pos: p,
     r: 1.9,
-    ...only(last, 52),
+    dmg: 52,
+    heavy: true,
     unblockable: true,
   });
   e.wave(p, {
-    fuerte: last,
+    fuerte: true,
     r0: 1.6,
     r1: 12,
     speed: 7.2,
@@ -1448,13 +1456,13 @@ export const brute = {
           e.sfx('brute_roar');
           e.shake(0.35);
         });
-        const n = 9;
+        const n = 5;
 
         for (let i = 0; i < n; i++) {
-          e.at(0.62 + i * 0.16, () => {
-            const p = e.aim(30, i % 3 === 0 ? 0.35 : 0);
+          e.at(0.62 + i * 0.3, () => {
+            const p = e.aim(30, i % 2 === 0 ? 0.35 : 0);
 
-            if (i % 3) {
+            if (i % 2) {
               const a = rnd(0, 6.28);
               const r = rnd(1.9, 4.4);
               p.x += Math.sin(a) * r;

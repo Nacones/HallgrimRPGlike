@@ -1088,6 +1088,41 @@ export function createUI(opts = {}, cb = {}) {
     }
   }
 
+  // vida y postura del héroe, sobre su cabeza
+  const mini = h('div', 'hg-mini', root);
+  mini.innerHTML = '<u><i></i></u><u><i></i></u>';
+  const [miniHp, miniPos] = [...mini.children].map((e) => e.firstChild);
+  const seen = { on: null, hp: -1, posture: -1, low: null };
+
+  function heroBars(b) {
+    if (seen.on !== b.on) {
+      seen.on = b.on;
+      mini.classList.toggle('on', b.on);
+    }
+
+    if (!b.on) {
+      return;
+    }
+
+    mini.style.transform = `translate3d(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px,0)`;
+
+    if (Math.abs(seen.hp - b.hp) > 0.004) {
+      seen.hp = b.hp;
+      miniHp.style.transform = `scaleX(${b.hp.toFixed(3)})`;
+    }
+
+    if (Math.abs(seen.posture - b.posture) > 0.008) {
+      seen.posture = b.posture;
+      miniPos.style.transform = `scaleX(${b.posture.toFixed(3)})`;
+      mini.classList.toggle('rota', b.posture < 0.5);
+    }
+
+    if (seen.low !== b.low > 0) {
+      seen.low = b.low > 0;
+      mini.classList.toggle('baja', seen.low);
+    }
+  }
+
   const fx = h('div', 'hg-numbers', root);
   const low = h('div', 'hg-lowhp', root);
 
@@ -2218,7 +2253,15 @@ export function createUI(opts = {}, cb = {}) {
     ['Repetir cansa', 'Usar dos veces seguidas el mismo elemento cuesta la mitad más. Alterna.'],
     [
       'El escudo elemental',
-      'Los enemigos fuertes llevan esquirlas de un elemento alrededor. Mientras las tengan, solo les hace daño la habilidad de ese mismo elemento: el icono junto a su barra dice cuál, y su tecla se enciende. Tus golpes básicos lo desgastan despacio, y parar los suyos también. Al romperse quedan aturdidos y expuestos.',
+      'Los enemigos fuertes llevan esquirlas de un elemento alrededor. Mientras las tengan reciben un 20 % menos de daño. Todo lo desgasta: tus golpes básicos, parar los suyos y cualquier habilidad. La de ese mismo elemento lo rompe mucho más rápido, hace el daño entero y provoca un estallido: el icono junto a su barra dice cuál es, y su tecla se enciende. Al romperse quedan aturdidos y expuestos.',
+    ],
+    [
+      'La postura',
+      'La barra clara bajo tu vida, sobre tu cabeza. Un golpe fuerte la parte por la mitad; el segundo te tumba. Lo que cae del cielo quita mucho menos. Vuelve sola si pasas un momento sin recibir golpes.',
+    ],
+    [
+      'Marca clara, marca roja',
+      'Si la marca del suelo es clara, el golpe se puede parar o bloquear. Si es roja, no: solo queda esquivarlo.',
     ],
     [
       'Refuerzos',
@@ -2497,6 +2540,7 @@ export function createUI(opts = {}, cb = {}) {
     combo,
     toast,
     enemyBars,
+    heroBars,
     stats,
     toggleMenu,
     get menuOpen() {

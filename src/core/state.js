@@ -119,6 +119,9 @@ export const player = {
   bowOut: false,
   /** tras un golpe fuerte del suelo, los siguientes casi no duelen */
   groundT: 0,
+  /** aguante de pie, de 0 a 100, y respiro hasta que vuelve */
+  posture: 100,
+  postureT: 0,
 };
 
 export const cooldowns = {};

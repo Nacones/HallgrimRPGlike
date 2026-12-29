@@ -176,7 +176,7 @@ body {
   visibility: hidden;
   transition: opacity 0.25s;
   will-change: opacity;
-  background: radial-gradient(ellipse at center, transparent 52%, #5a0505c8 100%);
+  background: radial-gradient(ellipse at center, transparent 62%, #5a050538 100%);
 }
 
 .hg-buffs {
@@ -1292,4 +1292,53 @@ body {
   .hc-lec p {
     font-size: 14.5px;
   }
+}
+
+/* vida y postura sobre la cabeza del héroe */
+.hg-mini {
+  position: absolute;
+  left: -27px;
+  top: -12px;
+  width: 54px;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.hg-mini.on {
+  opacity: 0.92;
+}
+
+.hg-mini u {
+  display: block;
+  height: 5px;
+  margin-bottom: 1px;
+  padding: 1px;
+  background: rgb(5 6 7 / 82%);
+  text-decoration: none;
+}
+
+.hg-mini u:last-child {
+  height: 3px;
+}
+
+.hg-mini i {
+  display: block;
+  height: 100%;
+  transform-origin: 0 50%;
+  background: #58b368;
+  transition: transform 0.12s linear;
+}
+
+.hg-mini.baja i {
+  background: #d8493a;
+}
+
+.hg-mini u:last-child i {
+  background: #e9dcb4;
+}
+
+.hg-mini.rota u:last-child i {
+  background: #ff9a3c;
 }

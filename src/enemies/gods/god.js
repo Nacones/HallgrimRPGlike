@@ -351,7 +351,7 @@ export class God {
     return this.run(
       (function* (g) {
         yield dur;
-        g.area({ shape: 'circle', pos: q, r, dmg, ...o });
+        g.area({ shape: 'circle', pos: q, r, dmg, sky: true, ...o });
         then?.(q);
       })(this),
       o.tag || 'atk',

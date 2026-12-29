@@ -16,6 +16,7 @@ const sm = (t) => {
 
 const GRIS = 0xcfc4a6;
 const VIO = 0x9a6cff;
+const ORO = 0xffcf70;
 
 export function createPruebas(X, { glowM, dyn, colAdd, colDel }) {
   const { P, ctx, room, fx, ui, sfx, enemies, scene, V, shake, incoming, hurt, titan, CAM } = X;
@@ -237,7 +238,48 @@ export function createPruebas(X, { glowM, dyn, colAdd, colDel }) {
       rueda(2.0, 16, -13.4, 3.0, 5.6, Math.PI / 2, -0.42),
       rueda(1.1, 9, -13.3, 4.2, 2.5, Math.PI / 2, 0.76),
     ];
+    // las doce horas de la esfera: marcas de bronce en el piso
+    const HORA = 8.4;
+    const horas = Array.from({ length: 12 }, (_, i) => {
+      const f = (i * TAU) / 12;
+      return { f, x: Math.cos(f) * HORA, z: Math.sin(f) * HORA };
+    });
+    bolsa(add(g, new THREE.Group()), (b) => {
+      horas.forEach(({ f, x, z }, i) => {
+        const big = i % 3 === 0;
+        b.add(
+          'iron',
+          block(big ? 1.5 : 1, 0.07, big ? 0.42 : 0.26, { b: 0.02 }),
+          xf(x, 0.02, z, -f),
+          {
+            tint: [1.5, 1.2, 0.75],
+          },
+        );
+      });
+    });
+    // la hora encendida: quien la pisa a tiempo pone la Rueda de su lado
+    const plato = add(g, new THREE.Group());
+    const disco = add(
+      plato,
+      new THREE.Mesh(flat(new THREE.CircleGeometry(1.25, 40)), glowM(ORO, 0.7)),
+    );
+    const cerco = add(
+      plato,
+      new THREE.Mesh(flat(new THREE.RingGeometry(0.94, 1, 48)), glowM(ORO, 1.3)),
+    );
+    disco.position.y = 0.06;
+    cerco.position.y = 0.075;
+    plato.visible = false;
+    const cA = new THREE.Color(GRIS);
+    const cK = new THREE.Color(VIO);
+    const cO = new THREE.Color(ORO);
     const col = { x: 0, z: 0, r: 1.35, h: 1.5 };
+    /** cruces de los brazos: uno enciende una hora, el siguiente da la campanada */
+    let cruces;
+    /** lo que falta para que se apague la hora encendida */
+    let queda;
+    /** segundos con la Rueda a favor */
+    let favor;
     let a;
     let k;
     let cd;
@@ -246,7 +288,12 @@ export function createPruebas(X, { glowM, dyn, colAdd, colDel }) {
     let tic;
     DT.reloj = {
       g,
-      hud: () => 'Los brazos de la Rueda barren la sala: crúzalos esquivando',
+      hud: () =>
+        favor > 0
+          ? 'La Rueda siega para ti'
+          : plato.visible
+            ? 'Pisa la hora encendida antes de la campanada'
+            : 'Los brazos de la Rueda barren la sala: crúzalos esquivando',
       start() {
         a = 0.6;
         k = 3.6;
@@ -254,6 +301,9 @@ export function createPruebas(X, { glowM, dyn, colAdd, colDel }) {
         dif = 0;
         stop = 1;
         tic = 0;
+        cruces = 0;
+        queda = favor = 0;
+        plato.visible = false;
         colAdd(col);
         onda.visible = false;
       },
@@ -262,7 +312,9 @@ export function createPruebas(X, { glowM, dyn, colAdd, colDel }) {
       },
       update(dt, t, st) {
         stop += ((st.cleared ? 0 : 1) - stop) * Math.min(1, dt * 0.8);
-        const v = 1 + Math.max(0, st.wave) * 0.16;
+        favor = Math.max(0, favor - dt);
+        const tuya = favor > 0;
+        const v = (1 + Math.max(0, st.wave) * 0.16) * (tuya ? 1.7 : 1);
         tic += dt;
         const lat = 0.55 + 0.45 * Math.pow(Math.max(0, Math.sin(tic * TAU)), 4) * 2; // la de Chronos avanza a tirones, como un segundero viejo
         a += dt * 0.36 * v * lat * stop;
@@ -274,8 +326,28 @@ export function createPruebas(X, { glowM, dyn, colAdd, colDel }) {
           r.w.rotation.z += dt * r.s * (stop * 0.85 + 0.15);
         }
 
-        sA.material.opacity = 0.28 * stop;
-        sK.material.opacity = 0.3 * stop;
+        sA.material.opacity = (tuya ? 0.5 : 0.28) * stop;
+        sK.material.opacity = (tuya ? 0.5 : 0.3) * stop;
+        sA.material.color.lerp(tuya ? cO : cA, Math.min(1, dt * 6));
+        sK.material.color.lerp(tuya ? cO : cK, Math.min(1, dt * 6));
+
+        if (plato.visible) {
+          queda -= dt;
+          cerco.scale.setScalar(1.25 + Math.max(0, queda) * 0.28);
+          disco.material.opacity = 0.35 + 0.2 * Math.sin(t * 7);
+          const cerca = Math.hypot(P.pos.x - plato.position.x, P.pos.z - plato.position.z) < 1.45;
+
+          if (queda <= 0 || st.cleared) {
+            plato.visible = false;
+          } else if (P.alive && cerca) {
+            plato.visible = false;
+            favor = 6;
+            sfx('parry', P.pos, { vol: 0.9, pitch: 0.55 });
+            sfx('reaction_quake', V(), { vol: 0.4, pitch: 0.8 });
+            shake(0.3);
+            fx.ring(P.pos.clone().setY(0.06), { color: ORO, r0: 0.6, r1: 5, dur: 0.55 });
+          }
+        }
 
         if (stop > 0.3) {
           for (const [i, an, L, d] of [
@@ -294,7 +366,7 @@ export function createPruebas(X, { glowM, dyn, colAdd, colDel }) {
 
             const dir = i ? 1 : -1;
 
-            if (cd[i] <= 0 && P.alive && roza(P.pos, P.radius)) {
+            if (!tuya && cd[i] <= 0 && P.alive && roza(P.pos, P.radius)) {
               const r = golpe(d, s * dir, -c * dir);
               cd[i] = r === 'dodge' ? 0.35 : 0.9;
 
@@ -307,8 +379,8 @@ export function createPruebas(X, { glowM, dyn, colAdd, colDel }) {
 
             for (const e of enemies) {
               if (viva(e) && !(e._rj > t) && roza(e.pos, e.radius)) {
-                e._rj = t + 1.2;
-                hurt(e, 46, {
+                e._rj = t + (tuya ? 0.7 : 1.2);
+                hurt(e, tuya ? 95 : 46, {
                   el: null,
                   noReact: true,
                   heavy: true,
@@ -323,7 +395,21 @@ export function createPruebas(X, { glowM, dyn, colAdd, colDel }) {
 
         const q = (((a - k) % TAU) + TAU) % TAU;
 
-        if (stop > 0.5 && q < dif - 3) {
+        const cruce = stop > 0.5 && q < dif - 3;
+
+        // la campanada llega un cruce sí y otro no: en medio se enciende una hora
+        if (cruce && ++cruces % 2) {
+          const lejos = horas.filter((h) => {
+            const d = Math.hypot(P.pos.x - h.x, P.pos.z - h.z);
+            return d > 5 && d < 13;
+          });
+          const h = lejos[(Math.random() * lejos.length) | 0] || horas[0];
+          plato.position.set(h.x, 0, h.z);
+          plato.visible = true;
+          queda = 5;
+          sfx('rune', plato.position, { vol: 0.8, pitch: 0.8 });
+        } else if (cruce) {
+          plato.visible = false;
           onda.visible = true;
           onda.userData = { r: 1.4, hit: false, m: new Set() };
           sfx('reaction_quake', V(), { vol: 0.5, pitch: 0.5 });
@@ -341,7 +427,7 @@ export function createPruebas(X, { glowM, dyn, colAdd, colDel }) {
           onda.material.opacity = Math.max(0, 1 - o.r / 17);
           const d = Math.hypot(P.pos.x, P.pos.z);
 
-          if (!o.hit && Math.abs(d - o.r) < 0.5) {
+          if (!o.hit && !tuya && Math.abs(d - o.r) < 0.5) {
             o.hit = true;
             golpe(15, P.pos.x, P.pos.z);
           }
@@ -1360,10 +1446,12 @@ export function createPruebas(X, { glowM, dyn, colAdd, colDel }) {
               dur: 0.35,
             });
             sfx('enemy_die', e.pos);
+            // la caída mata a cualquiera: ni escudo ni protección lo sostienen
             e.hp = 1;
-            hurt(e, 9, { el: null, noReact: true, noCrit: true, dot: true });
+            e.costra = 0;
+            hurt(e, 99, { el: null, noReact: true, noCrit: true, dot: true, pierceWard: true });
 
-            if (e.root) {
+            if (e.dead && e.root) {
               e.root.visible = false;
             }
           }

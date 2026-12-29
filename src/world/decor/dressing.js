@@ -1,12 +1,12 @@
 // Viste cada sala con piezas de su tierra: muros por tramos, zócalos, dinteles, plantas y siluetas detrás del muro.
 // Solo ocupa la franja pegada al muro y nada tiene colisión: ninguna mecánica cambia de sitio.
+import { atDoor, openings } from '../openings.js';
 import * as THREE from 'three';
 import { V3, vn, xf } from '../room-geometry.js';
 import { KINDS, STOCK } from './breakables.js';
 import { decorPiece } from './pieces.js';
 
 export const LAND = { 1: 'norte', 2: 'arena', 3: 'annwn' };
-const DOOR = 1.75;
 const FLOOR = 0.3; // el zócalo del muro sobresale esto
 const MAXLAMPS = 38;
 
@@ -212,7 +212,7 @@ export function dress(kit, busy, mats) {
 
   for (const s of ['n', 'w']) {
     const L = s === 'n' ? hx : hz;
-    const door = d.exits.includes(s);
+    const doors = openings(d)[s];
     const W = wins.filter((q) => q.s === s);
 
     for (let c = -L + 2.4 + butt / 2; c < L - 1.2; c += butt) {
@@ -220,11 +220,15 @@ export function dress(kit, busy, mats) {
       let a = c - butt / 2 + 0.6;
       let b = Math.min(L - 1.3, c + butt / 2 - 0.6);
 
-      if (door && b > -DOOR - 1.1 && a < DOOR + 1.1) {
-        if (c < 0) {
-          b = Math.min(b, -DOOR - 1.1);
-        } else {
-          a = Math.max(a, DOOR + 1.1);
+      for (const q of doors) {
+        const e = q.w + (q.w > 1.5 ? 1.1 : 0.75);
+
+        if (b > q.u - e && a < q.u + e) {
+          if (c < q.u) {
+            b = Math.min(b, q.u - e);
+          } else {
+            a = Math.max(a, q.u + e);
+          }
         }
       }
 
@@ -294,13 +298,13 @@ export function dress(kit, busy, mats) {
     }
 
     // ---- sobre el dintel
-    if (door && land === 'arena') {
-      put('sol_alado', wall(s, 0, 4.72, 0.52));
-    }
-
-    if (door && land === 'annwn') {
-      put('barbas', wall(s, -0.9, 4.95, 0.42, 0, 0.9));
-      put('hiedra', wall(s, 1.35, 5.2, 0.5, 0, 0.62));
+    for (const q of doors) {
+      if (land === 'arena') {
+        put('sol_alado', wall(s, q.u, 4.72, 0.52));
+      } else if (land === 'annwn') {
+        put('barbas', wall(s, q.u - q.w * 0.5, 4.95, 0.42, 0, 0.9));
+        put('hiedra', wall(s, q.u + q.w * 0.75, 5.2, 0.5, 0, 0.62));
+      }
     }
 
     // ---- lo que asoma detrás del muro
@@ -420,13 +424,13 @@ export function lightWalls(kit, busy) {
   for (const s of ['n', 'w']) {
     const L = (s === 'n' ? kit.hx : kit.hz) + 0.7;
     const back = (s === 'n' ? kit.hz : kit.hx) + 0.7;
-    const door = d.exits.includes(s);
+    const doors = openings(d)[s];
 
     for (let u = -L + 2.4; u < L - 1; u += d.butt || 4.8) {
       const x = s === 'n' ? u : -back + 0.6;
       const z = s === 'n' ? -back + 0.6 : u;
       const taken =
-        (door && Math.abs(u) < DOOR + 1.2) ||
+        atDoor(doors, u, 1.2) ||
         (d.windows || []).some((q) => q.s === s && Math.abs(q.u - u) < q.w / 2 + 0.9) ||
         lit.some((e) => Math.hypot(e.x - x, e.z - z) < gap) ||
         kit.lamps.length >= MAXLAMPS;

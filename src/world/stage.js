@@ -11,6 +11,7 @@ import { canvas } from './room-textures.js';
 import { decorPiece } from './decor/pieces.js';
 import { createAmbience } from './decor/ambience.js';
 import { paintFloor, paintMedallion } from './decor/floor-art.js';
+import { DOOR, atDoor, openings } from './openings.js';
 import { KINDS } from './decor/breakables.js';
 import { LAND, dress, earth, lightWalls, watchBag } from './decor/dressing.js';
 
@@ -632,7 +633,6 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
     const polys = [];
     group.name = 'camara_' + d.theme;
     const H = d.h || 5.6;
-    const DW = 1.75;
     const wallAt = (s, u, y, v, ry = 0, rx = 0, rz = 0) =>
       s === 'n' ? xf(u, y, -hz - v, ry, rx, rz) : xf(-hx - v, y, u, Math.PI / 2 + ry, rx, rz);
     const wp = (s, u, y, v) => (s === 'n' ? V3(u, y, -hz - v) : V3(-hx - v, y, u));
@@ -1621,7 +1621,7 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
     if (!d.open) {
       for (const s of ['n', 'w']) {
         const Lw = s === 'n' ? hx : hz;
-        const door = d.exits.includes(s);
+        const doors = openings(d)[s];
         const W = wins.filter((q) => q.s === s);
         let y = -0.1;
 
@@ -1634,7 +1634,7 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
             const c = u + w / 2;
 
             if (
-              !(door && Math.abs(c) < DW + w / 2 - 0.1 && y < 3.3) &&
+              !(y < 3.3 && atDoor(doors, c, w / 2 - 0.1)) &&
               !W.some(
                 (q) =>
                   Math.abs(c - q.u) < q.w / 2 + w / 2 - 0.25 &&
@@ -1664,8 +1664,8 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
           q.y + q.h + 0.35,
         ]);
 
-        if (door) {
-          holes.push([-DW - 0.1, DW + 0.1, -1, 3.45]);
+        for (const q of doors) {
+          holes.push([q.u - q.w - 0.1, q.u + q.w + 0.1, -1, 3.45]);
         }
 
         const cuts = [-Lw - 0.6, Lw + 0.6, ...holes.flatMap((q) => [q[0], q[1]])].sort(
@@ -1694,7 +1694,7 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
         }
 
         const free = (u) =>
-          !(door && Math.abs(u) < DW + 1) && !W.some((q) => Math.abs(u - q.u) < q.w / 2 + 0.75);
+          !atDoor(doors, u, 1) && !W.some((q) => Math.abs(u - q.u) < q.w / 2 + 0.75);
 
         for (const [yy, hh, v, t] of [
           [0.32, 0.62, -0.16, 0.88],
@@ -1706,7 +1706,7 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
             const w = R(1.6, 2.8);
             const c = u + w / 2;
 
-            if (yy > 2 || !(door && Math.abs(c) < DW + w / 2)) {
+            if (yy > 2 || !atDoor(doors, c, w / 2)) {
               bag.add(
                 'wall',
                 block(w - 0.03, hh, 0.55, { b: 0.08, amp: 0.03 }),
@@ -1811,18 +1811,18 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
           }
         }
 
-        if (door) {
+        for (const { u: du, w: dw, id: gid } of doors) {
           for (const e of [-1, 1]) {
             bag.add(
               'wall',
               block(0.8, 3.6, 1.7, { b: 0.1, amp: 0.035, taper: 0.05 }),
-              wallAt(s, e * (DW + 0.16), 1.75, 0.4),
+              wallAt(s, du + e * (dw + 0.16), 1.75, 0.4),
               { tint: 1.05 },
             );
             bag.add(
               'wall',
               block(1.1, 0.5, 1.9, { b: 0.1, amp: 0.03 }),
-              wallAt(s, e * (DW + 0.16), 0.25, 0.36),
+              wallAt(s, du + e * (dw + 0.16), 0.25, 0.36),
               { tint: 0.95 },
             );
             if (!T.egypt) {
@@ -1840,7 +1840,7 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
                   8,
                   12,
                 ),
-                wallAt(s, e * (DW + 0.3), 0, 0),
+                wallAt(s, du + e * (dw + 0.3), 0, 0),
                 { tint: [1.5, 1.35, 1.1], smooth: true },
               );
             }
@@ -1848,14 +1848,14 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
 
           bag.add(
             'wall',
-            block(DW * 2 + 2.1, 0.85, 1.8, { b: 0.12, amp: 0.04 }),
-            wallAt(s, 0, 3.8, 0.4),
+            block(dw * 2 + (dw > 1.5 ? 2.1 : 1.35), 0.85, 1.8, { b: 0.12, amp: 0.04 }),
+            wallAt(s, du, 3.8, 0.4),
             { tint: 1.1 },
           );
           bag.add(
             'wall',
-            block(DW * 2 + 1.2, 0.6, 1.6, { b: 0.12, amp: 0.04 }),
-            wallAt(s, 0, 4.5, 0.42),
+            block(dw * 2 + 1.2, 0.6, 1.6, { b: 0.12, amp: 0.04 }),
+            wallAt(s, du, 4.5, 0.42),
             { tint: 1.0 },
           );
 
@@ -1863,20 +1863,20 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
             bag.add(
               'glow',
               new THREE.BoxGeometry(0.07, 0.3, 0.05),
-              wallAt(s, k * 0.5, 3.8, -0.52, 0, 0, k * 0.12),
+              wallAt(s, du + k * 0.5 * (dw / DOOR), 3.8, -0.52, 0, 0, k * 0.12),
               { tint: T.rune.map((v) => v * 1.8), rune: true, grime: false },
             );
           }
 
-          bag.add('wall', new THREE.BoxGeometry(DW * 2 + 0.4, 3.6, 0.1), wallAt(s, 0, 1.7, 3.2), {
+          bag.add('wall', new THREE.BoxGeometry(dw * 2 + 0.4, 3.6, 0.1), wallAt(s, du, 1.7, 3.2), {
             tint: 0.05,
           });
 
           for (let k = 0; k < 3; k++) {
             bag.add(
               'wall',
-              block(DW * 2, 0.1, 0.7, { b: 0.02 }),
-              wallAt(s, 0, -0.04, 1.0 + k * 0.7),
+              block(dw * 2, 0.1, 0.7, { b: 0.02 }),
+              wallAt(s, du, -0.04, 1.0 + k * 0.7),
               { tint: 0.6 - k * 0.15 },
             );
           }
@@ -1884,16 +1884,20 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
           const gg = [];
 
           for (let k = -4; k <= 4; k++) {
-            gg.push(new THREE.CylinderGeometry(0.045, 0.045, 3.3, 6).translate(k * 0.36, 1.65, 0));
+            gg.push(
+              new THREE.CylinderGeometry(0.045, 0.045, 3.3, 6).translate(k * 0.206 * dw, 1.65, 0),
+            );
           }
 
           for (const yy of [0.5, 1.6, 2.7]) {
-            gg.push(new THREE.BoxGeometry(DW * 2, 0.09, 0.07).translate(0, yy, 0));
+            gg.push(new THREE.BoxGeometry(dw * 2, 0.09, 0.07).translate(0, yy, 0));
           }
 
           for (let k = -4; k <= 4; k++) {
             gg.push(
-              new THREE.ConeGeometry(0.07, 0.22, 6).rotateX(Math.PI).translate(k * 0.36, -0.05, 0),
+              new THREE.ConeGeometry(0.07, 0.22, 6)
+                .rotateX(Math.PI)
+                .translate(k * 0.206 * dw, -0.05, 0),
             );
           }
 
@@ -1903,9 +1907,9 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
           const m = new THREE.Mesh(g, mats.iron);
 
           if (s === 'n') {
-            m.position.set(0, 0.05, -hz - 0.1);
+            m.position.set(du, 0.05, -hz - 0.1);
           } else {
-            m.position.set(-hx - 0.1, 0.05, 0);
+            m.position.set(-hx - 0.1, 0.05, du);
             m.rotation.y = Math.PI / 2;
           }
 
@@ -1913,11 +1917,21 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
           m.name = 'reja';
           group.add(m);
           const rg = new THREE.Mesh(ringG, ringM.clone());
-          rg.position.copy(s === 'n' ? V3(0, 0.04, -d.hz + 1.1) : V3(-d.hx + 1.1, 0.04, 0));
+          rg.position.copy(s === 'n' ? V3(du, 0.04, -d.hz + 1.1) : V3(-d.hx + 1.1, 0.04, du));
           rg.scale.setScalar(1.1);
           rg.visible = false;
           group.add(rg);
-          gates[s] = { m, ring: rg, y: 0.05, open: false, k: 0, pos: rg.position.clone() };
+          gates[gid] = {
+            m,
+            ring: rg,
+            y: 0.05,
+            open: false,
+            k: 0,
+            pos: rg.position.clone(),
+            s,
+            u: du,
+            w: dw,
+          };
         }
       }
     }

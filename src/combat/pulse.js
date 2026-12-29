@@ -6,7 +6,9 @@ import { tmp } from '../core/scratch.js';
 import { fx } from '../core/engine.js';
 import { PULSO, coste } from './resources.js';
 import { SKILLS } from './skills.js';
-import { shieldElement, shieldOf } from './shield-rules.js';
+import { SHIELD_BLAST, shieldElement, shieldOf } from './shield-rules.js';
+import { damageEnemy } from './damage.js';
+import { enemiesNear } from './targeting.js';
 import { doorCost, keepsVigil, kindle } from './vigil.js';
 import { bodyCenter, elementColor, sfx, shake, toScreen } from '../core/feedback.js';
 import { ui } from '../ui/interface.js';
@@ -83,8 +85,22 @@ export function giveShell(e, n = shieldOf(e.tier || 1)) {
   e.costra = e.costraMax = n;
 }
 
-/** el escudo elemental solo cede de verdad ante su mismo elemento */
-export function damageShell(e, n) {
+function blast(e, el) {
+  const o = { el, shared: true, noCrit: true, knock: 5, stagger: 0.5 };
+  damageEnemy(e, Math.min(260, e.maxHp * SHIELD_BLAST.self), { ...o, knock: 0 });
+
+  for (const q of enemiesNear(e.pos, SHIELD_BLAST.r)) {
+    if (q !== e) {
+      damageEnemy(q, SHIELD_BLAST.near, {
+        ...o,
+        dir: q.pos.clone().sub(e.pos).setY(0).normalize(),
+      });
+    }
+  }
+}
+
+/** desgasta el escudo. `own`: el golpe es de su mismo elemento, y al romperse estalla */
+export function damageShell(e, n, own = false) {
   if (!(e.costra > 0) || e.dead) {
     return;
   }
@@ -100,6 +116,16 @@ export function damageShell(e, n) {
 
   if ((e.tier || 1) < 5) {
     e.stun?.(1.5);
+  }
+
+  const el = shieldEl(e);
+
+  if (own) {
+    const at = e.pos.clone().setY(0.05);
+    fx.nova(at, { element: el, r: SHIELD_BLAST.r, dur: 0.38 });
+    sfx('explosion', e.pos, { vol: 0.55, pitch: 1.15 });
+    // breve: quita algo a quien lo llevaba y aparta a los que estén pegados
+    blast(e, el);
   }
 
   fx.burst('ice', bodyCenter(e, vec3()), null, 1.8);

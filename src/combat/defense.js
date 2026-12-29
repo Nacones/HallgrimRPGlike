@@ -14,6 +14,7 @@ import { fireProjectile } from './projectiles.js';
 import { addPulse, damageShell, grantPulse, hasRelic } from './pulse.js';
 import { CUERPO, PULSO } from './resources.js';
 import { VIGIL, kindle } from './vigil.js';
+import { hitPosture } from './posture.js';
 import { PARRY } from './skills.js';
 import { perkGuard } from './set-perks.js';
 import { applyStatus } from './statuses.js';
@@ -24,7 +25,8 @@ import { soulDodge } from './ultimate-rules.js';
 import { hitStop, sfx, shake, toScreen } from '../core/feedback.js';
 import { ui } from '../ui/interface.js';
 
-export function receiveHit(dmg, heavy, dir, src, shot, unb) {
+/** `sky`: cayó del cielo; desequilibra menos */
+export function receiveHit(dmg, heavy, dir, src, shot, unb, sky) {
   if (!player.alive || game.run?.safe || player.cine) {
     return 'dodge';
   }
@@ -121,7 +123,7 @@ export function receiveHit(dmg, heavy, dir, src, shot, unb) {
       player.act &&
       (player.act.skill || player.act.name === 'heavy' || player.act.name === 'knock');
 
-    if (heavy && player.act?.name !== 'knock') {
+    if (heavy && player.act?.name !== 'knock' && hitPosture(player, sky)) {
       knockDown(dir);
     } else if (!hyper) {
       startAction('hurt', { lock: true });

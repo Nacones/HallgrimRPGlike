@@ -314,8 +314,8 @@ export default {
         e.bh = 0;
         e.at(0.02, () => {
           e.bt = e.tele('line', V3(e.pos.x, 0, e.pos.z), {
-            len: 6.5,
-            w: 1.5,
+            len: 7.2,
+            w: 1.9,
             dur: 0.62,
           });
         });

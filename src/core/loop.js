@@ -72,6 +72,25 @@ let uiT = 0;
 
 let slowF = 0;
 
+const bar = { on: false, x: 0, y: 0, hp: 1, posture: 1, low: 0 };
+
+/** barra pequeña sobre la cabeza: aparece en combate o si falta vida o postura */
+function heroBar(low) {
+  const hp = clamp(player.hp / player.maxHp, 0, 1);
+  bar.on = player.alive && !menuState.on && !player.cine && (hp < 0.999 || player.posture < 99.5);
+
+  if (bar.on) {
+    const s = toScreen(tmp.copy(player.pos).setY(2.32));
+    bar.x = s.x;
+    bar.y = s.y;
+    bar.hp = hp;
+    bar.posture = player.posture / 100;
+    bar.low = low;
+  }
+
+  return bar;
+}
+
 export function step(rdt) {
   rdt = Math.min(rdt, 0.05);
   game.frameDt = rdt;
@@ -294,7 +313,11 @@ export function step(rdt) {
   game.hurtFlash = Math.max(0, game.hurtFlash - rdt * 2.2);
   game.flash = Math.max(0, game.flash - rdt * 3);
   slowF += ((game.slowMotionT > 0 || still() ? 1 : 0) - slowF) * (1 - Math.exp(-rdt * 10));
-  post.set('hurt', Math.max(game.hurtFlash, player.hp < player.maxHp * 0.25 ? 0.35 : 0));
+  // vida baja: apenas un borde cálido que late, más hondo cuanto menos queda
+  const low = player.alive ? clamp((0.35 - player.hp / player.maxHp) / 0.3, 0, 1) : 0;
+  const beat = Math.max(0, Math.sin(game.time * (4.2 + 2 * low))) ** 6;
+  post.set('hurt', Math.max(game.hurtFlash, low * (0.09 + 0.07 * beat)));
+  ui.heroBars?.(heroBar(low));
   post.set('slow', slowF);
   post.set('flash', game.flash);
   audio.setSlow(slowF);
