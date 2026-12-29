@@ -36,7 +36,19 @@ const POSTS = [
   [5.6, -3.6],
   [8.6, -8.2],
 ];
-const REST = { lid: 0, low: 0, jaw: 0.04, pitch: 0, yaw: 0, y: 0, roll: 0, ey: 0, ex: 0, wide: 0 };
+const REST = {
+  lid: 0,
+  low: 0,
+  jaw: 0.04,
+  pitch: 0,
+  yaw: 0,
+  y: 0,
+  z: 0,
+  roll: 0,
+  ey: 0,
+  ex: 0,
+  wide: 0,
+};
 const TUNE = {
   lid: [3.4, 0.5],
   low: [3, 0.6],
@@ -51,12 +63,12 @@ const TUNE = {
 };
 const POSE = {
   '': {},
-  mira: { lid: -0.16, low: 0.12, wide: 1, pitch: 0.1, jaw: 0.1 },
-  carga: { lid: 0.3, low: -0.12, pitch: -0.14, y: 0.12, jaw: 0.02 },
+  mira: { lid: -0.16, low: 0.12, wide: 1, pitch: 0.12, jaw: 0.12, z: 0.35 },
+  carga: { lid: 0.34, low: -0.14, pitch: -0.2, y: 0.14, jaw: 0.02, z: -0.4 },
   llora: { lid: 0.42, low: -0.2, pitch: -0.2, jaw: 0.3 },
   llama: { pitch: -0.22, jaw: 0.52, y: 0.16, roll: 0.05 },
-  muerde: { pitch: 0.3, jaw: -0.02, y: -0.1 },
-  abre: { pitch: -0.24, jaw: 0.6, y: 0.1 },
+  muerde: { pitch: 0.34, jaw: -0.04, y: -0.14, z: 1.15 },
+  abre: { pitch: -0.3, jaw: 0.66, y: 0.14, z: -0.55, lid: -0.1 },
   cambio: { pitch: -0.26, jaw: 0.62, wide: 1, y: 0.2 },
   caido: { lid: 1.32, low: -0.45, pitch: 0.2, y: -0.32, jaw: 0.26 },
   muerte: { lid: 1.45, low: -0.5, pitch: 0.34, y: -1.9, jaw: 0.5, roll: 0.16 },
@@ -438,30 +450,51 @@ export class Balor extends God {
       this.beam || this.pulling
         ? (this.aimA ?? 0)
         : Math.atan2(player.pos.x - this.pos.x, player.pos.z - this.pos.z);
+    // el ojo llega primero; la cabeza, pesada, lo sigue y se pasa un poco
     this.look += clamp(wrap(to - this.look), -2.6 * dt, 2.6 * dt);
-    const yaw = clamp(this.look, -0.5, 0.5);
+    const aim = clamp(this.look, -0.5, 0.5);
+    this.turnV =
+      (this.turnV || 0) + ((aim - (this.turn ?? aim)) * 34 - (this.turnV || 0) * 7.5) * dt;
+    this.turn = (this.turn ?? aim) + this.turnV * dt;
+    const yaw = this.beam || this.pulling ? aim : this.turn;
     this.ry = 0;
     const br = Math.sin(t * 0.9);
     const sink = this.dead ? Math.min(3.4, this.stateT * 0.7) : 0;
-    B.cuerpo.position.y = v.y + br * 0.02 - sink;
+    const quake = this.beam || this.pulling ? 0.014 : 0;
+    B.cuerpo.position.set(
+      Math.sin(t * 47) * quake,
+      v.y + br * 0.035 - sink,
+      (v.z || 0) + Math.sin(t * 39) * quake,
+    );
     B.head.rotation.set(
       v.pitch + br * 0.012,
       yaw * 0.7 + v.yaw,
-      v.roll + Math.sin(t * 0.6) * 0.012,
+      v.roll + Math.sin(t * 0.6) * 0.02 - this.turnV * 0.05,
     );
     B.jaw.rotation.x = v.jaw + Math.max(0, br) * 0.03;
     // parpadeo corto cuando no hay nadie tirando con fuerza
     this.blink -= dt;
-    const w = this.blink < 0.16 && this.cut > 0 && !this.beam ? 0.6 : 0;
+    const w =
+      this.blink < 0.22 && !this.beam
+        ? Math.sin((clamp(this.blink, 0, 0.22) / 0.22) * Math.PI) * (this.cut > 0 ? 0.62 : 0.2)
+        : 0;
 
     if (this.blink < 0) {
-      this.blink = rnd(2, 5);
+      // a veces parpadea dos veces seguidas
+      this.blink = Math.random() < 0.25 ? 0.3 : rnd(2, 5);
     }
 
     const free = this.cut * 0.13;
     B.parpado.rotation.x = v.lid + free + w - v.wide * 0.08 + Math.sin(t * 13) * 0.008;
     B.bajo.rotation.x = v.low;
-    const dart = Math.sin(t * 2.7) * Math.sin(t * 1.13) * 0.05;
+    // la pupila salta de un punto a otro y se queda quieta entre salto y salto
+    if ((this.jumpT = (this.jumpT ?? 0) - dt) < 0) {
+      this.jumpT = rnd(0.35, 1.5);
+      this.jumpTo = this.beam ? 0 : rnd(-0.075, 0.075);
+    }
+
+    this.dart = (this.dart || 0) + ((this.jumpTo || 0) - (this.dart || 0)) * Math.min(1, dt * 26);
+    const { dart } = this;
     const dist = flat(this.pos, player.pos);
     B.ojo.rotation.set(
       clamp(0.5 - dist * 0.03, 0.05, 0.42),
