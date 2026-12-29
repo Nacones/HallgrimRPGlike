@@ -3,8 +3,6 @@ import * as THREE from 'three';
 import { block, setSeed, xf } from '../world/room-geometry.js';
 import { mud } from './mud.js';
 import { camera } from '../core/engine.js';
-import { whiteStag } from '../enemies/gods/annwn-props.js';
-import { createRide, loadBeasts } from '../enemies/foes/annwn-beasts.js';
 
 const TAU = Math.PI * 2;
 const BRONCE = [1.5, 1.05, 0.5];
@@ -375,8 +373,13 @@ float f=.55+.45*sin(vU.y*26.+uT*9.+sin(vU.x*22.)*1.4);gl_FragColor=vec4(vec3(1.,
         n = 0;
         fase = 'calma';
         listo = tocado = false;
-        loadBeasts().then(() => {
-          ride ??= createRide(g, 6, 15.4);
+        // van con los moradores de Annwn: no pesan en la primera descarga
+        Promise.all([
+          import('../enemies/foes/annwn-beasts.js'),
+          import('../enemies/gods/annwn-props.js'),
+        ]).then(async ([beasts, { whiteStag }]) => {
+          await beasts.loadBeasts();
+          ride ??= beasts.createRide(g, 6, 15.4);
 
           if (!stag) {
             stag = whiteStag(0xe8f4ff);

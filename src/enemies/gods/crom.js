@@ -776,6 +776,13 @@ export class Crom extends God {
       }
     }
 
+    // quien se salta la entrada lo encuentra ya de pie, con sus piedras fuera
+    if (this.state !== 'spawn' && !this.dead && !this.risen) {
+      this.risen = true;
+      this.air = 0;
+      this.stones.forEach((q) => (q.y = Math.max(q.y, 0)));
+    }
+
     if (this.dead) {
       this.air = -Math.min(5.4, Math.max(0, this.stateT - 1.6) * 1.1);
     }

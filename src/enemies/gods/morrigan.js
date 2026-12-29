@@ -1010,6 +1010,12 @@ export class Morrigan extends Duelist {
   entrance() {
     if (this.state !== 'spawn') {
       this.entrance = null;
+
+      if (this.introFlock) {
+        this.scatter(this.introFlock, this.pos.clone());
+        this.introFlock = null;
+      }
+
       return;
     }
 
