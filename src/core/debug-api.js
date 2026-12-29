@@ -1,4 +1,5 @@
 // Acceso global para la consola y las pruebas.
+import { mud } from '../run/mud.js';
 import { updateDressingRoom } from './dressing-room.js';
 import { favors } from '../combat/favors.js';
 import { vec3 } from './math.js';
@@ -46,6 +47,7 @@ import { ROOMS } from '../world/dungeon-rooms.js';
 /** API de depuración: la usan la consola del navegador y las pruebas de tests/e2e. */
 export function exposeDebugApi() {
   window.__game = {
+    mud,
     loadEgypt,
     bondTest: chargeBond,
     favors,

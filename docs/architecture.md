@@ -113,3 +113,9 @@ El movimiento de los guardianes está separado de sus combates. `gods/actor.js` 
 Las Anomalías de `public/anomalias/` son una malla de piedra y otra de luz con un hueso rígido por pedazo. `enemies/anomaly-model.js` las monta y `enemies/anomaly-body.js` las mueve: cada pose dice dónde van manos, pies y cadera, y la cinemática inversa dobla codos y rodillas. Al caminar, el apoyo retrocede a la velocidad del cuerpo, así que no patina.
 
 `run/scenes.js` guarda las escenas. Una escena es una función del tiempo que fija cámara y héroe; mientras dura, los enemigos no piensan y el héroe no recibe daño.
+
+## Annwn
+
+`world/annwn-rooms.js` describe sus salas y `run/annwn-trials.js` el portón y los molinos. El barro vive en `run/mud.js`, con sus cifras en `run/mud-rules.js`. `enemies/gods/morghat.js` hereda de `vharos.js` y cambia el sitio: la sala es la espalda del gigante (modelo `lomo`, de `tools/blender/annwn.py`).
+
+Los guardianes que acuden en las mecánicas los llama `god.js` (`guards`, `muster`, `sentry`), y se marchan al resolverlas. Las reglas de los escudos elementales están en `combat/shield-rules.js`.

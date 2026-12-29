@@ -34,6 +34,7 @@ test('la mazmorra se puede recorrer desde La Víspera hasta la Herida', async ({
         }
 
         enemy.hp = 1;
+        enemy.costra = 0;
         g.hurt(enemy, 50, { el: null, noReact: true });
       }
     };

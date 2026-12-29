@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openGame } from './support/game-page.js';
 
-test('el fragmento lleva a la segunda mazmorra y se puede recorrer hasta Vharos', async ({
+test('el fragmento lleva a la segunda mazmorra y se puede recorrer hasta que Vharos te arroja a Annwn', async ({
   page,
 }) => {
   const game = await openGame(page);
@@ -58,6 +58,7 @@ test('el fragmento lleva a la segunda mazmorra y se puede recorrer hasta Vharos'
         // los corredores se ganan llegando al fondo
         for (const enemy of g.enemies) {
           if (!enemy.dead) {
+            enemy.costra = 0;
             g.hurt(enemy, 99_999, { el: null, noReact: true });
           }
         }
@@ -99,6 +100,7 @@ test('el fragmento lleva a la segunda mazmorra y se puede recorrer hasta Vharos'
         for (const enemy of g.enemies) {
           if (!enemy.dead) {
             enemy.hp = 1;
+            enemy.costra = 0;
             g.hurt(enemy, 50, { el: 'fuego', noReact: true });
           }
         }
@@ -119,9 +121,13 @@ test('el fragmento lleva a la segunda mazmorra y se puede recorrer hasta Vharos'
     step(120);
     const asks = !!boss.prompt;
     boss.prompt?.act();
-    step(600);
-    await wait(100);
-    step(60);
+
+    // con el último aliento te agarra y te arroja a Annwn
+    for (let i = 0; i < 900 && run.id !== 'escudos'; i++) {
+      step(3);
+      await wait(4);
+    }
+
     return {
       route,
       room: run.id,
@@ -129,7 +135,6 @@ test('el fragmento lleva a la segunda mazmorra y se puede recorrer hasta Vharos'
       gods,
       asks,
       dead: boss.dead,
-      end: document.querySelector('.hgp-box')?.className,
     };
   });
 
@@ -157,6 +162,6 @@ test('el fragmento lleva a la segunda mazmorra y se puede recorrer hasta Vharos'
   expect(result.type).toBe('vharos');
   expect(result.asks).toBe(true);
   expect(result.dead).toBe(true);
-  expect(result.end).toContain('fin');
+  expect(result.room).toBe('escudos');
   game.expectNoErrors();
 });

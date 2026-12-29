@@ -1,5 +1,33 @@
 # Cambios
 
+## 0.24.0
+
+Annwn, la tierra de abajo: el tercer acto.
+
+### Annwn
+
+- Ocho salas nuevas: el portón que solo cede al peso, los tejos, las luces o el vado, el fuego del caldero, los siete molinos, el ojo de Balor y el lomo de Mórghat.
+- El barro pesa: cargado pegas más fuerte y te mueves peor. El agua te limpia.
+- Mórghat es tan grande que se pelea subido en su espalda: agárrate a las lanzas cuando se sacuda, arranca los clavos, suelta una pieza en su herida y sube hasta la nuca.
+- En Annwn responden otros dioses: el Caldero del Dagda, la Lanza de Lug y la Fragua de Brígida.
+
+### Jefes
+
+- Las mecánicas ya no llenan el cielo de rayos: acuden guardianes fuertes que hay que esquivar o quitar de en medio.
+- Serket, rehecha: cuatro sellos que se recuerdan y envenenan si fallas, un nido con cuenta atrás y una embestida que se estrella contra las columnas.
+- Apofis tiene cuerpo nuevo y repta de verdad.
+- Vharos: juicio rojo más rápido, con enemigos y cuatro gritos. Al caer apoya la cara en el suelo, y con el último aliento te agarra y te arroja por un portal a Annwn.
+
+### Combate
+
+- Ya no se elige dificultad: es una sola, exigente, y sube con el camino.
+- Un escudo elemental solo cede ante su elemento. Las demás habilidades no hacen daño hasta que se rompe; los golpes básicos lo desgastan despacio.
+
+### Arreglos
+
+- La tienda conserva el sitio al comprar.
+- El botón Equipo del menú de pausa abre la pantalla de equipo.
+
 ## 0.23.4
 
 Ver lo que llevas y quién viene contigo.
