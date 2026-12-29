@@ -164,7 +164,8 @@ export const ROOMS = {
     },
     build(k) {
       for (const x of [-10.8, 10.8]) {
-        for (const z of [-5.2, 0.2, 5.6]) {
+        // en el muro izquierdo el centro es de la puerta
+        for (const z of x < 0 ? [-5.2, 5.6] : [-5.2, 0.2, 5.6]) {
           k.coffin(x, z, x > 0 ? 1.57 : -1.57, x > 0 === (z > 0 && z < 2));
           k.candles(x * 0.82, z + 1.7, 5, { r: 0.32, i: 2 });
         }
@@ -174,8 +175,8 @@ export const ROOMS = {
       k.pillar(5.6, -4.6);
       k.pillar(-5.6, 6, 0.72, 5, true);
       k.pillar(5.6, 6, 0.72, 5, true);
-      k.statue(-4, -10.2, 0);
-      k.statue(4, -10.2, 0);
+      k.statue(-6, -10.2, 0);
+      k.statue(6, -10.2, 0);
       k.banner('w', -5.6, 4.7, 1.4, 3.1, 1);
       k.banner('w', 5.6, 4.7, 1.4, 3.1, 1);
       k.candles(-3.2, 4.4, 6);
@@ -272,9 +273,9 @@ export const ROOMS = {
         k.rubble(x + 1, z - 0.8, 5, 0.8);
       }
 
-      k.bones(-11.6, 0, 16, 1.2);
+      k.bones(-11.4, -3, 14, 1.2);
       k.bones(11.4, 3, 12, 1.1);
-      k.candles(-11.4, 1.8, 6);
+      k.candles(-11.4, 3.4, 6);
       k.torch('n', -5.4);
       k.torch('n', 5.4);
       k.torch('w', -4.6);
@@ -379,8 +380,8 @@ export const ROOMS = {
       k.pool(7.4, 0.2, 5.9, 12.7);
 
       for (const [x, z] of [
-        [-4, -7.4],
-        [4, -7.4],
+        [-4, -5],
+        [4, -5],
         [-4, 7.8],
         [4, 7.8],
       ]) {
@@ -732,10 +733,10 @@ export const ROOMS = {
         k.pillar(x, z, 0.85);
       }
 
-      k.bag.add('iron', k.block(2.6, 0.5, 1.1, { b: 0.1, amp: 0.02 }), k.xf(-5, 0.85, -9.9), {
+      k.bag.add('iron', k.block(2.6, 0.5, 1.1, { b: 0.1, amp: 0.02 }), k.xf(-8.6, 0.85, -9.9), {
         tint: 1.3,
       });
-      k.bag.add('iron', k.block(1.1, 0.7, 0.8, { b: 0.1, amp: 0.02 }), k.xf(-5, 0.35, -9.9), {
+      k.bag.add('iron', k.block(1.1, 0.7, 0.8, { b: 0.1, amp: 0.02 }), k.xf(-8.6, 0.35, -9.9), {
         tint: 1.0,
       });
       k.bag.add(
@@ -751,42 +752,42 @@ export const ROOMS = {
           8,
           6,
         ),
-        k.xf(-5, 0, -9.9),
+        k.xf(-8.6, 0, -9.9),
         { tint: 1.4 },
       );
-      k.col(-5, -9.9, 1.2, { h: 1 });
-      k.blade(-4.6, -8.4, 1.1);
-      k.blade(-6.4, -8.6, 1);
-      k.bag.add('wall', k.block(4.2, 2.3, 2.2, { b: 0.14, amp: 0.06 }), k.xf(6, 1.1, -11), {
+      k.col(-8.6, -9.9, 1.2, { h: 1 });
+      k.blade(-8.2, -8.4, 1.1);
+      k.blade(-10, -8.6, 1);
+      k.bag.add('wall', k.block(4.2, 2.3, 2.2, { b: 0.14, amp: 0.06 }), k.xf(9, 1.1, -11), {
         tint: 0.7,
       });
-      k.bag.add('glow', k.block(1.9, 1.0, 0.2, { b: 0.1, amp: 0.02 }), k.xf(6, 1.0, -9.92), {
+      k.bag.add('glow', k.block(1.9, 1.0, 0.2, { b: 0.1, amp: 0.02 }), k.xf(9, 1.0, -9.92), {
         tint: [1.8, 0.34, 0.03],
         grime: false,
       });
 
       for (const e of [-1, 1]) {
-        k.bag.add('wall', k.block(0.5, 1.5, 0.5, { b: 0.08 }), k.xf(6 + e * 1.2, 0.8, -9.8), {
+        k.bag.add('wall', k.block(0.5, 1.5, 0.5, { b: 0.08 }), k.xf(9 + e * 1.2, 0.8, -9.8), {
           tint: 0.9,
         });
       }
 
-      k.bag.add('wall', k.block(3, 0.5, 0.7, { b: 0.08 }), k.xf(6, 1.75, -9.8), { tint: 0.95 });
-      k.lamp(6, 1.0, -8.6, 0xff6a1c, 8, 11);
-      k.flame(5.6, 0.7, -9.75, 0.9, 1.1);
-      k.flame(6.4, 0.7, -9.75, 0.9, 1.2);
-      k.flame(6, 0.7, -9.7, 1.1, 1.4);
+      k.bag.add('wall', k.block(3, 0.5, 0.7, { b: 0.08 }), k.xf(9, 1.75, -9.8), { tint: 0.95 });
+      k.lamp(9, 1.0, -8.6, 0xff6a1c, 8, 11);
+      k.flame(8.6, 0.7, -9.75, 0.9, 1.1);
+      k.flame(9.4, 0.7, -9.75, 0.9, 1.2);
+      k.flame(9, 0.7, -9.7, 1.1, 1.4);
 
       for (const e of [-1.3, 0, 1.3]) {
-        k.col(6 + e, -10.8, 1.1, { h: 2.2 });
+        k.col(9 + e, -10.8, 1.1, { h: 2.2 });
       }
 
       k.chain(-8, 6, -8.6, 16);
       k.chain(8.8, 6, -8, 13);
       k.chain(3.4, 6, -10.4, 11);
-      k.crate(9.4, -10.2, 0.9);
-      k.barrel(-8.4, -10.6);
-      k.barrel(-9.4, -10.4, 0.9);
+      k.crate(11.9, -8.4, 0.9);
+      k.barrel(-11.6, -10.6);
+      k.barrel(-11.9, -9.4, 0.9);
       k.banner('w', -4.6, 4.8, 1.5, 3.2, 0);
       k.banner('w', 4.8, 4.8, 1.5, 3.2, 0);
       k.torch('w', 0);
@@ -968,8 +969,8 @@ export const ROOMS = {
     },
     build(k) {
       // el lecho: losa ancha con dosel caído y paños
-      const bx = -8.0;
-      const bz = -8.0;
+      const bx = -9.2;
+      const bz = -7.6;
       const M = (x, y, z, a = 0, b = 0, c = 0) =>
         k.xf(bx, 0, bz, Math.PI / 4).multiply(k.xf(x, y, z, a, b, c));
       k.bag.add('wall', k.block(5.2, 0.5, 3.6, { b: 0.1, amp: 0.03 }), M(0, 0.22, 0), {
@@ -1023,15 +1024,15 @@ export const ROOMS = {
       k.col(bx, bz, 2.0, { h: 1.3 });
       k.col(bx + 1.5, bz - 1.5, 1.4, { h: 1.3 });
       k.col(bx - 1.5, bz + 1.5, 1.4, { h: 1.3 });
-      k.candles(-4.6, -9.4, 12, { r: 0.7, i: 2.2 });
+      k.candles(-6.9, -8, 12, { r: 0.7, i: 2.2 });
       k.candles(-9.4, -4.4, 12, { r: 0.7, i: 2.2, c: 0xb890ff });
       k.candles(9.8, -9.6, 9, { r: 0.55 });
       k.candles(-9.6, 9.8, 9, { r: 0.55, c: 0xb890ff });
       k.pillar(9.6, 3.4, 0.66, 5.4);
       k.pillar(3.4, 9.6, 0.66, 5.4, true);
-      k.statue(4.4, -11.0, 0, 3.8);
-      k.statue(8.6, -11.0, 0, 3.8, { broken: true });
-      k.banner('n', -4.4, 4.8, 1.5, 3.3, 0);
+      k.statue(7.6, -11.0, 0, 3.8);
+      k.statue(10.6, -11.0, 0, 3.8, { broken: true });
+      k.banner('n', -7.8, 4.8, 1.5, 3.3, 0);
       k.banner('w', 0, 4.8, 1.7, 3.4, 1);
       k.urn(-5.6, -6.2, 0.9, [1.5, 0.6, 0.5]);
       k.urn(-6.3, -5.4, 0.7, [1.0, 0.8, 1.5]);
@@ -1364,10 +1365,10 @@ export const ROOMS = {
         }
       }
 
-      k.statue(-4.4, -12.0, 0, 4.2);
-      k.statue(4.4, -12.0, 0, 4.2);
-      k.candles(-4.4, -10.2, 12, { r: 0.7, i: 2 });
-      k.candles(4.4, -10.2, 12, { r: 0.7, i: 2 });
+      k.statue(-7.6, -12.0, 0, 4.2);
+      k.statue(7.6, -12.0, 0, 4.2);
+      k.candles(-7.6, -10.2, 12, { r: 0.7, i: 2 });
+      k.candles(7.6, -10.2, 12, { r: 0.7, i: 2 });
 
       for (const [x, z] of [
         [-2.8, 2],

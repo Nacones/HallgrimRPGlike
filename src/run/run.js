@@ -2217,13 +2217,13 @@ export function createRun(X) {
     shopPos = null;
 
     if (d.shop) {
-      shopG.position.set(d.hx - 3.4, 0, -d.hz + 2.0);
+      shopG.position.set(d.hx - 2.6, 0, -d.hz + 2.0);
       shopG.traverse((o) => {
         if (o.isMesh) {
           o.matrixAutoUpdate = true;
         }
       });
-      shopPos = V(d.hx - 3.4, 0, -d.hz + 3.6);
+      shopPos = V(d.hx - 2.6, 0, -d.hz + 3.6);
 
       for (const x of [-1.2, 0, 1.2]) {
         room.colliders.push({ x: shopPos.x + x, z: -d.hz + 2.7, r: 0.75 });

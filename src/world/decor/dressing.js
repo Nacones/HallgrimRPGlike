@@ -1,6 +1,6 @@
 // Viste cada sala con piezas de su tierra: muros por tramos, zócalos, dinteles, plantas y siluetas detrás del muro.
 // Solo ocupa la franja pegada al muro y nada tiene colisión: ninguna mecánica cambia de sitio.
-import { atDoor, openings } from '../openings.js';
+import { atDoor, blocksDoor, openings } from '../openings.js';
 import * as THREE from 'three';
 import { V3, vn, xf } from '../room-geometry.js';
 import { KINDS, STOCK } from './breakables.js';
@@ -328,6 +328,7 @@ export function dress(kit, busy, mats) {
   function heap(x, z) {
     const wet = [...(d.barro || []), ...(d.limpia || [])];
     const taken = (a, b) =>
+      blocksDoor(d, a, b, 0.6) ||
       pools.some((q) => Math.abs(a - q.x) < q.w / 2 + 0.5 && Math.abs(b - q.z) < q.h / 2 + 0.5) ||
       wet.some((q) => ((a - q[0]) / q[2]) ** 2 + ((b - q[1]) / q[3]) ** 2 < 1.3) ||
       kit.solids.some((c) => Math.hypot(c.x - a, c.z - b) < c.r + 0.55) ||
@@ -386,7 +387,7 @@ export function dress(kit, busy, mats) {
       );
       const inMud = wet.some((q) => ((x - q[0]) / q[2]) ** 2 + ((z - q[1]) / q[3]) ** 2 < 1.1);
 
-      if (!inPool && !inMud && earth(d, x, z) > 0.1) {
+      if (!inPool && !inMud && !blocksDoor(d, x, z, 0.3) && earth(d, x, z) > 0.1) {
         kit.grassy.push([x, z]);
       }
     }

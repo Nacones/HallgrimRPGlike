@@ -45,3 +45,13 @@ export function openings(d) {
 
 /** ¿cae `u` (con medio ancho `r`) sobre alguna puerta de ese muro? */
 export const atDoor = (list, u, r = 0) => list.some((q) => Math.abs(u - q.u) < q.w + r);
+
+/** ¿estorba algo de radio `r` puesto en (x, z)? Frente a cada puerta hay un pasillo que siempre queda libre */
+export function blocksDoor(d, x, z, r = 0) {
+  const o = openings(d);
+  const deep = 3.4;
+  return (
+    o.n.some((q) => Math.abs(x - q.u) < q.w + r && z + d.hz < deep + r) ||
+    o.w.some((q) => Math.abs(z - q.u) < q.w + r && x + d.hx < deep + r)
+  );
+}

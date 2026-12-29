@@ -414,8 +414,7 @@ export const EGYPT_ROOMS = {
     floor: (k) => patio(k, 3.6),
     build(k) {
       const E = arena(k);
-      E.guardian(-4, -9.2, 0);
-      E.guardian(4, -9.2, 0);
+      E.guardian(-6.5, -9.2, 0);
       E.cabeza(-6.6, 4.4, 0.9, 5.4);
       E.columna(-7.6, -5.2, 0.75, 5, true);
       E.obelisco(7.6, 6.2, 4.2);
@@ -464,8 +463,8 @@ export const EGYPT_ROOMS = {
       E.friso('w', -4, 4);
       E.friso('w', -14, -7);
       E.escarabajo('n', 0, 5, 1.4);
-      E.guardian(-4.3, -19.2, 0, 1.45);
-      E.guardian(4.3, -19.2, 0, 1.45);
+      E.guardian(-6, -19.2, 0, 1.45);
+      E.guardian(6, -19.2, 0, 1.45);
       E.duna(5.6, 18.4, 2, 0.45);
       E.duna(5.8, -10, 1.8, 0.4);
       k.bones(4.8, 10.6, 9, 0.8);
@@ -730,8 +729,7 @@ export const EGYPT_ROOMS = {
         k.col(-5.6 + Math.cos(0.7) * t, 4.6 - Math.sin(0.7) * t, 1.15, { h: 1 });
       }
 
-      E.chacal(-3.6, -8.6, 0, 0.95);
-      E.chacal(3.6, -8.6, 0, 0.95);
+      E.chacal(-6.4, -8.6, 0, 0.95);
       E.friso('n', -10, -6);
       E.friso('w', 0.6, 9);
       E.escarabajo('n', 0, 5, 1.6);
@@ -932,8 +930,8 @@ export const EGYPT_ROOMS = {
     floor: (k) => patio(k, 6),
     build(k) {
       const E = arena(k);
-      E.cobra(-7, -15, 0, 1.7);
-      E.cobra(7, -15, 0, 1.7);
+      E.cobra(-8.3, -15, 0, 1.7);
+      E.cobra(8.3, -15, 0, 1.7);
       E.guardian(-15.2, -7, Math.PI / 2, 1.7);
       E.guardian(-15.2, 7, Math.PI / 2, 1.7);
       E.columna(14, -13.6, 0.9, 6, true);
@@ -988,8 +986,8 @@ export const EGYPT_ROOMS = {
       E.friso('w', 9, 17);
       E.friso('w', -16, -7);
       E.escarabajo('n', 0, 5, 1.8);
-      E.guardian(-4.4, -21, 0, 1.4);
-      E.guardian(4.4, -21, 0, 1.4);
+      E.guardian(-6.1, -21, 0, 1.4);
+      E.guardian(6.1, -21, 0, 1.4);
       E.duna(5.6, 20, 2.2, 0.5);
       k.bones(5, 8, 9, 0.8);
       k.sky(0, 19, 2.6, 11);
