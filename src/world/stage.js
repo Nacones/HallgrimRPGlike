@@ -1783,7 +1783,9 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
     }
 
     // pretil del lado de la cámara y caída al vacío
-    if (d.open) {
+    if (d.vacio) {
+      // el borde lo pone lo que haya debajo
+    } else if (d.open) {
       rim(kit, d);
     } else {
       for (const s of [0, 1]) {

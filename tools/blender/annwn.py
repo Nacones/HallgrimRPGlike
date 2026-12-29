@@ -441,11 +441,125 @@ def _arrugas(O, k=1.0):
     return f
 
 
+def lomo():
+    """La espalda de Mórghat a tamaño real: losas de roca con musgo, vértebras talladas, costillas y grietas de luz. 1 = 4 m"""
+    D = Dios("lomo", "El lomo de Mórghat")
+    D.hueso("base", (0, 0, 0))
+    D.hueso("rueda", (0, 0, 0), "base")
+    # el formato reparte cada vértice entre cuatro huesos
+    D.hueso("nada0", (0, -9, 0), "base")
+    D.hueso("nada1", (0, -9, 0), "base")
+    L_ = 6.6
+    n = 215
+    u = np.linspace(-L_, L_, n)
+    X, Z = np.meshgrid(u, u, indexing="ij")
+
+    def alto(x, z):
+        """llano donde se pisa; al salir cae por los flancos y sube hacia la nuca (z negativo)"""
+        P = np.stack([x, np.zeros_like(x), z], -1).reshape(-1, 3)
+        r = np.hypot(x * 1.0, z * 1.0)
+        borde = 3.72 + 0.35 * (ruido(P, 0.8, 2, 4).reshape(x.shape) - 0.5)
+        f = np.clip(r - borde, 0, None)
+        nuca = sm(-2.6, -4.6, z) * sm(2.3, 1.1, np.abs(x))
+        y = -(f**1.55) * 1.05 * (1 - nuca) + nuca * (0.55 * sm(-3.3, -5.2, z) * 1.6)
+        ondas = (ruido(P, 1.1, 3, 2).reshape(x.shape) - 0.5) * 0.9 * sm(0.0, 1.2, f)
+        return y + ondas
+
+    Y = alto(X, Z)
+    V = np.stack([X, Y, Z], -1).reshape(-1, 3)
+    i = np.arange(n * n).reshape(n, n)
+    F = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
+    piso = Pieza(V, [tuple(f) for f in F])
+    llano = lambda P: sm(3.95, 3.45, np.hypot(P[:, 0], P[:, 2]))
+
+    def losas(P):
+        q = P * [1, 0.35, 1] + 0.10 * (np.stack([ruido(P, 1.6, 3, s) for s in (1, 2, 3)], 1) - 0.5)
+        return an.celdas(q, 1.25, 5)
+
+    def vertebra(P):
+        """una hilera de discos por el eje del cuerpo"""
+        z = (P[:, 2] + 0.55) / 1.1
+        c = np.floor(z + 0.5)
+        dz = (z - c) * 1.1
+        r = np.hypot(P[:, 0] / 1.25, dz)
+        k = np.abs(c) < 4.5
+        return r, k * (np.abs(P[:, 0]) < 1.2)
+
+    def costilla(P):
+        """surcos curvos que salen de cada vértebra"""
+        w = (P[:, 2] + 0.55 - 0.20 * np.abs(P[:, 0]) ** 1.25) / 1.1
+        return sm(0.13, 0.04, np.abs(w - np.floor(w) - 0.5)) * sm(0.62, 0.85, np.abs(P[:, 0]))
+
+    def talla(P, N):
+        b, a = losas(P)
+        k = llano(P)
+        r, en_eje = vertebra(P)
+        jun = sm(0.0, 0.045, b)
+        # en el llano las losas apenas sobresalen: se camina por encima
+        h = (jun * (0.030 + 0.028 * a)) * (0.55 + 0.45 * (1 - k)) + (1 - k) * (a - 0.5) * 0.30 * sm(0, 0.10, b)
+        disco_ = en_eje * sm(0.46, 0.43, r)
+        aro = en_eje * (sm(0.035, 0.018, np.abs(r - 0.37)) + sm(0.03, 0.015, np.abs(r - 0.20)))
+        esp = np.arctan2(P[:, 0], ((P[:, 2] + 0.55) / 1.1 - np.floor((P[:, 2] + 0.55) / 1.1 + 0.5)) * 1.1)
+        aro = aro + en_eje * sm(0.028, 0.012, np.abs(((r * 14 - esp * 0.9 / np.pi * 3) % 1) - 0.5) * 0.12) * (r < 0.19) * 0.6
+        h = h * (1 - disco_) + disco_ * 0.052 - np.clip(aro, 0, 1) * 0.022
+        co = costilla(P) * k * (1 - disco_)
+        h = h - 0.030 * co
+        m = musgo(P, N)
+        h = h + m * 0.020 * ruido(P, 24, 3, 6) + (ruido(P, 30, 3, 4) - 0.5) * 0.007 + (ruido(P, 6, 3, 8) - 0.5) * 0.018
+        fr = ruido(P, 1.3, 2, 12)
+        g = sm(0.030, 0.006, b) * sm(0.56, 0.66, fr) * (1 - disco_) + aro * 0.55 * disco_
+        tono = (0.45 + 0.65 * jun) * (0.7 + 0.5 * a) * (1 - 0.45 * np.clip(aro, 0, 1)) * (1 - 0.4 * co)
+        return h, np.clip(g, 0, 1), tono
+
+    def musgo(P, N):
+        b, a = losas(P)
+        q = ruido(P, 1.9, 4, 17) + 0.22 * sm(0.09, 0.0, b)
+        return sm(0.53, 0.64, q) * sm(0.35, 0.75, N[:, 1]) * (0.35 + 0.65 * (a > 0.35))
+
+    def tinte(P, N):
+        r = ruido(P, 5, 4, 1)[:, None]
+        b, a = losas(P)
+        c = np.array([0.150, 0.150, 0.120]) * (0.55 + 0.75 * r) * (0.75 + 0.45 * a[:, None])
+        ox = sm(0.56, 0.72, ruido(P, 1.1, 3, 23))[:, None]
+        c = c * (1 - 0.55 * ox) + np.array([0.150, 0.090, 0.045]) * 0.55 * ox
+        m = musgo(P, N)[:, None]
+        c = c * (1 - m) + (np.array([0.040, 0.085, 0.016]) * (0.6 + 0.9 * ruido(P, 14, 3, 3)[:, None])) * m
+        lod = (sm(0.05, 0.0, b) * 0.6 * llano(P))[:, None]
+        return c * (1 - lod) + LODO * lod
+
+    D.pon([(piso, "base")], tinte, "losa", talla, "sub", 26000)
+    # la rueda de molino: clavada en mitad del lomo
+    s = 40
+    pr = [(0.13, 0.0), (0.80, 0.0), (0.84, 0.03), (0.84, 0.11), (0.80, 0.14), (0.30, 0.155), (0.24, 0.17), (0.16, 0.17), (0.13, 0.15)]
+    from piezas import torno
+
+    def estr(P, N):
+        a = np.arctan2(P[:, 0], P[:, 2])
+        r = np.hypot(P[:, 0], P[:, 2])
+        z = (a / TAU * 9 + r * 0.5) % 1
+        k = sm(0.10, 0.04, np.abs(z - 0.5)) * (r > 0.28) * (r < 0.78) * (N[:, 1] > 0.5)
+        return -0.022 * k + (ruido(P, 16, 4, 3) - 0.5) * 0.018, 0.35 * k * sm(0.5, 0.62, ruido(P, 3, 2, 5)), 0.65 + 0.4 * (1 - k)
+
+    D.pon([(torno(pr + [pr[0]], s * 2), "rueda")], lambda P, N: np.array([0.24, 0.225, 0.175]) * (0.6 + 0.7 * ruido(P, 6, 3, 2)[:, None]), "losa", estr, None, 1500)
+    cad = []
+    for j in range(3):
+        a = j / 3 * TAU + 0.5
+        for q in range(5):
+            r = 0.86 + q * 0.085
+            c = np.array([np.sin(a) * r, 0.07 - 0.012 * q, np.cos(a) * r])
+            e = np.array([np.sin(a), 0, np.cos(a)])
+            l = np.array([np.cos(a), 0, -np.sin(a)]) if q % 2 else np.array([0, 1.0, 0])
+            cad.append((tubo([c + e * np.cos(t) * 0.062 + l * np.sin(t) * 0.034 for t in np.linspace(0, TAU, 15)], 0.013, 7), "rueda"))
+    D.pon(cad, (0.17, 0.115, 0.085), "hierro", None, None, 900)
+    D.luz(E((0, -0.30, 0), (0.05, 0.02, 0.05)), "base")
+    return D
+
+
 if __name__ == "__main__":
     base.RAIZ = RAIZ
     rapido = "--rapido" in sys.argv
     quien = [q for q in sys.argv[1:] if not q.startswith("--")]
-    ds.sabueso, ds.balor = sabueso, balor
+    ds.sabueso, ds.balor, ds.lomo = sabueso, balor, lomo
     gente = [q for q in quien if q in ("ahogado", "druida")]
     if gente:
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -456,7 +570,7 @@ if __name__ == "__main__":
             f.write("export const ANNWN=" + json.dumps(D, separators=(",", ":")) + ";\n")
         print("OK", os.path.getsize(SALIDA) // 1024, "KB")
     for h in quien:
-        if h in ("sabueso", "balor"):
+        if h in ("sabueso", "balor", "lomo"):
             bpy.ops.wm.read_factory_settings(use_empty=True)
             ds.hacer(h, 1024 if h == "sabueso" else 2048, os.path.join(RAIZ, "public", "anomalias"), (1, 2, 1) if rapido else (4, 5, 4))
     _ = HUESOS

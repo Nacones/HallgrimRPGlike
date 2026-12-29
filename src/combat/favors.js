@@ -5,7 +5,7 @@ import { sfx, shake } from '../core/feedback.js';
 import { ui } from '../ui/interface.js';
 import { heal } from './areas.js';
 
-export const FAVORS = [
+const EGYPT = [
   {
     id: 'isis',
     key: 'Digit2',
@@ -29,12 +29,38 @@ export const FAVORS = [
   },
 ];
 
+/** en Annwn escuchan otros: los Tuatha Dé que se quedaron debajo del agua */
+const TUATHA = [
+  {
+    ...EGYPT[0],
+    name: 'Caldero del Dagda',
+    desc: 'Te llena casi media vida, te quita el barro y te cubre 10 latidos',
+  },
+  {
+    ...EGYPT[1],
+    name: 'Lanza de Lug',
+    desc: 'Nunca falla: abre al enemigo 7 latidos y barre a los suyos',
+  },
+  {
+    ...EGYPT[2],
+    name: 'Fragua de Brígida',
+    desc: 'Tres martillazos que hunden su postura',
+  },
+];
+
 let god = null;
 let holy = 0;
 let open = 0;
 
+/** los colosos no están en el suelo de la sala: el favor cae donde sí se ve */
+const spot = () => (god.titan ? player.pos.clone().multiplyScalar(0.4) : god.pos);
+const celtic = () => !!god && ['balor', 'morghat'].includes(god.type);
+
 export const favors = {
   charge: 0,
+  get list() {
+    return celtic() ? TUATHA : EGYPT;
+  },
   get on() {
     return !!god && !god.dead;
   },
@@ -74,7 +100,7 @@ export const favors = {
     }
   },
   key(code) {
-    const f = FAVORS.find((q) => q.key === code);
+    const f = favors.list.find((q) => q.key === code);
 
     if (!f || !favors.on) {
       return false;
@@ -101,14 +127,16 @@ const USE = {
   isis() {
     holy = 10;
     god.cleanMarks?.(99);
-    heal(player.maxHp * 0.25);
+    heal(player.maxHp * (celtic() ? 0.45 : 0.25));
+    game.run?.limpiaBarro?.();
     fx.zone('sanctuary', player.pos.clone().setY(0.03), { r: 3.2, dur: 10, element: 'luz' });
     fx.pillar(player.pos.clone().setY(0.03), { color: 0xffe0a0, h: 8, dur: 1 });
     sfx('barrier_gain', player.pos);
   },
   ra() {
     open = 7;
-    const p = god.pos;
+    const p = spot();
+    god.dismiss?.();
     fx.pillar(p.clone().setY(0.03), { color: 0xffb040, h: 16, dur: 1.4, w: 3 });
     fx.nova(p.clone().setY(0.05), { element: 'fuego', r: 9, dur: 0.7 });
     sfx('explosion', p);
@@ -124,7 +152,7 @@ const USE = {
             return;
           }
 
-          const p = god.pos;
+          const p = spot();
           fx.nova(p.clone().setY(0.05), { element: 'tierra', r: 4 + i, dur: 0.35 });
           fx.burst('stone', p.clone().setY(1.5), null, 1.8);
           sfx('slam_huge', p, { pitch: 0.8 + i * 0.12 });

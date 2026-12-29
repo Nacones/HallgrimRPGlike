@@ -111,9 +111,9 @@ export function createPanels({
 
   /** cuánto te oye Vharos: pasada la marca sabe dónde estás */
   function noise(e) {
-    noiseEl.hidden = !e;
+    noiseEl.hidden = !e || e.deaf;
 
-    if (!e) {
+    if (!e || e.deaf) {
       return;
     }
 

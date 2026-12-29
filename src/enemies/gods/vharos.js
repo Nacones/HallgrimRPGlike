@@ -34,14 +34,14 @@ import { cube, disc, dome, plasma, water, portal } from './props.js';
 const S = 8.6;
 const AMBAR = 0xffa640;
 const VIO = 0x9a5cff;
-const F = V(Math.SQRT1_2, 0, Math.SQRT1_2);
-const RT = V(Math.SQRT1_2, 0, -Math.SQRT1_2);
-const RY = Math.PI / 4;
+export const F = V(Math.SQRT1_2, 0, Math.SQRT1_2);
+export const RT = V(Math.SQRT1_2, 0, -Math.SQRT1_2);
+export const RY = Math.PI / 4;
 const EDGE = 9;
 /** x a la derecha de la pantalla, d hacia la cámara */
-const W = (x, y, d) => V().addScaledVector(RT, x).addScaledVector(F, d).setY(y);
-const lat = (p) => p.x * RT.x + p.z * RT.z;
-const dep = (p) => p.x * F.x + p.z * F.z;
+export const W = (x, y, d) => V().addScaledVector(RT, x).addScaledVector(F, d).setY(y);
+export const lat = (p) => p.x * RT.x + p.z * RT.z;
+export const dep = (p) => p.x * F.x + p.z * F.z;
 const HOME = W(0, -8.4, -17.5);
 /** altura de la cabeza con la barbilla apoyada */
 const CHIN = 2.9;
@@ -115,7 +115,7 @@ const TUNE = {
   ld: [0.62, 0.8],
 };
 
-class Limb extends Prop {
+export class Limb extends Prop {
   constructor(g, name, o) {
     super(g, null, V(FAR, 0, FAR), { off: true, hp: 1e9, ...o });
     this.label = g.label;
@@ -145,20 +145,27 @@ class Limb extends Prop {
 }
 
 export class Vharos extends God {
-  constructor(scene, _, o) {
-    super(scene, D, o);
+  /** `K`: { D, S, facing, hs, seat } para otro coloso con el mismo cuerpo y las mismas manos */
+  constructor(scene, _, o, K = {}) {
+    super(scene, K.D || D, o);
+    this.S = K.S || S;
+    this.facing = K.facing ?? RY;
+    // lado de la pantalla en el que queda la mano derecha: -1 si nos da la cara
+    this.hs = K.hs ?? -1;
+    this.seat = K.seat || HOME;
     this.titan = true;
     this.off = true;
     this.free = true;
     this.fixed = true;
     this.pos.set(FAR, 0, FAR);
     this.body.remove(this.model.root);
-    this.cu = createBody(this.model, S, {
+    this.cu = createBody(this.model, this.S, {
+      arm: K.arm || 1,
       // más allá del borde no hay suelo
       floor: (p) => (dep(p) < -EDGE ? -9 : 0),
     });
     this.body.add(this.cu.group);
-    this.at = HOME.clone().setY(HOME.y - 26);
+    this.at = this.seat.clone().setY(this.seat.y - 26);
     this.lean = { x: 0, d: 0 };
     this.A = createActor(BASE, TUNE);
     this.T = { ...BASE };
@@ -216,7 +223,7 @@ export class Vharos extends God {
     if (this.phase0 > 0) {
       this.gate = this.phase0;
       this.phase = Math.min(4, this.phase0 + 1);
-      this.hp = this.maxHp * (D.gates[this.phase0 - 1] ?? 1);
+      this.hp = this.maxHp * (this.D.gates[this.phase0 - 1] ?? 1);
     }
   }
 
@@ -255,7 +262,7 @@ export class Vharos extends God {
     this.rate = r;
   }
   rest(s) {
-    this.move(s, W(s === 'R' ? -7.4 : 7.4, 0, -6.4), 5, 0.6);
+    this.move(s, W((s === 'R' ? 7.4 : -7.4) * this.hs, 0, -6.4), 5, 0.6);
     this.mv[s].rest = true;
     this.mv[s].wait = rnd(1.6, 3.4);
   }
@@ -280,7 +287,8 @@ export class Vharos extends God {
   }
   /** la mano que tiene más cerca ese punto */
   side(p) {
-    return lat(p) < -0.5 ? 'R' : lat(p) > 0.5 ? 'L' : pick(['R', 'L']);
+    const x = lat(p) * -this.hs;
+    return x < -0.5 ? 'R' : x > 0.5 ? 'L' : pick(['R', 'L']);
   }
   view(d, el, w, y, k = 1.9) {
     this.look = { d, el, w, y, k };
@@ -2180,7 +2188,7 @@ export class Vharos extends God {
         }
       }
 
-      if (to.y >= 0 && q.y < 0 && this.at.y > HOME.y - 4) {
+      if (to.y >= 0 && q.y < 0 && this.at.y > this.seat.y - 4) {
         q.y = 0;
         M.v.y = 0;
       }
@@ -2188,7 +2196,7 @@ export class Vharos extends God {
       // en reposo, cada tanto cambia el apoyo y acompaña al tronco
       if (M.rest && this.mode !== 'evento' && !this.limp) {
         M.wait -= dt;
-        const g = s === 'R' ? -1 : 1;
+        const g = s === 'R' ? this.hs : -this.hs;
         const other = this.mv[s === 'R' ? 'L' : 'R'];
         const home = W(g * 7.4 + this.lean.x * 0.7, 0, -6.4 + clamp(this.lean.d * 0.35, 0, 2));
 
@@ -2221,7 +2229,9 @@ export class Vharos extends God {
       return;
     }
 
-    if (this.mode === 'combate') {
+    if (this.deaf) {
+      // no hay oído que engañar
+    } else if (this.mode === 'combate') {
       this.listen(dt);
       const lost = flat(this.ear.p, player.pos) > 2 && this.ear.k > 0.05 && !(this.exposed > 0);
 
@@ -2280,7 +2290,7 @@ export class Vharos extends God {
       4,
     );
     b.position.y += this.rest_ + breath * 0.14 * live;
-    b.rotation.y = RY;
+    b.rotation.y = this.facing;
     b.updateMatrixWorld(true);
     this.hands(dt);
 
@@ -2314,7 +2324,7 @@ export class Vharos extends God {
         q.y += Math.sin(this.t * 23 + (s === 'R' ? 0 : 2)) * 0.05;
       }
 
-      const p = b.worldToLocal(q).divideScalar(S);
+      const p = b.worldToLocal(q).divideScalar(this.S);
       pose[m + 'x'] = p.x;
       pose[m + 'y'] = p.y + 0.42;
       pose[m + 'z'] = p.z;

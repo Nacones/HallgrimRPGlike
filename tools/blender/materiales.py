@@ -20,6 +20,7 @@ M = {
     "plata": dict(srf=3, metal=1.0, rug=0.24, rug_var=0.09, var=0.08, esc=30, grano="martillado", alt=0.0005, desg=(0.97, 0.97, 0.98), desg_k=0.7, suc=0.85, suc_c=(0.05, 0.05, 0.06)),
     "bronce": dict(srf=3, metal=1.0, rug=0.40, rug_var=0.1, var=0.18, esc=24, grano="martillado", alt=0.0007, desg=(0.90, 0.62, 0.33), desg_k=0.8, suc=0.85, suc_c=(0.03, 0.13, 0.10)),
     "obsidiana": dict(srf=7, rug=0.09, rug_var=0.08, var=0.2, esc=20, grano="concoide", alt=0.0012, desg=(0.20, 0.17, 0.24), desg_k=0.6, suc=0.2),
+    "losa": dict(srf=7, rug=0.82, rug_var=0.12, var=0.35, esc=26, grano="roca", alt=0.0014, desg=(0.30, 0.28, 0.21), desg_k=0.4, suc=0.7),
     "jade": dict(srf=7, rug=0.2, rug_var=0.1, var=0.6, esc=45, grano="liso", desg=(0.25, 0.55, 0.36), desg_k=0.4),
     "turquesa": dict(srf=7, rug=0.34, rug_var=0.12, var=0.4, esc=50, grano="grietas", alt=0.0004, desg=(0.30, 0.66, 0.62), desg_k=0.4),
     "mosaico": dict(srf=7, rug=0.30, rug_var=0.16, var=0.45, esc=40, grano="mosaico", alt=0.0014, suc=0.7),

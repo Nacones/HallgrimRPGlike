@@ -208,7 +208,7 @@ const BINFO = {
   morghat: {
     el: 'tierra',
     t: 'Mórghat, Señor del Lodo',
-    h: 'Tira de ti hacia el pecho. Tres golpes fuertes le rompen las cadenas.',
+    h: 'Estás en su espalda. Agárrate a una lanza cuando se sacuda.',
   },
 };
 
@@ -1857,8 +1857,14 @@ export function createRun(X) {
         : foe.exposed > 0
           ? 'Está abierto: golpea ahora'
           : d.gigante
-            ? 'Sin ruido no te encuentra. Las campanas lo engañan'
+            ? d.dios === 'morghat'
+              ? 'Estás en su espalda. Agárrate a una lanza cuando se sacuda'
+              : 'Sin ruido no te encuentra. Las campanas lo engañan'
             : BINFO[d.dios].h;
+    }
+
+    if (d.dios) {
+      return d.remate ? 'El pantano se queda quieto' : 'Cruza la puerta';
     }
 
     if (d.boss && R.bossI >= 4) {
@@ -3887,6 +3893,7 @@ export function createRun(X) {
       R.pts += CROSSING_GIFT;
       go(() => enter('escudos'));
     },
+    limpiaBarro: () => mud.load?.(-2),
     /** hasta tres piezas puestas que se pueden dejar en el lodo */
     sueltas: () =>
       GEAR_ORDER.filter((s) => R.puesto[s] !== undefined)

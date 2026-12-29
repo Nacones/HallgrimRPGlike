@@ -731,15 +731,19 @@ export const ANNWN_ROOMS = {
     },
   },
 
+  /** la sala es la espalda de Mórghat: el suelo, las lanzas y el pantano los pone él */
   fondo: {
     ...base,
     theme: 'hondo',
-    name: 'El Fondo',
-    lema: 'Todo lo que alguien soltó para poder seguir. Él lo cuenta cada noche',
-    tag: 'Suelta lo que no puedas llevar',
-    hx: 16,
-    hz: 16,
+    name: 'El Lomo de Mórghat',
+    lema: 'Creíste que era una colina. Los que tiraron aquí sus escudos también',
+    tag: 'Agárrate cuando se sacuda y suelta lo que no puedas llevar',
+    hx: 12.4,
+    hz: 12.4,
+    cut: 9.6,
     h: 7,
+    open: true,
+    vacio: true,
     seed: 68,
     exits: [],
     next: {},
@@ -747,49 +751,18 @@ export const ANNWN_ROOMS = {
     nivel: 23,
     boss: true,
     dios: 'morghat',
+    gigante: true,
     remate: true,
-    barro: [
-      [-8, 0, 3.6, 3],
-      [8, 0, 3.6, 3],
-    ],
-    limpia: [
-      [-12.6, 12.4, 2.2, 2.2],
-      [12.6, -12.4, 2.2, 2.2],
-    ],
+    barro: [],
+    limpia: [],
     altas: [],
-    floor(k) {
-      senda(k, 3);
-      k.medallion(0, 0, 6.4, [
-        [6.5, 36, 0.74],
-        [5.3, 26, 1.1],
-        [3.4, 18, 0.88],
-        [1.8, 11, 1.14],
-      ]);
-      k.ring(0, 0, 6.5, 0.8);
-    },
+    floor() {},
     build(k) {
-      const A = pantano(k);
-      k.pool(-12.6, 12.4, 4.4, 4.4, [0.04, 0.18, 0.14], 0x80e0a8, 1.4);
-      k.pool(12.6, -12.4, 4.4, 4.4, [0.04, 0.18, 0.14], 0x80e0a8, 1.4);
-
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * TAU + 0.1;
-        A.escudo(Math.cos(a) * 14.6, Math.sin(a) * 14.6, -a + Math.PI / 2);
-      }
-
-      A.tejo(-14.6, -14.6, 1.2);
-      A.lanza(13.4, 6);
-      A.lanza(-13.6, 5);
-      A.lanza(5.6, 14);
-      k.torch('w', -5);
-      k.torch('w', 6);
-      k.torch('n', -6);
-      k.torch('n', 6);
-      k.lamp(0, 7, 0, 0xd8d080, 3.8, 18);
-      k.lamp(-10, 4.6, -10, 0xb0e0a0, 2.8, 12);
-      k.lamp(10, 4.6, 10, 0xb0e0a0, 2.8, 12);
-      k.stain(6, 5, 4, 6);
-      k.stain(2, -5, -4, 6);
+      k.lamp(0, 7, 0, 0xd8d080, 5.5, 20);
+      k.lamp(-9, 5, 6, 0xb0e0a0, 3.6, 15);
+      k.lamp(9, 5, -6, 0xb0e0a0, 3.6, 15);
+      k.lamp(-8, 6, -8, 0xffc070, 6, 18);
+      k.lamp(8, 5, 8, 0x90c0a0, 3, 14);
     },
   },
 };
@@ -799,6 +772,11 @@ for (const d of Object.values(ANNWN_ROOMS)) {
 
   d.build = (k) => {
     build(k);
+
+    if (d.vacio) {
+      return;
+    }
+
     maleza(k, d.prueba === 'molinos' ? [] : d.barro);
   };
 }

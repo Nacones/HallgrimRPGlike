@@ -40,7 +40,7 @@ export function weightOf(d) {
     return 1.9;
   }
 
-  if (d.titan || d.gigante) {
+  if (d.titan || (d.gigante && !d.remate)) {
     return 1.7;
   }
 

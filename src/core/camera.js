@@ -22,7 +22,11 @@ export const cameraDirector = {
   fov: 0,
   fog: 0,
   fogT: 0,
+  /** ladeo de la imagen, en radianes: el suelo que pisas se inclina */
+  roll: 0,
+  rollT: 0,
   def() {
+    this.rollT = 0;
     Object.assign(this.to, {
       dist: cameraOffset.length(),
       el: Math.asin(cameraOffset.y / cameraOffset.length()),
@@ -86,6 +90,12 @@ export function updateCamera(rdt) {
 
   camera.position.copy(cp);
   camera.lookAt(cf);
+  cameraDirector.roll += (cameraDirector.rollT - cameraDirector.roll) * (1 - Math.exp(-rdt * 3.4));
+
+  if (Math.abs(cameraDirector.roll) > 1e-4) {
+    camera.rotateZ(cameraDirector.roll);
+  }
+
   const ex = cp.distanceTo(cf) - cameraOffset.length();
   scene.fog.near = 36 + Math.max(0, ex) + cameraDirector.fog * 4;
   scene.fog.far = 66 + Math.max(0, ex) + cameraDirector.fog * 70;

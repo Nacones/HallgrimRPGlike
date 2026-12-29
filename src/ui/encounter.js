@@ -1,5 +1,4 @@
 // Medidores de los grandes combates: marcas acumuladas, cuentas atrás y posturas que hay que romper a tiempo.
-import { FAVORS } from '../combat/favors.js';
 import { cue } from './glyphs.js';
 
 /** tecla y botón del control que marca lo mismo */
@@ -143,7 +142,7 @@ export function createEncounter(root) {
     },
     /** los tres favores y su carga */
     favor(f) {
-      const key = f ? `${Math.floor(f.charge / 2)}` : '';
+      const key = f ? `${Math.floor(f.charge / 2)}${f.list[0].name}` : '';
 
       if (key === fk) {
         return;
@@ -155,9 +154,12 @@ export function createEncounter(root) {
       if (f) {
         const full = f.charge >= 100;
         fav.className = 'fav' + (full ? ' lleno' : '');
-        fav.innerHTML = `<small>Favor de los dioses</small><u><i style="transform:scaleX(${f.charge / 100})"></i></u><div>${FAVORS.map(
-          (q, i) => `<span>${cue(q.k, ['LT LEFT', 'LT UP', 'LT RIGHT'][i])}<b>${q.name}</b></span>`,
-        ).join('')}</div>`;
+        fav.innerHTML = `<small>Favor de los dioses</small><u><i style="transform:scaleX(${f.charge / 100})"></i></u><div>${f.list
+          .map(
+            (q, i) =>
+              `<span>${cue(q.k, ['LT LEFT', 'LT UP', 'LT RIGHT'][i])}<b>${q.name}</b></span>`,
+          )
+          .join('')}</div>`;
       }
     },
   };

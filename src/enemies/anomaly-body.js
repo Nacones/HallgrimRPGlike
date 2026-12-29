@@ -64,7 +64,7 @@ export const CROUCH = {
 const KEYS = Object.keys(CROUCH);
 
 /** `floor(p)`: altura del suelo bajo un punto, para la cadena */
-export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
+export function createBody(model, scale = 1, { floor: ground = () => 0, arm = 1 } = {}) {
   const { root, bones: B, rest } = model;
   const wrap = new THREE.Group();
   wrap.add(root);
@@ -102,6 +102,15 @@ export function createBody(model, scale = 1, { floor: ground = () => 0 } = {}) {
     mr: limb('uaR', 'laR', 'haR', V(-0.75, 0.1, -1)),
     ml: limb('uaL', 'laL', 'haL', V(0.75, 0.1, -1)),
   };
+  // brazos más grandes que el cuerpo: crecen enteros, y con ellos hasta dónde llegan
+  if (arm !== 1) {
+    for (const l of [L.mr, L.ml]) {
+      l.l1 *= arm;
+      l.l2 *= arm;
+      B[l.up].scale.setScalar(arm);
+    }
+  }
+
   const pH = V();
   const qH = new THREE.Quaternion();
   const pT = V();
