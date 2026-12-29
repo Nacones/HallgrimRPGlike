@@ -983,7 +983,8 @@ body {
 }
 .hc-hint {
   left: 50%;
-  bottom: 25%;
+  /* arriba: en el centro taparía al campeón */
+  top: 14%;
   transform: translateX(-50%);
   max-width: 88vw;
   padding: 0.55em 1.3em;
@@ -1341,4 +1342,34 @@ body {
 
 .hg-mini.rota u:last-child i {
   background: #ff9a3c;
+}
+
+.ctx-perdido {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: #0b090d;
+  color: #e9e0cf;
+  text-align: center;
+}
+
+.ctx-perdido h2 {
+  margin: 0 0 8px;
+  font-size: 34px;
+}
+
+.ctx-perdido p {
+  max-width: 420px;
+  margin: 0 auto 20px;
+}
+
+.ctx-perdido button {
+  padding: 10px 22px;
+  border: 1px solid #b08a4a;
+  background: #1c1620;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }

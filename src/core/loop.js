@@ -1,4 +1,5 @@
 // Bucle principal: simulación por paso, interfaz de cada fotograma y ajuste automático de resolución.
+import { updateBeacon } from '../player/beacon.js';
 import { updateDressingRoom } from './dressing-room.js';
 import { clamp } from './math.js';
 import { CFG, options, slotsOf } from './config.js';
@@ -77,7 +78,11 @@ const bar = { on: false, x: 0, y: 0, hp: 1, posture: 1, low: 0 };
 /** barra pequeña sobre la cabeza: aparece en combate o si falta vida o postura */
 function heroBar(low) {
   const hp = clamp(player.hp / player.maxHp, 0, 1);
-  bar.on = player.alive && !menuState.on && !player.cine && (hp < 0.999 || player.posture < 99.5);
+  bar.on =
+    player.alive &&
+    !menuState.on &&
+    !player.cine &&
+    (hp < 0.999 || player.posture < 99.5 || !!game.titan?.boss);
 
   if (bar.on) {
     const s = toScreen(tmp.copy(player.pos).setY(2.32));
@@ -318,6 +323,7 @@ export function step(rdt) {
   const beat = Math.max(0, Math.sin(game.time * (4.2 + 2 * low))) ** 6;
   post.set('hurt', Math.max(game.hurtFlash, low * (0.09 + 0.07 * beat)));
   ui.heroBars?.(heroBar(low));
+  updateBeacon(rdt);
   post.set('slow', slowF);
   post.set('flash', game.flash);
   audio.setSlow(slowF);

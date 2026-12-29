@@ -1856,6 +1856,7 @@ export function createFighter(scene, def, model, opt = {}) {
 
   let held = null;
   let painted = false;
+  let tries = 0;
 
   // ---- calma: baja la guardia, y si la espera se alarga hace algo suyo
   // clip.twirl=[[t0,t1,vueltas]]: el arma da vueltas en el puño
@@ -2018,7 +2019,19 @@ export function createFighter(scene, def, model, opt = {}) {
         old?.gear.release();
         old?.extra?.release();
       });
-      mine.done.catch((e) => console.warn('texturas', model.id, e.message));
+      mine.done.catch((e) => {
+        console.warn('texturas', model.id, e.message);
+
+        // sin texturas se ve liso, nunca invisible, y lo vuelve a intentar más liviano
+        if (held === mine) {
+          rig.model.visible = true;
+          held = null;
+
+          if ((tries = (tries || 0) + 1) < 4) {
+            setTimeout(() => f.loadTextures(Math.min(size, 1024)).catch(() => {}), 1500 * tries);
+          }
+        }
+      });
       dressed.delete(f);
       dressed.add(f);
 

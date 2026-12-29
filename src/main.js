@@ -16,6 +16,7 @@ import './combat/skill-commands.js';
 import './combat/ultimates.js';
 import './combat/friend-call.js';
 import './core/input.js';
+import './core/context-guard.js';
 import './ui/styles/base.css';
 import './ui/styles/hud.css';
 import './ui/styles/theme.css';
