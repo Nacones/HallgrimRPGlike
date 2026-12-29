@@ -89,6 +89,15 @@ const REF = {
   heraldo: ['melee', 'melee', 'archer', 'huskarl'],
   legendario: ['melee', 'melee', 'archer'],
   anomalia: ['melee', 'melee', 'archer'],
+  // los dioses, entre mecánica y mecánica, desde su segunda fase
+  jepri: ['bastet', 'neit'],
+  sobek: ['neit', 'bastet'],
+  serket: ['bastet', 'osiris'],
+  dullahan: ['sabueso', 'ahogado'],
+  uisge: ['ahogado', 'gorro'],
+  crom: ['gorro', 'ahogado'],
+  cernunnos: ['sabueso', 'gorro'],
+  balor: ['gorro', 'sabueso'],
 };
 const FRASCOS = ['cripta', 'reloj', 'lecho', 'capilla', 'vacio'];
 const HEROES = ['guerrero', 'cazador', 'sacerdote', 'brujo', 'picaro', 'mago'];
@@ -3440,7 +3449,7 @@ export function createRun(X) {
       // con el oro justo se llega a cada jefe con menos: su vida crece a la par
       e.maxHp *= b
         ? e.god
-          ? Math.min(1.2, 0.84 + (i - 14) * 0.05)
+          ? 0.88 + (i - 14) * 0.065
           : 0.88 + R.bossI * 0.04
         : ritmo * (dos ? 1.5 + (i - 14) * 0.13 : 0.92 + i * 0.125) * (refu ? 0.55 : 1);
       e.hp = e.maxHp;
@@ -4458,6 +4467,26 @@ export function createRun(X) {
           const f = foe.phase || 1;
           const L = foe.type === 'legendario';
           refuerzos(dt, foe.type, L ? 1 + (f > 1) : w ? 2 + f : 2, L ? 9 : w ? 5.2 - f * 0.4 : 8);
+        }
+      }
+
+      // un dios que ya mostró su primera mecánica no vuelve a pelear solo
+      if (d.dios && REF[d.dios] && foe && (foe.dead || foe.mode === 'mecanica')) {
+        // al abrir una mecánica, o al caer el dios, se van: la sala queda limpia para leerla
+        for (const e of enemies) {
+          if (e.add && !e.guardian && !e.dead) {
+            acaba(e);
+          }
+        }
+
+        addT = 5;
+      }
+
+      if (d.dios && REF[d.dios] && foe && !foe.dead && !fade && !ent && foe.mode === 'combate') {
+        const f = foe.phase || 1;
+
+        if (f > 1) {
+          refuerzos(dt, d.dios, Math.min(2, f - 1), 15 - f * 1.5);
         }
       }
 

@@ -387,6 +387,7 @@ export const ANNWN_ROOMS = {
     tag: 'Cárgate de barro para partir sus escudos',
     hx: 9.5,
     hz: 14,
+    ritmo: 0.82,
     muro: 'bosque',
     look: {
       hemi: 0x5c8464,
@@ -667,6 +668,7 @@ export const ANNWN_ROOMS = {
     tag: 'Las ruedas mueven el barro. Que no te muevan a ti',
     hx: 15,
     hz: 14,
+    ritmo: 1.25,
     muro: 'empalizada',
     look: {
       hemi: 0x7c6a50,

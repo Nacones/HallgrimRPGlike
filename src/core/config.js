@@ -120,7 +120,7 @@ export const CHOICES = {
 export const NPC = { hp: 1.95, god: 1.42, dmg: 1.65, dodgeOnly: 1.25 };
 
 /** una sola dificultad, entre media y difícil: [vida, daño]. La subida poco a poco la pone cada sala en `onSpawn` */
-const TOUGHNESS = [1.08, 1.18];
+const TOUGHNESS = [1.16, 1.3];
 export const toughness = () => TOUGHNESS;
 
 /** los ecos, sus cantos y el Libro de Horas están guardados: con `true` vuelven a la partida */
