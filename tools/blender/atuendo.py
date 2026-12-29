@@ -608,6 +608,9 @@ def capa(C, nombre, y1, hueco="manto", ancho=0.40, vuelo=0.16, cadenas=5, pts=5,
     """cuelga de los hombros por la espalda"""
     J = C.J
     y0 = J["shL"][1] + 0.02 + alto
+    # deja sitio a la coraza y a las hombreras que irán debajo
+    guarda = C.grosor.copy()
+    C.grosor = guarda + 0.030 * sm(C.J["hips"][1], C.J["hips"][1] + 0.12, C.X[:, 1]) * (C.brazo < 0.75)
     R, RN = C.ropa(), C.N
     KR = cKDTree(R)
     vol = Volumen(extra, 0.012) if extra else None
@@ -632,6 +635,7 @@ def capa(C, nombre, y1, hueco="manto", ancho=0.40, vuelo=0.16, cadenas=5, pts=5,
         return P[..., 0], P[..., 1], P[..., 2]
 
     f = caer(C, f, tejido, sale * 0.75, False, 0.05, extra, vol)
+    C.grosor = guarda
     return nivel(tela(nombre, f, 48, filas, cadenas, pts, "chest", "cape", hueco, False, 0.005, 0.10), 2)
 
 
@@ -1070,7 +1074,12 @@ def sandalia(C, mat, col, col2, tiras=((0.035, 0.012), (0.095, 0.014)), alto=Non
     return out
 
 
+SIN_PLACAS = True  # las placas de metal las pone blindajes.py
+
+
 def greba(C, mat, col, dibujo=None, y0=0.12, y1=0.47, sale=0.016):
+    if SIN_PLACAS:
+        return []
     """placa que cubre la espinilla"""
     out = []
     y, z = C.X[:, 1], C.X[:, 2]
@@ -1339,7 +1348,13 @@ def vestir(hid):
     else:
         P = globals()[hid](C)
         viejas = heroes.TRAJES[hid](H)[0]
-    P += ajustar(C, H, viejas, P)
+    import blindajes
+
+    P += ajustar(C, H, [p for p in viejas if not blindajes.sobra(hid, p)], P)
+    for p in P:  # lo que de verdad ocupa cada prenda, para que ninguna placa se hunda en ella
+        if hasattr(p, "cubre") and not hasattr(p, "rejilla"):
+            C.anotar_tela(p, -9)
+    P += blindajes.forjar(C, hid, [p for p in P if hasattr(p, "rejilla")])
     for p in P:
         if p.mat == "mascara":  # orejas de zorro: más cortas, anchas y abiertas
             y0 = np.percentile(p.V[:, 1], 80)

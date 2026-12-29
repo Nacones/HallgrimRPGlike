@@ -2,6 +2,7 @@
 
 Cada entrada devuelve (prendas, adornos): las prendas nacen del cuerpo; los adornos usan las medidas de heroes.py y se ajustan solos."""
 
+import atuendo
 import heroes
 import numpy as np
 from atuendo import HUESOS, TAU, bota, bufanda, capa, con_ribete, cordones, correas, diadema, falda, greba, mechones, plumas, poner, ribete, ruido, sandalia, sm
@@ -68,12 +69,16 @@ def faldon(C, n, y1, col, mat="lana", dib=None, **k):
 
 def hombreras(C, mat, col, dibujo=None, sale=0.020, hasta=0.50, borde=None):
     """placa que envuelve el hombro y sigue al brazo"""
+    if atuendo.SIN_PLACAS:
+        return []
     f = np.minimum(C.c_brazo(0.02, hasta) * C.l_ua / C.l_la, C.X[:, 1] - C.J["uaL"][1] + 0.095)
     p = C.cascara(np.where(C.brazo < 0, -1, f), sale, 4, tapa=9).de(mat, col, dibujo=dibujo)
     return con_ribete(C, "manto", p, 0.005, *(borde or ()))
 
 
 def brazales(C, mat, col, a=1.14, b=2.0, dibujo=None, sale=0.008, borde=None):
+    if atuendo.SIN_PLACAS and mat not in ("tela", "cuero"):
+        return []
     return con_ribete(C, "manos", C.cascara(C.c_brazo(a, b), sale, 4, tenso=20).de(mat, col, dibujo=dibujo), 0.004, *(borde or ()))
 
 
@@ -288,18 +293,18 @@ def brujo_2(C, H):
     J = C.J
     ca = J["hips"][1]
     piel_ = (0.50, 0.29, 0.10)
-    P = poner("torso", C.cascara(C.c_torso(ca - 0.04, 1.02, 0.015, 0.06), 0.012, 2, tenso=80).de("pelo_lobo", piel_, dibujo=("jaguar", ca - 0.04, ca + 0.70, 5)))
+    P = poner("torso", C.cascara(C.c_torso(ca - 0.04, 1.02, 0.015, 0.06), 0.012, 2, tenso=80).de("jaguar", piel_))
     P += ribete(C, P[0], 0.0055, "cuero", (0.36, 0.04, 0.03))
-    P += poner("cintura", C.cascara(C.c_pierna(ca + 0.05, 0.40), 0.010, 2, tenso=60).de("pelo_lobo", piel_, dibujo=("jaguar", 0.40, ca + 0.05, 5)))
+    P += poner("cintura", C.cascara(C.c_pierna(ca + 0.05, 0.40), 0.010, 2, tenso=60).de("jaguar", piel_))
     P += faldon(C, "k", ca - 0.30, (0.03, 0.22, 0.20), "tela", "cenefa_mexica", cadenas=9, corte=lambda u: ca - 0.30 + 0.05 * np.abs(np.sin(u * TAU * 4)))
     P += poner("cintura", falda(C, "d", ca + 0.03, 0.32, "cintura", 0.0, 0.62, vuelo=0.145, sale=0.03, extra=P[-1:], tejido="lana", cadenas=2, pts=5, tipo="robe", onda=0.0, filas=16, nu=8).de("tela", (0.36, 0.04, 0.03), dibujo="cenefa_mexica"))
     for k, (y, col) in enumerate(((-0.075, (0.015, 0.22, 0.085)), (-0.035, (0.72, 0.62, 0.42)), (0.0, (0.42, 0.03, 0.022)))):
         P += plumas(C, J["shL"][1] + y, 54 - 8 * k, 0.14 - 0.028 * k, col, 0.014 + 0.010 * k, sobre=True)
     P += poner("pies", sandalia(C, "cuero", (0.30, 0.17, 0.08), (0.12, 0.06, 0.03)))
     P += poner("pies", greba(C, "oro", ORO, "greca"))
-    P += con_ribete(C, "manos", C.cascara(C.c_brazo(1.10, 2.02), 0.009, 3, tenso=15).de("pelo_lobo", piel_, dibujo=("jaguar", 1.0, 1.4, 4)), 0.0045, "oro", ORO)
-    P += poner("manto", capa(C, "c", 0.30, ancho=0.40, vuelo=0.15, alto=0.01, extra=vestida(P)).de("pelo_lobo", piel_, dibujo="jaguar"))
-    P += capucha(C, "pelo_lobo", piel_, "jaguar")
+    P += con_ribete(C, "manos", C.cascara(C.c_brazo(1.10, 2.02), 0.009, 3, tenso=15).de("jaguar", piel_), 0.0045, "oro", ORO)
+    P += poner("manto", capa(C, "c", 0.30, ancho=0.40, vuelo=0.15, alto=0.01, extra=vestida(P)).de("jaguar", piel_))
+    P += capucha(C, "jaguar", piel_)
     A = de_base(H, "brujo", lambda p: p.hueso in ("chest", "hips") or cinto(p) or p.hueso in ("laL", "laR"))
     # yelmo de jaguar: el rostro asoma en las fauces
     P += mascara(C, "jaguar")

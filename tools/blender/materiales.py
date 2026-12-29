@@ -345,9 +345,9 @@ def crear(nombre, tipo, dibujo=None):
         alt = r.mat("ADD", alt, r.mat("MULTIPLY", ph, 2.2 if p["srf"] != 4 else 0.9))
     # cantos gastados: donde la normal redondeada se aparta de la real
     geo = r.n("ShaderNodeNewGeometry", sal=1)
-    bis = r.n("ShaderNodeBevel", 0.0035, samples=6)
+    bis = r.n("ShaderNodeBevel", 0.0035, samples=4)
     dot = r.n("ShaderNodeVectorMath", bis, geo, operation="DOT_PRODUCT", sal=1)
-    ao = r.n("ShaderNodeAmbientOcclusion", (1, 1, 1), 0.06, samples=8, sal=1)
+    ao = r.n("ShaderNodeAmbientOcclusion", (1, 1, 1), 0.06, samples=4, sal=1)
     if p["desg"]:
         f = r.mat("MULTIPLY", r.rampa(dot, 0.985, 0.86), r.rampa(ao, 0.45, 0.8))
         f = r.mat("MULTIPLY", f, r.rampa(nn, 0.36, 0.56, 0.25, 1.0), sat=True)
@@ -382,7 +382,7 @@ def crear(nombre, tipo, dibujo=None):
     di = r.t.nodes.new("ShaderNodeBsdfDiffuse")
     out = r.t.nodes.new("ShaderNodeOutputMaterial")
     r.pon(di.inputs["Normal"], bump.outputs[0])
-    aog = r.n("ShaderNodeAmbientOcclusion", (1, 1, 1), 0.16, samples=12, sal=1)
+    aog = r.n("ShaderNodeAmbientOcclusion", (1, 1, 1), 0.16, samples=6, sal=1)
     orm = r.n("ShaderNodeCombineColor", aog, rug, met)
     img = r.t.nodes.new("ShaderNodeTexImage")
     img.name = "DESTINO"
@@ -390,6 +390,51 @@ def crear(nombre, tipo, dibujo=None):
     r.m["srf"] = p["srf"]
     PASADAS[r.m.name] = dict(color=col, orm=orm)
     return r.m
+
+
+def grabar(mats, img):
+    """suma a cada material el relieve grabado: normales nítidas, mugre en el surco y brillo en el resalte"""
+    if img is None:
+        return
+    for m in mats:
+        t = m.node_tree
+        im = t.nodes.new("ShaderNodeTexImage")
+        im.image, im.interpolation, im.extension = img, "Cubic", "EXTEND"
+        s = t.nodes.new("ShaderNodeSeparateColor")
+        t.links.new(im.outputs[0], s.inputs[0])
+        di = next(n for n in t.nodes if n.type == "BSDF_DIFFUSE")
+        viejo = di.inputs["Normal"].links[0].from_socket
+        b = t.nodes.new("ShaderNodeBump")
+        b.inputs["Strength"].default_value = 1.0
+        b.inputs["Distance"].default_value = 1.6
+        t.links.new(s.outputs[0], b.inputs["Height"])
+        t.links.new(viejo, b.inputs["Normal"])
+        t.links.new(b.outputs[0], di.inputs["Normal"])
+        k = PASADAS[m.name]
+
+        def mez(modo, f, a, bb):
+            q = t.nodes.new("ShaderNodeMix")
+            q.data_type, q.blend_type = "RGBA", modo
+            for i, e in ((0, f), (6, a), (7, bb)):
+                if isinstance(e, bpy.types.NodeSocket):
+                    t.links.new(e, q.inputs[i])
+                else:
+                    q.inputs[i].default_value = e if not hasattr(e, "__len__") else (*e, 1)
+            return q.outputs[2]
+
+        def por(a, f):
+            q = t.nodes.new("ShaderNodeMath")
+            q.operation = "MULTIPLY"
+            t.links.new(a, q.inputs[0])
+            q.inputs[1].default_value = f
+            return q.outputs[0]
+
+        metal = m["srf"] == 3
+        surco, alto = s.outputs[1], s.outputs[2]
+        c = mez("MULTIPLY", por(surco, 0.85), k["color"], (0.20, 0.15, 0.12))
+        k["color"] = mez("ADD", por(alto, 0.22 if metal else 0.10), c, (0.55, 0.50, 0.42))
+        # r oclusión · g rugosidad · b metal
+        k["orm"] = mez("MIX", por(surco, 0.55), k["orm"], (0.55, 0.85, 0.35 if metal else 0.0))
 
 
 PASADAS = {}

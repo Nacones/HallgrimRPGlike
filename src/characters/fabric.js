@@ -18,12 +18,13 @@ const TORSO = [
 
 /**
  * carry: cuánto del movimiento del cuerpo acompaña a la tela sin tirones · shape: vuelta a la caída de reposo (1/s²)
+ * plumb: cuánto cuelga a plomo aunque el cuerpo se incline (0 rígida con el hueso, 1 a plomo)
  * drag: aire · damp: freno (1/s) · wind: brisa · squash: resistencia a arrugarse · bend: a doblarse
  */
 const KINDS = {
-  skirt: { carry: 0.72, shape: 46, drag: 1.1, damp: 2.4, wind: 0.5, squash: 0.35, bend: 0.22 },
-  robe: { carry: 0.66, shape: 26, drag: 1.3, damp: 1.8, wind: 0.7, squash: 0.3, bend: 0.18 },
-  cape: { carry: 0.5, shape: 9, drag: 1.7, damp: 1.1, wind: 1.3, squash: 0.25, bend: 0.12 },
+  skirt: { carry: 0.78, shape: 46, plumb: 0.55, drag: 1.1, damp: 2.8, wind: 0.5, squash: 0.5, bend: 0.4 },
+  robe: { carry: 0.74, shape: 28, plumb: 0.65, drag: 1.3, damp: 2.4, wind: 0.7, squash: 0.45, bend: 0.35 },
+  cape: { carry: 0.72, shape: 22, plumb: 0.9, drag: 1.4, damp: 1.9, wind: 1.1, squash: 0.6, bend: 0.5 },
 };
 
 const COLS = 24;
@@ -548,6 +549,26 @@ export class Fabric {
       T[a * 3 + 1] = Y / s;
       T[a * 3 + 2] = Z / s;
     }
+
+    // de cada costura, la tela cuelga a plomo: al agacharse o girar el tronco no sale disparada hacia atrás
+    const k = g.K.plumb * this.upright;
+
+    if (k > 0.01) {
+      const l = Math.hypot(e[8], e[10]) || 1;
+      const s = e[8] / l;
+      const c = e[10] / l;
+
+      for (let a = g.cols; a < g.n; a++) {
+        const o = (a % g.cols) * 3;
+        const i = a * 3;
+        const x = (rest[i] - rest[o]) * this.sc;
+        const y = (rest[i + 1] - rest[o + 1]) * this.sc;
+        const z = (rest[i + 2] - rest[o + 2]) * this.sc;
+        T[i] += (T[o] + x * c + z * s - T[i]) * k;
+        T[i + 1] += (T[o + 1] + y - T[i + 1]) * k;
+        T[i + 2] += (T[o + 2] + z * c - x * s - T[i + 2]) * k;
+      }
+    }
   }
 
   update(dt) {
@@ -677,7 +698,7 @@ export class Fabric {
       y += -y * drag * 0.5 + (T[i + 1] - P[i + 1] + 9.8 / Math.max(K.shape, 1)) * s;
       z += (wz + flap - z) * drag + (T[i + 2] - P[i + 2]) * s;
       const m = Math.hypot(x, y, z);
-      const c = m > 9 ? 9 / m : 1;
+      const c = m > 5.5 ? 5.5 / m : 1;
       Q[i] = P[i];
       Q[i + 1] = P[i + 1];
       Q[i + 2] = P[i + 2];
@@ -733,6 +754,15 @@ export class Fabric {
         P[i] = P[s] + dx * k;
         P[i + 1] = P[s + 1] + dy * k;
         P[i + 2] = P[s + 2] + dz * k;
+      }
+
+      if (this.upright > 0.5) {
+        // de pie no se levanta por encima de su costura, ni se aleja sin límite de su caída
+        const top = P[s + 1] - g.tether[a] * (g.kind === 'cape' ? 0.42 : 0.12) + 0.02;
+
+        if (P[i + 1] > top) {
+          P[i + 1] += (top - P[i + 1]) * 0.6;
+        }
       }
 
       if (P[i + 1] < 0.03) {

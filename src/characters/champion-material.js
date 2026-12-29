@@ -137,6 +137,13 @@ material.sheenColor=th*mix(vec3(l),b,.6)*(kd==1?vec3(1.3,.8,.65):vec3(1.));mater
 if(kd==1)material.specularColor=vec3(.028);if(kd==8){material.roughness=lidOn?.55:.05;material.specularColor=vec3(.05);}}`,
       )
       .replace(
+        '#include <lights_fragment_maps>',
+        `#include <lights_fragment_maps>
+// el metal y la laca necesitan algo que reflejar: la claridad que baja del techo de la sala, suave y sin foco propio
+if(kd==3||kd==7){vec3 rv=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);float up=smoothstep(-.25,.95,rv.y);
+float hor=exp(-pow((rv.y-.08)/.16,2.));radiance=radiance*(kd==3?2.1:1.4)+(vec3(.95,.97,1.05)*up*.42+vec3(1.,.86,.70)*hor*.16)*(kd==3?1.:.55)*mix(1.,.55,roughnessFactor);}`,
+      )
+      .replace(
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
 if(kd==1){vec3 dd=reflectedLight.directDiffuse/max(material.diffuseColor,vec3(.02));float l=dot(dd,vec3(.33));
@@ -155,7 +162,7 @@ if(uDis>0.)totalEmissiveRadiance+=vec3(1.,.35,.08)*4.*smoothstep(.06,0.,dN-uDis)
       );
   };
 
-  m.customProgramCacheKey = () => 'champion13' + (legs ? 'l' : '') + (cloth ? 'c' : '');
+  m.customProgramCacheKey = () => 'champion14' + (legs ? 'l' : '') + (cloth ? 'c' : '');
 
   /** cambia los mapas sin recompilar */
   m.userData.setMaps = (t) => {

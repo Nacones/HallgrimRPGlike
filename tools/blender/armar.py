@@ -354,7 +354,7 @@ def webp(img, ruta, lado, q):
     cv2.imwrite(ruta, img, [cv2.IMWRITE_WEBP_QUALITY, q])
 
 
-def hacer(hid, res=2048, carpeta="public/campeones", tmp="/tmp/horno", muestras=(6, 6, 4), pintar=True, cocer=True):
+def hacer(hid, res=2048, carpeta="public/campeones", tmp="/tmp/horno", muestras=(5, 5, 4), pintar=True, cocer=True):
     os.makedirs(carpeta, exist_ok=True)
     os.makedirs(tmp, exist_ok=True)
     t0 = time.time()
@@ -364,6 +364,7 @@ def hacer(hid, res=2048, carpeta="public/campeones", tmp="/tmp/horno", muestras=
     info, a, b = guardar(hid, mallas, D, os.path.join(carpeta, hid + ".bin"))
     print("   mallas", info, f"{a / 1e6:.2f} MB → {b / 1e6:.2f} MB")
     if cocer:
+        materiales.grabar(o.data.materials, hornear.grabados(o, hornear.uvs(o), res, D))
         hornear.hornear(o, res, tmp, hid, muestras)
         for k, l, q in (("color", res, 84), ("normal", res, 88), ("orm", res // 2, 82)):
             im = cv2.imread(os.path.join(tmp, f"{hid}_{k}.png"))

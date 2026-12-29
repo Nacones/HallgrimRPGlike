@@ -237,6 +237,13 @@ def _islas(me, uv, ini, tot):
     return r
 
 
+def uvs(o):
+    lay = o.data.uv_layers.active
+    a = np.zeros(len(o.data.loops) * 2, "f")
+    lay.uv.foreach_get("vector", a)
+    return a.reshape(-1, 2)
+
+
 def gpu():
     p = bpy.context.preferences.addons.get("cycles")
     sc = bpy.context.scene
@@ -255,6 +262,70 @@ def gpu():
                 pass
     sc.cycles.device = "CPU"
     return "CPU"
+
+
+def grabados(o, uv, res, D):
+    """imagen con el relieve (metros) y los surcos de las placas, evaluados en el punto exacto de cada texel"""
+    from numba import njit
+    from scipy.ndimage import distance_transform_edt, gaussian_filter
+
+    P = D["P"]
+    con = [i for i, p in enumerate(P) if hasattr(p, "alto")]
+    if not con:
+        return None
+
+    @njit(cache=False)
+    def raster(T, X, L, res, quien, pos):
+        for k in range(len(T)):
+            a, b, c = T[k, 0] * res - 0.5, T[k, 1] * res - 0.5, T[k, 2] * res - 0.5
+            det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+            if abs(det) < 1e-9:
+                continue
+            x0, x1 = max(0, int(min(a[0], b[0], c[0])) - 1), min(res - 1, int(max(a[0], b[0], c[0])) + 2)
+            y0, y1 = max(0, int(min(a[1], b[1], c[1])) - 1), min(res - 1, int(max(a[1], b[1], c[1])) + 2)
+            for y in range(y0, y1 + 1):
+                for x in range(x0, x1 + 1):
+                    w1 = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / det
+                    w2 = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / det
+                    w0 = 1 - w1 - w2
+                    if w0 > -0.08 and w1 > -0.08 and w2 > -0.08 and (quien[y, x] < 0 or min(w0, w1, w2) >= 0):
+                        quien[y, x] = L[k]
+                        for j in range(3):
+                            pos[y, x, j] = X[k, 0, j] * w0 + X[k, 1, j] * w1 + X[k, 2, j] * w2
+
+    me = o.data
+    nl = len(me.loops)
+    ini, tot = np.zeros(len(me.polygons), "i"), np.zeros(len(me.polygons), "i")
+    me.polygons.foreach_get("loop_start", ini)
+    me.polygons.foreach_get("loop_total", tot)
+    vi = np.zeros(nl, "i")
+    me.loops.foreach_get("vertex_index", vi)
+    V = np.vstack([p.V for p in P])
+    pieza = np.asarray(D["uv"]["pieza"])
+    f = np.nonzero(np.isin(pieza, con))[0]
+    lp = np.concatenate([np.stack([ini[f], ini[f] + k, ini[f] + k + 1], 1)[tot[f] > k + 1] for k in range(1, 4)])
+    de = np.concatenate([pieza[f][tot[f] > k + 1] for k in range(1, 4)])
+    quien = np.full((res, res), -1, "i4")
+    pos = np.zeros((res, res, 3))
+    raster(np.mod(uv[lp].astype("f8"), 1.0), V[vi[lp]], de.astype("i4"), res, quien, pos)
+    h = np.zeros((res, res), "f")
+    for i in con:
+        q = quien == i
+        X = pos[q]
+        h[q] = np.concatenate([P[i].alto(X[j : j + 200000]) for j in range(0, len(X), 200000)]) if len(X) else 0
+    fuera = quien < 0
+    ix = distance_transform_edt(fuera, return_distances=False, return_indices=True)
+    h = h[ix[0], ix[1]]
+    # surco: por debajo de lo que hay alrededor · resalte: por encima
+    cav = gaussian_filter(h, 5) - h
+    m = gaussian_filter((~fuera).astype("f"), 1.5)
+    img = bpy.data.images.new("HG_grabado", res, res, alpha=True, float_buffer=True)
+    img.colorspace_settings.name = "Non-Color"
+    img.alpha_mode = "CHANNEL_PACKED"
+    a = np.stack([h, np.clip(cav / 0.0016, 0, 1) * m, np.clip(-cav / 0.0016, 0, 1) * m, m], -1).astype("f")
+    img.pixels.foreach_set(a.ravel())
+    img.update()
+    return img
 
 
 def hornear(o, res, carpeta, hid, muestras=(16, 24, 12)):
