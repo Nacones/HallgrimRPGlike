@@ -20,7 +20,7 @@ const D = {
   armor: 0.5,
   poise: 1150,
   gates: [0.74, 0.46, 0.2],
-  guards: ['ahogado', 'druida'],
+  guards: ['gorro', 'druida'],
   quiet: [2],
   few: [1, 3],
   bound: 13.6,

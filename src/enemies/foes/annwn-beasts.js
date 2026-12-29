@@ -711,3 +711,37 @@ class Hound extends Beast {
 
 export const createWisp = (scene, type, o) => new Wisp(scene, type, o);
 export const createHound = (scene, type, o) => new Hound(scene, type, o);
+
+/** la cacería de Arawn: una fila de sabuesos que cruza la sala de punta a punta. No se le puede pegar */
+export function createRide(scene, n, ancho) {
+  if (!hound) {
+    return null;
+  }
+
+  const dogs = Array.from({ length: n }, (_, i) => {
+    const d = new Hound(scene, 'sabueso', { x: (i / (n - 1) - 0.5) * ancho, z: 0 });
+    d.state = 'move';
+    d.stateT = 9;
+    d.ry = d.root.rotation.y = 0;
+    d.off = (i % 2) * 0.9 + Math.random() * 0.4;
+    d.root.visible = false;
+    return d;
+  });
+  return {
+    dogs,
+    /** `z`: por dónde va la primera línea; `on`: si se ve */
+    set(z, v, on, dt, ctx) {
+      for (const d of dogs) {
+        d.root.visible = on;
+
+        if (on) {
+          d.speed = v * 0.62;
+          d.t += dt;
+          d.pos.z = z - d.off;
+          d.root.position.set(d.pos.x, 0, d.pos.z);
+          d.pose(dt, ctx);
+        }
+      }
+    },
+  };
+}

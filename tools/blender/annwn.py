@@ -15,6 +15,7 @@ import numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import anomalias as an
+import atuendo
 import base
 import dioses as ds
 import enemigos as en_
@@ -196,6 +197,106 @@ def druida():
     for i in range(5):
         A.append(tubo(curva([(0, 0, 0.55 - i * 0.05), (0.03 * np.cos(i * 2), 0.03 * np.sin(i * 2), 0.45 - i * 0.05), (0.035 * np.cos(i * 2 + 1), 0.035 * np.sin(i * 2 + 1), 0.30 - i * 0.05)], 9), np.linspace(0.007, 0.002, 9), 5).de("hoja", hoja, "arma"))
     return C, embarra(P, C, 0.22), en("wpR", A), 10400, {}
+
+
+def gorro():
+    """Gorro Rojo: viejo bajo y ancho, dientes salidos, botas de hierro y un gorro que tiñe con lo que mata"""
+    C = Cuerpo("guerrero")
+    c = C.ojos[:, :3].mean(0)
+    ca = C.J["hips"][1]
+    rng = np.random.default_rng(23)
+    P = poner("torso", C.cascara(C.c_torso(ca - 0.04, 0.42, 0.0, 0.05, 0.09), 0.016, 2, tenso=60).de("cuero", (0.085, 0.052, 0.030)))
+    P.append(tonel(C, ca + 0.05, ca - 0.30, 0.178, 0.240, (0.070, 0.050, 0.034), "cuero", 7))
+    P[-1].roto = 0.10
+    P.append(pieza(barril((0, 0, C.J["hips"][2] + 0.004), ca + 0.010, ca + 0.085, 0.212, 0.186, None, 40, 3, 0.016).de("hierro", (0.10, 0.075, 0.055), "cuerpo"), "cintura", C))
+    # chaleco de pieles y dientes colgados
+    P += [pieza(tb([(g * 0.19, C.J["neck"][1] - 0.10, 0.06), (g * 0.15, C.J["neck"][1] - 0.005, -0.03), (g * 0.05, C.J["neck"][1] + 0.01, -0.09)], [0.050, 0.066, 0.046], 12).de("pelo", (0.10, 0.060, 0.034), "chest"), "torso", C) for g in (-1, 1)]
+    for i in range(11):
+        a = -1.15 + 2.3 * i / 10
+        q = np.array([np.sin(a) * 0.205, ca + 0.012 - 0.010 * np.cos(a), C.J["hips"][2] + 0.006 + np.cos(a) * 0.196])
+        P.append(pieza(tb([q, q + [0, -0.026, 0.008], q + [0, -0.050 - 0.014 * rng.random(), 0.004]], [0.010, 0.009, 0.002], 6).de("hueso", (0.50, 0.42, 0.26), "hips"), "cintura", C))
+    # botas de hierro
+    P += poner("pies", *[b for b in [atuendo.bota(C, 0.34, "hierro", (0.13, 0.115, 0.105), 0.018)] for b in (b if isinstance(b, list) else [b])])
+    # el gorro: cono blando empapado, con borde grueso que gotea
+    r = np.array((0.330, 0.012, 0.010))
+    q = [c + [0, 0.045, -0.072], c + [0, 0.150, -0.085], c + [0.010, 0.235, -0.130], c + [0.045, 0.275, -0.205], c + [0.085, 0.235, -0.265]]
+    P.append(testa(C, tubo(curva(q, 22), np.interp(np.linspace(0, 1, 22), [0, 0.22, 0.55, 0.85, 1], [0.128, 0.122, 0.080, 0.040, 0.012]), 26).de("lana", tuple(r), "head")))
+    P.append(testa(C, tubo([c + [np.sin(t) * 0.126, 0.040 + 0.010 * np.cos(t), -0.074 + np.cos(t) * 0.134] for t in np.linspace(0, TAU, 37)], 0.024, 10).de("lana", tuple(r * 0.7), "head")))
+    for i in range(7):
+        t = -1.3 + 2.6 * i / 6
+        q = c + [np.sin(t) * 0.134, 0.030, -0.074 + np.cos(t) * 0.146]
+        P.append(testa(C, tb([q, q + [0, -0.020 - 0.022 * rng.random(), 0.003], q + [0, -0.046 - 0.03 * rng.random(), 0.004]], [0.006, 0.007, 0.002], 6).de("brillo", (0.22, 0.004, 0.004), "head")))
+    # barba de estropajo, nariz de gancho y colmillos
+    for i in range(24):
+        t = -1.5 + 3.0 * i / 23
+        q = c + [np.sin(t) * 0.074, -0.080 - 0.012 * np.cos(t), -0.060 + np.cos(t) * 0.086]
+        d = np.array([np.sin(t) * 0.8, -1.0, np.cos(t)])
+        P.append(testa(C, tb([q, q + d * 0.055, q + d * (0.125 + 0.03 * rng.random()) + [0, -0.03, 0]], [0.018, 0.015, 0.003], 6).de("pelo", (0.30, 0.27, 0.22), "head")))
+    P.append(testa(C, tb([c + [0, -0.006, 0.016], c + [0, -0.030, 0.062], c + [0, -0.062, 0.060]], [0.014, 0.020, 0.008], 10).de("piel", (0.30, 0.155, 0.115), "head")))
+    for g in (-1, 1):
+        P.append(testa(C, tb([c + [g * 0.030, -0.084, 0.014], c + [g * 0.040, -0.062, 0.034], c + [g * 0.043, -0.034, 0.036]], [0.008, 0.007, 0.0015], 7).de("hueso", (0.56, 0.48, 0.30), "head")))
+        P.append(testa(C, tb([c + [g * 0.074, -0.02, -0.075], c + [g * 0.130, 0.010, -0.090], c + [g * 0.175, 0.045, -0.115]], [0.024, 0.018, 0.003], 8).de("piel", (0.285, 0.150, 0.110), "head")))
+    P += [testa(C, el(e[:3] + [0, 0, 0.004], (0.0150, 0.0105, 0.0125)).de("brillo", (1.0, 0.30, 0.12), "head", em=1.0)) for e in C.ojos]
+    P.append(piel_de(C, (0.285, 0.165, 0.120), P))
+    P[-1].mancha = ((0.17, 0.060, 0.045), 9.0)
+
+    def hoz(k, col):
+        """podadera: hoja que se dobla hacia dentro"""
+        b = curva([(0.0, 0.16), (-0.020, 0.34), (-0.010, 0.47), (0.055, 0.555), (0.135, 0.545)], 20)
+        t_ = unit(np.gradient(b, axis=0))
+        n = np.stack([t_[:, 1], -t_[:, 0]], -1)
+        w = np.interp(np.linspace(0, 1, 20), [0, 0.4, 0.8, 1], [0.030, 0.052, 0.040, 0.002])[:, None]
+        h = extruir(np.concatenate([b - n * w * 0.35, (b + n * w * 0.65)[::-1]])[::-1] * k, 0.013, 0.004)
+        h.V = np.c_[h.V[:, 2] - 0.0065, h.V[:, 0], h.V[:, 1]]
+        h.de("hierro", col, "arma")
+        h.mancha = ((0.26, 0.015, 0.010), 10.0)
+        return [h, eje_z([(-0.12, 0.001), (-0.118, 0.018), (0.10, 0.016), (0.17, 0.018), (0.175, 0.001)], 9).de("madera", (0.10, 0.060, 0.034), "arma")]
+
+    return C, embarra(P, C, 0.30), en("wpR", hoz(1.12, (0.30, 0.27, 0.24))) + en("wpL", hoz(0.86, (0.26, 0.23, 0.21))), 9600, {}
+
+
+def banshee():
+    """Mujer del túmulo: sudario que nunca toca el suelo, pelo de ceniza y una boca demasiado abierta"""
+    C = Cuerpo("mago")
+    c = C.ojos[:, :3].mean(0)
+    ca = C.J["hips"][1]
+    rng = np.random.default_rng(31)
+    lino = (0.30, 0.33, 0.34)
+    P = poner("torso", C.cascara(C.c_torso(ca - 0.04, 0.55, 0.0, 0.05, 0.09), 0.012, 2, tenso=50).de("lino", lino))
+    P += poner("manos", C.cascara(C.c_brazo(0.30, 1.70), 0.016, 2, tapa=0.02).de("lino", lino))
+    P.append(tonel(C, ca + 0.06, ca - 0.98, 0.150, 0.300, lino, "lino", 11))
+    P[-1].roto = 0.22
+    P.append(tonel(C, ca + 0.065, ca - 0.55, 0.160, 0.262, (0.20, 0.235, 0.25), "lino", 8))
+    P[-1].roto = 0.26
+    P.append(pieza(tubo([(np.sin(t) * 0.172, ca + 0.055, C.J["hips"][2] + 0.004 + np.cos(t) * 0.152) for t in np.linspace(0, TAU, 33)], 0.013, 8).de("plata", (0.42, 0.45, 0.46), "hips"), "cintura", C))
+    # mangas que cuelgan
+    for s, g in (("R", -1), ("L", 1)):
+        L, H = C.J["la" + s], C.J["ha" + s]
+        for i in range(7):
+            q = L + (H - L) * (0.35 + 0.10 * i) + [0, -0.028, 0]
+            P.append(pieza(tubo(curva([q, q + [g * 0.01, -0.14, -0.01], q + [g * 0.02, -0.30 - 0.12 * rng.random(), rng.normal(0, 0.02)]], 9), np.linspace(0.024, 0.004, 9), 6, 0.25, arriba=(1, 0, 0.3)).de("lino", lino, "la" + s), "manos", C))
+    # velo sobre el pelo suelto
+    for i in range(38):
+        t = np.interp(i, [0, 37], [0.75, TAU - 0.75])
+        d = np.array([np.sin(t), 0, np.cos(t)])
+        q = c + [0, 0.060, -0.074] + d * 0.090
+        l = 0.42 + 0.22 * rng.random()
+        P.append(testa(C, tb([q + [0, 0.035, 0] - d * 0.03, q + d * 0.012, q + d * 0.024 + [0, -l * 0.5, -0.01], q + d * 0.030 + [0, -l, -0.03]], [0.014, 0.019, 0.015, 0.002], 6).de("pelo", (0.42, 0.43, 0.42), "head")))
+    k = funde([el(c + [0, 0.050, -0.074], (0.100, 0.096, 0.112))], 0.008, 2)
+    P.append(testa(C, Pieza(k.V, [f for f in k.F if k.V[list(f)].mean(0)[2] < c[2] - 0.035 or k.V[list(f)].mean(0)[1] > c[1] + 0.060]).de("pelo", (0.36, 0.37, 0.36), "head")))
+    a = np.linspace(-1.35, 1.35, 19)
+    P.append(testa(C, tubo([c + [np.sin(t) * 0.100, 0.062, -0.074 + np.cos(t) * 0.112] for t in a], 0.0075, 7).de("plata", (0.55, 0.60, 0.62), "head")))
+    # ojos sin fondo y la boca del lamento
+    P += [testa(C, el(e[:3] + [0, -0.002, 0.004], (0.0170, 0.0150, 0.0125)).de("brillo", (0.62, 0.95, 1.0), "head", em=1.0)) for e in C.ojos]
+    P.append(testa(C, el(c + [0, -0.080, 0.006], (0.019, 0.034, 0.018)).de("piel", (0.010, 0.012, 0.016), "head")))
+    P.append(piel_de(C, (0.46, 0.50, 0.50), P))
+    P[-1].mancha = ((0.24, 0.29, 0.31), 6.0)
+    # peine de plata: quien lo recoge, la llama
+    A = [tubo(curva([(0, 0, -0.10), (0.02, 0, 0.0), (0, 0, 0.10)], 14), 0.012, 8).de("plata", (0.55, 0.58, 0.60), "arma")]
+    for i in range(9):
+        z = -0.085 + i * 0.021
+        A.append(tubo([(0.014, 0, z), (0.075, 0, z * 1.05)], [0.0045, 0.0012], 5).de("plata", (0.55, 0.58, 0.60), "arma"))
+    return C, P, en("wpR", A), 10400, {}
 
 
 # ───────────────────────────────────────── esculpidos
@@ -560,7 +661,7 @@ if __name__ == "__main__":
     rapido = "--rapido" in sys.argv
     quien = [q for q in sys.argv[1:] if not q.startswith("--")]
     ds.sabueso, ds.balor, ds.lomo = sabueso, balor, lomo
-    gente = [q for q in quien if q in ("ahogado", "druida")]
+    gente = [q for q in quien if q in ("ahogado", "druida", "gorro", "banshee")]
     if gente:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         D = base.modulo("src/data/annwn-data.js").get("ANNWN", {}) if os.path.exists(SALIDA) else {}

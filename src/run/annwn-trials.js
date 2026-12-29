@@ -1,7 +1,10 @@
-// Las dos pruebas de Annwn: el portón que solo cede al peso y los molinos que arrastran el barro.
+// Las pruebas de Annwn: el portón que solo cede al peso, los molinos y la cacería que huele a los limpios.
 import * as THREE from 'three';
 import { block, setSeed, xf } from '../world/room-geometry.js';
 import { mud } from './mud.js';
+import { camera } from '../core/engine.js';
+import { whiteStag } from '../enemies/gods/annwn-props.js';
+import { createRide, loadBeasts } from '../enemies/foes/annwn-beasts.js';
 
 const TAU = Math.PI * 2;
 const BRONCE = [1.5, 1.05, 0.5];
@@ -320,6 +323,165 @@ export function createAnnwnTrials({ X, grupo, add, bolsa, golpe, colAdd, colDel 
           if (Math.random() < dt * 5) {
             fx.burst('dust', V(x, 0.2, z), null, 0.8);
           }
+        }
+      },
+    };
+  }
+
+  // ───────────── LA CACERÍA: los sabuesos persiguen al ciervo blanco. Solo huelen a quien pisa seco
+  {
+    const g = grupo('caceria');
+    const HZ = 18;
+    const V0 = 15;
+    let ride = null;
+    let stag = null;
+    let T = 0;
+    let n = 0;
+    let z = 0;
+    let fase = 'calma';
+    let tocado = false;
+    let listo = false;
+    let said = 0;
+    let luz = null;
+
+    const linea = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: { uK: { value: 0 }, uT: { value: 0 } },
+        vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `varying vec2 vU;uniform float uK,uT;
+void main(){float a=smoothstep(1.,.0,vU.y)*smoothstep(0.,.06,vU.x)*smoothstep(1.,.94,vU.x);
+float f=.55+.45*sin(vU.y*26.+uT*9.+sin(vU.x*22.)*1.4);gl_FragColor=vec4(vec3(1.,.16,.07)*a*f*uK,1.);}`,
+      }),
+    );
+    linea.userData.keep = true;
+    linea.scale.set(17.4, 1, 7);
+    add(g, linea);
+    luz = add(g, new THREE.PointLight(0xff4020, 0, 14, 1.6));
+
+    DT.caceria = {
+      g,
+      hud: () =>
+        fase === 'calma'
+          ? 'Avanza de charco en charco hasta la salida'
+          : mud.muddy(P.pos)
+            ? 'El barro te tapa: no te muevas de aquí'
+            : 'Vienen los sabuesos: métete en un charco de barro',
+      start() {
+        T = 0;
+        n = 0;
+        fase = 'calma';
+        listo = tocado = false;
+        loadBeasts().then(() => {
+          ride ??= createRide(g, 6, 15.4);
+
+          if (!stag) {
+            stag = whiteStag(0xe8f4ff);
+            g.add(stag);
+          }
+        });
+      },
+      end() {
+        linea.material.uniforms.uK.value = 0;
+        luz.intensity = 0;
+      },
+      premio: () => true,
+      /** para las pruebas: en qué punto va la cacería */
+      get fase() {
+        return fase;
+      },
+      update(dt, t, st) {
+        T += dt;
+        const u = linea.material.uniforms;
+        u.uT.value = t;
+        const ctx = { camera, time: t };
+
+        if (st.cleared && fase === 'calma') {
+          u.uK.value *= Math.exp(-dt * 4);
+          return;
+        }
+
+        if (fase === 'calma') {
+          u.uK.value *= Math.exp(-dt * 5);
+          luz.intensity *= Math.exp(-dt * 5);
+
+          if (T > Math.max(3.7, 5 - n * 0.25) && ride) {
+            fase = 'cuerno';
+            T = 0;
+            sfx('charge_boss', V(0, 1, -HZ));
+
+            if (said++ < 2) {
+              ui.toast('Suenan los cuernos. En el barro no te huelen');
+            }
+          }
+        } else if (fase === 'cuerno') {
+          u.uK.value += (0.75 - u.uK.value) * Math.min(1, dt * 3);
+          linea.position.set(0, 0.09, -HZ + 3.4);
+          luz.position.set(0, 2.4, -HZ + 1.5);
+          luz.intensity = 26 * u.uK.value * (0.8 + 0.2 * Math.sin(t * 17));
+          shake(0.03 + T * 0.03);
+
+          if (T > 1.9) {
+            fase = 'corren';
+            T = 0;
+            z = -HZ - 3;
+            tocado = false;
+            n++;
+            sfx('brute_roar', V(0, 1, -HZ));
+          }
+        } else {
+          z += V0 * dt;
+          linea.position.z = Math.min(HZ - 3.4, z + 3.6);
+          u.uK.value = 0.9;
+          luz.position.z = z + 1;
+          luz.intensity = 26;
+          shake(0.09);
+
+          if (((T * 7) | 0) !== (((T - dt) * 7) | 0)) {
+            sfx('footstep_stone', V(0, 0, z));
+            fx.burst('dust', V((Math.random() - 0.5) * 15, 0.2, z - 0.6), null, 0.9);
+          }
+
+          if (!tocado && Math.abs(P.pos.z - z) < 1.1) {
+            tocado = true;
+
+            if (mud.muddy(P.pos)) {
+              fx.ring(P.pos.clone().setY(0.1), { color: 0x9ad8a0, r0: 0.6, r1: 2.4, dur: 0.6 });
+
+              if (said < 4) {
+                said = 4;
+                ui.toast('Pasaron de largo. Corre al siguiente charco');
+              }
+            } else {
+              golpe(P.maxHp * 0.24, 0, 1);
+              P.push.add(V(0, 0, 15));
+              shake(0.6);
+              sfx('jaws', P.pos);
+              ui.toast('Te olieron. Espera cada pasada hundido en un charco');
+            }
+          }
+
+          if (z > HZ + 7) {
+            fase = 'calma';
+            T = 0;
+          }
+        }
+
+        const corre = fase === 'corren';
+        ride?.set(z, V0, corre, dt, ctx);
+
+        if (stag) {
+          stag.visible = corre;
+          stag.position.set(Math.sin(z * 0.24) * 2.2, 0, z + 5.4);
+          stag.userData.run(t, 1.2);
+        }
+
+        if (!listo && !st.cleared && P.pos.z < -HZ + 2.9) {
+          listo = true;
+          st.paso();
         }
       },
     };

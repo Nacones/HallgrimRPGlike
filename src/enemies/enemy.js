@@ -1322,15 +1322,23 @@ class Enemy {
       strongBlow(this, this.time);
     }
 
-    return (
+    return this.landed(
       this.ctx?.areaHit?.({
         e: this,
         element: this.element,
         dir: this.dir,
         ...o,
         pos: o.pos || this.pos,
-      }) ?? 'miss'
+      }) ?? 'miss',
     );
+  }
+  /** algunos ganan algo cuando su golpe entra */
+  landed(r) {
+    if (r === 'hit') {
+      this.kit.onLand?.(this);
+    }
+
+    return r;
   }
   melee(o) {
     const p = V().copy(this.pos);
@@ -1341,15 +1349,17 @@ class Enemy {
 
     this.emK = 1;
     this.sfx('enemy_swing');
-    return this.ctx?.meleeHit?.({
-      range: this.c.reach,
-      arc: 2,
-      heavy: false,
-      ...o,
-      e: this,
-      pos: p,
-      dir: this.dir.clone(),
-    });
+    return this.landed(
+      this.ctx?.meleeHit?.({
+        range: this.c.reach,
+        arc: 2,
+        heavy: false,
+        ...o,
+        e: this,
+        pos: p,
+        dir: this.dir.clone(),
+      }),
+    );
   }
   jump(p, t0, t1, h = 2) {
     this.jmp = { x: p.x, z: p.z, t0, t1, h, sx: 0, sz: 0, on: false };

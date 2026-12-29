@@ -23,7 +23,7 @@ const D = {
   armor: 0.62,
   poise: 1000,
   gates: [0.74, 0.46, 0.2],
-  guards: ['ahogado', 'sabueso'],
+  guards: ['banshee', 'sabueso'],
   quiet: [1, 3],
   bound: 13.4,
   far: 1.28,

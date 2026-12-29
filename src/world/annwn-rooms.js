@@ -389,8 +389,8 @@ export const ANNWN_ROOMS = {
         ['fatuo', 2],
       ],
       [
-        ['ahogado', 3],
-        ['archer', 2],
+        ['ahogado', 2],
+        ['gorro', 2],
       ],
     ],
     barro: [
@@ -460,9 +460,9 @@ export const ANNWN_ROOMS = {
         ['fatuo', 2],
       ],
       [
-        ['berserker', 1],
-        ['fatuo', 3],
-        ['ahogado', 1],
+        ['banshee', 1],
+        ['fatuo', 2],
+        ['gorro', 2],
       ],
     ],
     barro: [
@@ -520,17 +520,17 @@ export const ANNWN_ROOMS = {
     gold: 1.2,
     waves: [
       [
-        ['ahogado', 3],
-        ['archer', 1],
+        ['ahogado', 2],
+        ['banshee', 1],
       ],
       [
         ['druida', 1],
         ['ahogado', 2],
       ],
       [
-        ['huskarl', 1],
-        ['ahogado', 3],
-        ['fatuo', 1],
+        ['gorro', 3],
+        ['ahogado', 1],
+        ['banshee', 1],
       ],
     ],
     barro: [
@@ -634,13 +634,14 @@ export const ANNWN_ROOMS = {
     prueba: 'molinos',
     waves: [
       [
-        ['ahogado', 3],
+        ['ahogado', 2],
+        ['gorro', 1],
         ['druida', 1],
       ],
       [
-        ['fatuo', 3],
-        ['ahogado', 2],
-        ['druida', 1],
+        ['fatuo', 2],
+        ['gorro', 2],
+        ['banshee', 1],
       ],
       [['sabueso', 5]],
     ],

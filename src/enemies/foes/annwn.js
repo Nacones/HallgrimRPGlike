@@ -6,6 +6,7 @@ import { mud } from '../../run/mud.js';
 import { K, V3 } from '../shared/foe-kit.js';
 import { melee } from './base.js';
 import huskarl from './huskarl.js';
+import berserker from './berserker.js';
 
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const dirTo = (a, b) => V3(b.x - a.x, 0, b.z - a.z).normalize();
@@ -474,4 +475,162 @@ const druida = make(
   },
 );
 
-export const ANNWN_FOES = [ahogado, druida];
+// ─────────────────────────── Gorro Rojo: pequeño, rapidísimo; cada golpe que acierta tiñe su gorro y lo cura
+
+const gorro = make(
+  berserker,
+  'gorro',
+  2,
+  {
+    label: 'Gorro Rojo',
+    hp: 205,
+    speed: 5.2,
+    scale: 0.84,
+    height: 1.65,
+    mass: 1,
+    poiseMax: 45,
+    ring: 3.4,
+    reach: 2.3,
+    cool: [0.4, 1],
+    big: [3, 5],
+    rimC: 0xff3020,
+  },
+  {
+    variants: [{}],
+    attacks: {
+      ...Object.fromEntries(
+        Object.entries(berserker.attacks).map(([k, a]) => [
+          k,
+          {
+            ...a,
+            hits: a.hits?.map((h) => ({
+              ...h,
+              dmg: Math.round(h.dmg * 0.62),
+              range: h.range * 0.86,
+            })),
+          },
+        ]),
+      ),
+    },
+    /** si acierta, empapa el gorro: se cura y corre más un rato */
+    onLand(e) {
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.09);
+      e.ctx?.fx.ring(e.pos.clone().setY(0.06), { color: 0xff3020, r0: 0.4, r1: 1.4, dur: 0.4 });
+      e.ctx?.fx.burst('blood', V3(e.pos.x, 1.4, e.pos.z), null, 0.7);
+
+      if (!gorro.said) {
+        gorro.said = true;
+        e.ctx?.say?.('Cada golpe que te da le tiñe el gorro y lo cura. No dejes que te toque');
+      }
+    },
+  },
+);
+
+// ─────────────────────────── Banshee: no toca el suelo; su grito empuja y su lamento anuncia dónde vas a caer
+
+const banshee = make(
+  melee,
+  'banshee',
+  3,
+  {
+    label: 'Banshee',
+    hp: 260,
+    speed: 3.4,
+    scale: 1.08,
+    height: 2.3,
+    mass: 0.8,
+    poiseMax: 45,
+    ring: 8,
+    reach: 13,
+    cool: [0.7, 1.5],
+    big: [2.6, 4.6],
+    rimC: 0x90e0ff,
+  },
+  {
+    ai: 'ranged',
+    idle: DR_I,
+    gait: 'medio',
+    variants: [{}],
+    additive: undefined,
+    blade: undefined,
+    chain: {},
+    /** nunca pisa: flota y se mece, y deja caer un frío fino */
+    onUpdate(e, ctx) {
+      const m = e.v.rig.model;
+
+      if (e.state === 'spawn' || e.dead || e.jmp) {
+        return;
+      }
+
+      m.position.y = 0.4 + 0.08 * Math.sin(e.time * 1.9);
+
+      if (Math.random() < 0.05) {
+        ctx?.fx?.burst('ice', V3(e.pos.x, 0.25, e.pos.z), null, 0.25);
+      }
+    },
+    clips: { alza: conjura(1.9), grita: conjura(1.5), barre },
+    attacks: {
+      garra: {
+        clip: 'barre',
+        max: 2.6,
+        weight: 2,
+        hits: [{ t: 0.54, range: 2.6, arc: 2.2, dmg: 20 }],
+        lunge: [{ t: 0.44, v: 7 }],
+      },
+      /** notas: tres ondas finas que salen en abanico, con sitio para pasar entre ellas */
+      lamento: {
+        clip: 'grita',
+        max: 13,
+        first: 0.6,
+        run(e) {
+          for (let i = 0; i < 3; i++) {
+            e.at(0.25 + i * 0.3, () => {
+              const to =
+                Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z) + (i - 1) * 0.36;
+              const dir = V3(Math.sin(to), 0, Math.cos(to));
+              const o = e.pos.clone();
+              e.tele('line', o, { dir, len: 12, w: 1.3, dur: 0.6, unblockable: true });
+              e.after(0.6, () => {
+                e.sfx('wave', o);
+                e.ctx.fx.fissure?.(o, dir, { element: 'hielo', len: 12, dur: 0.4 });
+                e.area({ shape: 'line', pos: o, dir, len: 12, w: 1.3, dmg: 19, unblockable: true });
+              });
+            });
+          }
+        },
+      },
+      /** el grito: un círculo grande alrededor; cortarlo a golpes la deja muda */
+      grito: {
+        clip: 'alza',
+        big: true,
+        cd: [8, 12],
+        weight: 3,
+        first: 1.25,
+        expose: 1.3,
+        when: (e) => flat(e.pos, player.pos) < 9,
+        run(e, ctx) {
+          e.tele('circle', e.pos, { r: 6, dur: 1.25, unblockable: true });
+          e.sfx('enemy_wind');
+
+          if (!banshee.said) {
+            banshee.said = true;
+            ctx.say?.('Va a gritar. Aléjate del círculo o cállala con golpes fuertes');
+          }
+
+          e.at(1.25, () => {
+            ctx.fx.nova(e.pos.clone().setY(0.05), { element: 'hielo', r: 6.4, dur: 0.45 });
+            ctx.shake(0.35);
+            e.sfx('brute_roar');
+            const r = e.area({ shape: 'circle', pos: e.pos, r: 6, dmg: 30, unblockable: true });
+
+            if (r === 'hit') {
+              player.push.addScaledVector(dirTo(e.pos, player.pos), 12);
+            }
+          });
+        },
+      },
+    },
+  },
+);
+
+export const ANNWN_FOES = [ahogado, druida, gorro, banshee];

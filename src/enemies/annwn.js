@@ -3,7 +3,7 @@ import { registerFoe } from './enemy.js';
 import { registerBoss } from './spawner.js';
 
 /** los que se pueden invocar en el campo de pruebas */
-export const ANNWN_TYPES = ['ahogado', 'fatuo', 'druida', 'sabueso'];
+export const ANNWN_TYPES = ['ahogado', 'fatuo', 'druida', 'sabueso', 'gorro', 'banshee'];
 
 let loading = null;
 

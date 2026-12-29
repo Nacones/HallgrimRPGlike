@@ -328,6 +328,8 @@ const ANNWN_TIER = [
   ['fatuo', 'Fuego fatuo'],
   ['druida', 'Druida de tejo'],
   ['sabueso', 'Sabueso de Arawn'],
+  ['gorro', 'Gorro Rojo'],
+  ['banshee', 'Banshee'],
 ];
 // habilidades para la guía: [nombre, 'r' esquivar | 'o' para el golpe | '' aviso, cómo responder]
 const FOE_GUIDE = {

@@ -1155,6 +1155,8 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
         ['Druida de tejo', 'druida', 1],
         ['Fuegos fatuos', 'fatuo', 3],
         ['Sabuesos de Arawn', 'sabueso', 2],
+        ['Gorros Rojos', 'gorro', 2],
+        ['Banshee', 'banshee', 1],
       ]) {
         B(q, t, () => {
           cheats.spawn(type, n);
