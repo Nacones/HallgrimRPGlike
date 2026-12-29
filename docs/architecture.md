@@ -114,6 +114,17 @@ Las Anomalías de `public/anomalias/` son una malla de piedra y otra de luz con 
 
 `run/scenes.js` guarda las escenas. Una escena es una función del tiempo que fija cámara y héroe; mientras dura, los enemigos no piensan y el héroe no recibe daño.
 
+## Decorado y vida de las salas
+
+`world/decor/` viste cada sala sin tocar sus mecánicas: nada de lo que pone tiene colisión y todo va en la franja del muro.
+
+- `pieces.js` lee `public/decorado/<tierra>.bin`, que sale de `tools/blender/decorado.py`: una malla ligera por pieza, partida por material, con la oclusión horneada en el color y el peso del viento en cada vértice.
+- `dressing.js` reparte las piezas por tramos de muro según la tierra (`SETS`), esquiva puertas, ventanas y lo que la sala ya puso, y añade luz de realce horneada.
+- `floor-art.js` pinta calcos que se hornean con el suelo: mosaicos, alfombras, arena y hojarasca.
+- `wildlife.js`, `debris.js` y `ambience.js` mueven animales, restos con física, hojas y piezas colgadas. Se compilan en la carga y cuestan unas centésimas de milisegundo por cuadro.
+
+Para sumar una pieza: escribe su función en `decorado.py`, añádela a `TIERRAS`, vuelve a generar, sube `VERSION` en `pieces.js` y ponla en `SETS`.
+
 ## Annwn
 
 `world/annwn-rooms.js` describe sus salas y `run/annwn-trials.js` el portón, los molinos y la cacería. El barro vive en `run/mud.js`, con sus cifras en `run/mud-rules.js`. `enemies/gods/morghat.js` hereda de `vharos.js` y cambia el sitio: la sala es la espalda del gigante (modelo `lomo`, de `tools/blender/annwn.py`).

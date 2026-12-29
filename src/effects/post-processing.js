@@ -21,14 +21,15 @@ const SANO =
 // Niebla con volumen: se recorre el tramo del rayo que cruza la bruma baja y en cada paso se pregunta si la luna llega
 // y cuánta luz de fuego hay. Lo que tapa un pilar deja su sombra en el aire.
 const FOG = `uniform highp sampler2DShadow tSh;uniform sampler2D tLA,tFN;uniform mat4 uVI,uSM;uniform vec3 uMoon,uFogC;uniform float uLE,uVol,uFT,uFogK;
-vec3 fog(vec3 p,float j){vec3 o=uVI[3].xyz,w=(uVI*vec4(p,1.)).xyz,d=w-o;float L=length(d);d/=L;float yt=4.6;if(o.y>yt&&w.y>yt)return vec3(0.);
+vec3 fog(vec3 p,float j){vec3 o=uVI[3].xyz,w=(uVI*vec4(p,1.)).xyz,d=w-o;float L=length(d);d/=L;float yt=4.6;if(d.y<0.)L=min(L,(o.y+4.)/-d.y);float lejos=smoothstep(72.,46.,L);if(lejos<=0.)return vec3(0.);w=o+d*L; // en el abismo la bruma se queda a la altura del suelo
+ if(o.y>yt&&w.y>yt)return vec3(0.);
  float a=o.y>yt?(yt-o.y)/d.y:0.,s=min(L-a,11.);if(s<=0.)return vec3(0.);a=L-s;float st=s/uVol;vec3 c=vec3(0.);
  for(int i=0;i<14;i++){float fi=float(i);if(fi>=uVol)break;vec3 q=o+d*(a+(fi+j)*st);
   float n=texture2D(tFN,q.xz*.031+vec2(uFT*.006,-uFT*.004)+q.y*.02).r*.65+texture2D(tFN,q.zx*.083-vec2(uFT*.011,uFT*.003)+q.y*.05).g*.35;
   float den=exp(-max(q.y,0.)*.52)*smoothstep(.30,.72,n)*2.2+.04;vec4 m=uSM*vec4(q,1.);vec3 u=m.xyz/m.w;
   float lit=any(lessThan(u.xy,vec2(0.)))||any(greaterThan(u.xy,vec2(1.)))||u.z>1.?1.:texture(tSh,vec3(u.xy,u.z-.002));
   vec2 lu=q.xz/uLE+.5,le=step(abs(lu-.5),vec2(.47));vec3 la=texture2D(tLA,lu).rgb*exp(-max(q.y-.6,0.)*.75)*le.x*le.y;la/=1.+dot(la,vec3(.35));c+=(uMoon*lit+uFogC+la*.045)*den;}
- return c*st*uFogK;}`;
+ return c*st*uFogK*lejos;}`;
 const AIR = `${VP}${SANO}${FOG}uniform vec2 uP;uniform float uN,uAO;uniform vec4 uL[${NL}];uniform vec3 uC[${NL}];varying vec2 v;
 void main(){ivec2 T=px2(v);vec3 p=vt(T);float ao=1.;
  if(uAO>0.){

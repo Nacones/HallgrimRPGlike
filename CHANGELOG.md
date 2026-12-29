@@ -1,5 +1,28 @@
 # Cambios
 
+## 0.26.0
+
+Los escenarios cobran vida: cada tierra tiene ahora su propia cara.
+
+### Decorado
+
+- 46 piezas nuevas esculpidas en Blender: reyes de piedra, armeros, altares, murales pintados, sarcófagos, halcones, cruces celtas, menhires, hiedra, helechos, árboles y más.
+- Suelos propios: alfombras en el norte, mosaicos pintados y arena en la tierra del sol, tierra, hierba y hojarasca en Annwn.
+- Detrás de los muros hay cielo con bruma y siluetas, en vez de negro.
+
+### Vida
+
+- Cuervos, ratas, escarabajos, ranas, murciélagos y polillas que huyen, saltan o vuelan.
+- La hierba y las hojas se mueven con el viento y se apartan al pasar.
+- Cráneos, huesos, piedras y cascos de vasija con física: se patean al andar y saltan con los golpes.
+- Lámparas y jaulas que se mecen, hojas que caen y arena que se cuela por el techo.
+
+### Imagen
+
+- Los charcos tienen orilla húmeda y reflejan de verdad, sin bordes recortados.
+- La bruma del abismo ya no hace rayas: ahora es un mar de niebla.
+- Luz de realce en cada pieza importante, horneada: no cuesta nada al jugar.
+
 ## 0.25.0
 
 Annwn crece: de dos guardianes a siete, y luego Mórghat.

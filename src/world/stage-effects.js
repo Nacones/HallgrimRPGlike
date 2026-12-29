@@ -62,6 +62,17 @@ export function stageFx(room) {
     fragmentShader: `uniform float uT,uLE;uniform vec3 uHero;uniform sampler2D tN,tLA;varying vec3 vW;varying vec2 v;varying vec3 vC;void main(){vec2 p=vW.xz;float n=texture2D(tN,p*.030+vec2(uT*.0045,uT*.002)).r*.6+texture2D(tN,p.yx*.075-vec2(uT*.007,-uT*.003)).g*.4;float a=smoothstep(.44,.72,n);float deep=smoothstep(-.6,-1.6,vW.y);a=mix(a*.30,.35+a*.65,deep);
      float ed=v.x;a*=mix(1.,smoothstep(0.,.5,ed),deep);a*=mix(smoothstep(.3,2.2,length(p-uHero.xz)),1.,deep);vec3 la=texture2D(tLA,p/uLE+.5).rgb;gl_FragColor=vec4(vC*(1.+.0*n)+la*.10*(1.-deep),a*mix(.55,1.,deep));}`,
   });
+  const cielo = new THREE.ShaderMaterial({
+    name: 'cielo',
+    uniforms: base,
+    transparent: true,
+    depthWrite: false,
+    side: 2,
+    vertexShader: VW,
+    fragmentShader: `uniform float uT;uniform sampler2D tN;varying vec3 vW;varying vec2 v;varying vec3 vC;void main(){vec2 p=vec2(vW.x+vW.z,vW.y);
+     float n=texture2D(tN,p*vec2(.013,.024)+vec2(uT*.0016,0.)).r*.6+texture2D(tN,p*vec2(.031,.06)-vec2(uT*.0027,uT*.0006)).g*.4;
+     float h=v.y,g=exp(-h*3.1)*(.55+1.5*smoothstep(.3,.72,n));gl_FragColor=vec4(vC*g*1.9,smoothstep(1.,.55,h));}`,
+  });
   const motas = new THREE.ShaderMaterial({
     name: 'motas',
     uniforms: { ...base, tLA: LU.tLA, uLE: LU.uLE, uPx: { value: 400 } },
@@ -109,7 +120,7 @@ export function stageFx(room) {
 
   return {
     list() {
-      return { haz: [], lava: [], agua: [], bruma: [], pools: [] };
+      return { haz: [], lava: [], agua: [], bruma: [], cielo: [], pools: [] };
     },
     /** haz de luz entre una abertura (centro alto, medio ancho) y el suelo; 3 láminas cruzadas */
     haz(L, x, y, z, tx, tz, w, w2, c, vert) {
@@ -199,6 +210,20 @@ export function stageFx(room) {
         L.bruma.push(col(g, deep));
       }
     },
+    /** la noche detrás de los muros: bruma iluminada desde abajo, para que torres y árboles tengan silueta */
+    cielo(L, hx, hz, h, c) {
+      const y0 = h - 3;
+      const y1 = h + 15;
+      const X = -hx - 11;
+      const Z = -hz - 11;
+
+      for (const g of [
+        quad([X, y1, Z], [hx + 30, y1, Z], [hx + 30, y0, Z], [X, y0, Z]),
+        quad([X, y1, hz + 30], [X, y1, Z], [X, y0, Z], [X, y0, hz + 30]),
+      ]) {
+        L.cielo.push(col(g, c));
+      }
+    },
     motas(n, hx, hz, c, ember, rng) {
       const p = new Float32Array(n * 3);
       const m = new Float32Array(n * 4);
@@ -230,6 +255,7 @@ export function stageFx(room) {
     },
     build(L) {
       return [
+        mk(L.cielo, cielo, 'cielo', -1),
         mk(L.lava, lava, 'lava', 1),
         mk(L.agua, agua, 'agua', 1),
         mk(L.bruma, bruma, 'bruma', 3),
@@ -249,6 +275,7 @@ export function stageFx(room) {
       );
       this.agua(L, 0, 0, 0.2, 0.2, [0.01, 0.01, 0.01]);
       this.bruma(L, 0.1, 0.1, [0, 0, 0], [0, 0, 0]);
+      this.cielo(L, 0.1, 0.1, 0, [0, 0, 0]);
       this.haz(L, 0, 1, 0, 0, 0.1, 0.1, 0.1, [0.01, 0.01, 0.01]);
       return this.build(L);
     },

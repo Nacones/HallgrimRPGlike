@@ -66,6 +66,7 @@ export function createRoom(scene, renderer) {
       fade: 1,
       glow: 1,
     }),
+    hoja: weather(std({ color: 0xffffff, side: 2, roughness: 0.85 }), S, { leaf: 1 }),
     swing: weather(METAL(std({ ...tex.iron, metalness: 1, envMapIntensity: 1.6 })), S, {
       swing: 1,
     }),
@@ -3054,8 +3055,12 @@ export function createRoom(scene, renderer) {
   const hv = V3(0, 0, 0);
 
   /** enciende runas, espanta cuervos y rompe objetos frágiles. strength 0..2 */
+  /** en las mazmorras responde el decorado de la sala */
+  let reactElsewhere = null;
+
   function react(pos, element, strength = 1) {
     if (!arena.visible) {
+      reactElsewhere?.(pos, strength);
       return;
     }
 
@@ -3331,6 +3336,9 @@ export function createRoom(scene, renderer) {
     hitProps: (...a) => arena.visible && life.hitProps(...a),
     resetProps: life.resetProps,
     scare: (...a) => arena.visible && life.scare(...a),
+    set onReact(f) {
+      reactElsewhere = f;
+    },
     set onBreak(f) {
       life.onBreak = f;
     },

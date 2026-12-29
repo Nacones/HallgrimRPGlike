@@ -242,13 +242,9 @@ function Bag() {
               (0.86 + 0.28 * (vn(x * 0.7, y * 1.6, z * 0.7) * 0.5 + 0.5));
           }
 
-          if (own) {
-            a *= own.getX(k);
-          }
-
-          col[k * 3] = T[0] * a;
-          col[k * 3 + 1] = T[1] * a;
-          col[k * 3 + 2] = T[2] * a;
+          col[k * 3] = T[0] * a * (own ? own.getX(k) : 1);
+          col[k * 3 + 1] = T[1] * a * (own ? own.getY(k) : 1);
+          col[k * 3 + 2] = T[2] * a * (own ? own.getZ(k) : 1);
         }
       }
 

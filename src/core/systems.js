@@ -61,6 +61,38 @@ export function paintSlots() {
 /** Crea los sistemas que dependen del combate ya montado y los precalienta. */
 export function createSystems() {
   game.stage = createStage({ scene, room, renderer, CFG, ctx: enemyContext });
+  game.stage.ambience.who = () => {
+    const all = enemies.filter((e) => !e.dead && e.pos);
+    all.push(player);
+    return all;
+  };
+  game.stage.ambience.sfx = sfx;
+
+  // lo que revienta en el suelo también empuja los restos
+  for (const [name, r, f] of [
+    ['nova', 3.4, 5],
+    ['explosion', 3.4, 6],
+  ]) {
+    const old = fx[name];
+
+    if (old) {
+      fx[name] = (p, ...a) => {
+        game.stage.blast(p.x, p.z, r, f);
+        return old.call(fx, p, ...a);
+      };
+    }
+  }
+
+  const { burst } = fx;
+
+  fx.burst = (n, p, ...a) => {
+    if (n === 'rocks' || n === 'stone') {
+      game.stage.blast(p.x, p.z, 2, 3);
+    }
+
+    return burst.call(fx, n, p, ...a);
+  };
+
   game.titan = createTitan({
     renderer,
     scene,

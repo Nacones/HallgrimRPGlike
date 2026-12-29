@@ -9,6 +9,7 @@ import { connectMenuInfo, createSystems } from './core/systems.js';
 import { warmUp } from './core/warm-up.js';
 import { clearAll } from './enemies/spawner.js';
 import { ui } from './ui/interface.js';
+import { loadDecor } from './world/decor/pieces.js';
 import { showMenuScene } from './ui/menu-scene.js';
 // Módulos que solo se registran: añaden las órdenes de habilidad y escuchan la entrada.
 import './combat/skill-commands.js';
@@ -25,6 +26,8 @@ import './ui/styles/pages.css';
 import './ui/styles/equipment.css';
 import './ui/styles/front.css';
 
+const decor = loadDecor('norte');
+
 await showProgress(0.93, 'Templando el acero…');
 
 if (audio.ready) {
@@ -38,6 +41,7 @@ for (const k in options) {
 }
 
 resize();
+await decor;
 warmUp();
 createSystems();
 

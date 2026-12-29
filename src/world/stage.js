@@ -8,6 +8,10 @@ import { ANNWN_THEMES } from './annwn-themes.js';
 import { setPools } from './water-light.js';
 import { stageFx } from './stage-effects.js';
 import { canvas } from './room-textures.js';
+import { decorPiece } from './decor/pieces.js';
+import { createAmbience } from './decor/ambience.js';
+import { paintFloor, paintMedallion } from './decor/floor-art.js';
+import { dress, earth, watchBag } from './decor/dressing.js';
 
 const TAU = Math.PI * 2;
 const FIRE = 0xff8238;
@@ -313,7 +317,7 @@ function maskTex(t, seed) {
       const mix = (a, k) => f(a, k) * 0.65 + f(a + 9, k * 2.7) * 0.35;
       const k = (j * n + i) * 4;
       d[k] = 255 * sm(0.92 - mo * 0.5, 1.12 - mo * 0.5, mix(1, 0.8) + 0.1) * Math.min(1, mo * 1.4);
-      d[k + 1] = 255 * sm(0.86 - we * 0.42, 0.9 - we * 0.42, mix(20, 0.7));
+      d[k + 1] = 255 * sm(0.8 - we * 0.42, 0.97 - we * 0.42, mix(20, 0.7));
       d[k + 2] = 255 * sm(0.9 - du * 0.5, 1.15 - du * 0.5, mix(40, 1.1)) * Math.min(1, du * 1.2);
       d[k + 3] = 255 * sm(1 - so * 0.5, 1.2 - so * 0.5, mix(60, 0.9) + 0.05) * so;
     }
@@ -546,6 +550,8 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
   let cur = null;
   const mats = room.mats;
   const live = stageFx(room);
+  const ambience = createAmbience(scene, room.S);
+  room.onReact = (pos, k) => ambience.blast(pos.x, pos.z, 1.8 + k * 1.6, 2 + k * 2.4);
   const ringG = new THREE.RingGeometry(0.82, 1, 48).rotateX(-Math.PI / 2);
   const dec = { ring: ringTex(), band: bandTex(), sun: sunTex(), atlas: room.decalMap };
   const cloth = room.clothMat;
@@ -627,7 +633,13 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
       live,
       polys,
       bond: (...a) => bond(polys, ...a),
-      medallion: (...a) => medallion(polys, ...a),
+      medallion(x, z, r, ...a) {
+        medallion(polys, x, z, r, ...a);
+
+        if (T.egypt) {
+          paintMedallion(kit, x, z, r);
+        }
+      },
       frame: (w, t) => frame(polys, hx, hz, w, t),
       col: (x, z, r, o) => {
         const c = { x, z, r, h: 1.2, ...o };
@@ -918,6 +930,31 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
       },
       /** guardián encapuchado con mandoble */
       statue(x, z, ry = 0, h = 3.6, { solid = true, broken = false } = {}) {
+        const king = !broken && !T.egypt && decorPiece('rey');
+
+        if (king) {
+          for (const q of king.parts) {
+            bag.add(q.key, q.geometry.clone(), xf(x, 0, z, ry, 0, 0, h / 3.75), {
+              tint: 1.5,
+              smooth: true,
+              grime: false,
+              tile: 1.7,
+            });
+          }
+
+          const q = V3(0, 2.4, 2).applyMatrix4(xf(x, 0, z, ry));
+
+          if (lamps.length < 36) {
+            kit.lamp(q.x, q.y, q.z, 0x9db4e8, 1.9, 5.5);
+          }
+
+          if (solid) {
+            kit.col(x, z, (0.95 * h) / 3.6, { h: h * 0.8 });
+          }
+
+          return;
+        }
+
         const k = h / 3.6;
         const m = (a, b, c, r1 = 0, r2 = 0, r3 = 0) =>
           xf(x, 0, z, ry).multiply(xf(a * k, b * k, c * k, r1, r2, r3, k));
@@ -1845,7 +1882,12 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
       }
     }
 
+    paintFloor(kit);
+    const busy = watchBag(bag);
+    kit.grassy = [];
     d.build?.(kit);
+    busy.stop();
+    dress(kit, busy.boxes, mats);
 
     if (d.cut) {
       for (let i = polys.length; i--;) {
@@ -1858,7 +1900,12 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
       }
     }
 
-    pave(bag, polys, { keep: (x, z) => col.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.8) });
+    const swamp = d.act === 3 && !d.vacio && !d.open;
+    pave(bag, polys, {
+      // en Annwn la tierra se tragó parte de las losas
+      gone: swamp ? (x, z) => earth(d, x, z) > 0.12 : undefined,
+      keep: (x, z) => col.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.8),
+    });
     bag.add(
       'floor',
       d.cut
@@ -1867,11 +1914,16 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
           )
         : new THREE.PlaneGeometry(hx * 2, hz * 2),
       xf(0, d.vacio ? -14 : -0.075, 0, 0, -Math.PI / 2),
-      { grime: false, tile: 3.4, tint: [0.34, 0.29, 0.24] },
+      {
+        grime: false,
+        tile: swamp ? 5 : 3.4,
+        tint: swamp ? [0.36, 0.33, 0.17] : [0.34, 0.29, 0.24],
+      },
     );
 
     if (!d.open) {
       live.bruma(L, hx, hz, T.mist, T.deep);
+      live.cielo(L, hx, hz, H, T.mist);
     }
 
     bag.build(group, mats);
@@ -1919,6 +1971,7 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
     s.ms = performance.now() - t0;
     scene.add(s.group);
     s.group.updateMatrixWorld(true);
+    ambience.enter(d, s.light.lamps, s.col);
     const floors = [];
     const statics = [];
     s.group.traverse((o) => {
@@ -1978,8 +2031,14 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
   return {
     warm(draw) {
       const m = live.muestra();
+      const leaf = new THREE.PlaneGeometry(0.1, 0.1);
+      leaf.setAttribute('aVi', new THREE.Float32BufferAttribute([0, 0, 0, 0], 1));
+      leaf.setAttribute('color', new THREE.Float32BufferAttribute(new Array(12).fill(0), 3));
+      m.push(new THREE.Mesh(leaf, mats.hoja));
       scene.add(...m);
+      ambience.show(true);
       draw();
+      ambience.show(false);
 
       for (const o of m) {
         scene.remove(o);
@@ -1991,8 +2050,12 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
     get cur() {
       return cur;
     },
+    /** golpe fuerte en un punto: los restos saltan y los cuervos levantan vuelo */
+    blast: (x, z, r = 2.4, f = 4) => ambience.blast(x, z, r, f),
+    ambience,
     toArena() {
       leave();
+      ambience.enter(null);
       CFG.hx = CFG.hz = CFG.bounds = ctx.bounds = 19.3;
       CFG.cut = 0;
       room.wetArena();
@@ -2012,6 +2075,7 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
       }
 
       live.px(renderer.domElement.height);
+      ambience.update(room.S.uT.value, dt, room.S.uHero.value);
 
       for (const s in cur.gates) {
         const g = cur.gates[s];

@@ -2,6 +2,7 @@
 import { registerFoe } from './enemy.js';
 import { registerBoss } from './spawner.js';
 import { setPieces } from '../world/egypt-pieces.js';
+import { loadDecor } from '../world/decor/pieces.js';
 
 /** los que se pueden invocar en el campo de pruebas */
 export const EGYPT_TYPES = ['neit', 'ra', 'osiris', 'thot', 'bastet', 'anubis', 'hijo', 'faraon'];
@@ -9,15 +10,17 @@ export const EGYPT_TYPES = ['neit', 'ra', 'osiris', 'thot', 'bastet', 'anubis', 
 let loading = null;
 
 export function loadEgypt() {
-  loading ??= Promise.all([import('./foes/duat.js'), import('../data/egipto-piezas.js')]).then(
-    ([m, p]) => {
-      setPieces(p.PIEZAS);
+  loading ??= Promise.all([
+    import('./foes/duat.js'),
+    import('../data/egipto-piezas.js'),
+    loadDecor('arena'),
+  ]).then(([m, p]) => {
+    setPieces(p.PIEZAS);
 
-      for (const foe of m.EGYPT_FOES) {
-        registerFoe(foe);
-      }
-    },
-  );
+    for (const foe of m.EGYPT_FOES) {
+      registerFoe(foe);
+    }
+  });
   loading.catch(() => {
     loading = null;
   });

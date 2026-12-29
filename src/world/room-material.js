@@ -74,7 +74,8 @@ export const RIPPLE_WATER = ripple(0, 4);
 /** o: {floor, fade, swing, glow, plain} */
 export function weather(m, S, o = {}) {
   const tag =
-    'sala_' + ['floor', 'fade', 'swing', 'glow', 'plain', 'cloth'].filter((k) => o[k]).join('_');
+    'sala_' +
+    ['floor', 'fade', 'swing', 'glow', 'plain', 'cloth', 'leaf'].filter((k) => o[k]).join('_');
   m.customProgramCacheKey = () => tag;
 
   m.onBeforeCompile = (s) => {
@@ -97,6 +98,19 @@ export function weather(m, S, o = {}) {
         float a=(sin(uT*(5.2/sqrt(max(aSw.w,.6)))*.5+ph)+.4*sin(uT*1.9+ph*3.))*.022*(1.+2.2*nr),b=cos(uT*(4.6/sqrt(max(aSw.w,.6)))*.5+ph*1.3)*.02*(1.+2.2*nr);
         transformed.x+=a*L;transformed.z+=b*L;transformed.y+=(a*a+b*b)*L*.5; }`,
       );
+    }
+
+    if (o.leaf) {
+      // el viento llega a rachas y las plantas se apartan de quien pasa
+      v = v.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+      { vec3 q=transformed;float g=.5+.5*sin(uT*.55+q.x*.23+q.z*.17);
+        vec2 w=vec2(sin(uT*1.5+q.x*1.1+q.z*.8),cos(uT*1.2+q.z*1.0+q.x*.5))*(.028+.07*g)+vec2(sin(uT*5.3+q.x*7.+q.y*4.),cos(uT*4.7+q.z*8.+q.y*3.))*.011;
+        vec2 d=q.xz-uHero.xz;float r=length(d);float k=smoothstep(1.15,.1,r)*step(q.y,2.4);
+        transformed.xz+=aVi*(w+d/(r+.05)*k*.42);transformed.y-=aVi*k*.22; }`,
+      );
+      v = 'attribute float aVi;\n' + v;
     }
 
     if (o.cloth) {
@@ -160,8 +174,8 @@ export function weather(m, S, o = {}) {
       float ms=smoothstep(.30,.75,mk.r*(.45+.75*low+cav)+(1.-vColor.g)*mk.r*.8)*smoothstep(.25,.55,nz2.b+.15);
       al=mix(al,mix(vec3(.030,.044,.014),vec3(.085,.098,.030),nz2.g*nz2.r*2.6),ms*.92);
       al*=1.-.72*mk.a*(.6+.4*nz2.b);
-      gWet=smoothstep(.35,.62,mk.g+(.55-orm.b)*.55-.10*nz2.r);float damp=smoothstep(.1,.5,mk.g);
-      al*=mix(1.,.72,damp)*mix(1.,.72,gWet);
+      gWet=smoothstep(.38,.80,mk.g+(.55-orm.b)*.62-.22*nz2.r);float damp=smoothstep(.04,.55,mk.g+.18*(nz2.g-.5));
+      al*=mix(1.,.62,damp)*mix(1.,.55,gWet);
       diffuseColor.rgb*=al;`,
         )
         .replace(
@@ -175,9 +189,15 @@ export function weather(m, S, o = {}) {
         )
         .replace(
           '#include <aomap_fragment>',
-          'float ambientOcclusion=mix(orm.r,1.,gWet);reflectedLight.indirectDiffuse*=ambientOcclusion;reflectedLight.directDiffuse*=mix(1.,ambientOcclusion,.55);reflectedLight.indirectSpecular*=mix(ambientOcclusion,1.8,smoothstep(.5,1.,gWet));reflectedLight.directSpecular*=mix(1.,.35,gWet);',
+          'float ambientOcclusion=mix(orm.r,1.,gWet);reflectedLight.indirectDiffuse*=ambientOcclusion;reflectedLight.directDiffuse*=mix(1.,ambientOcclusion,.55);reflectedLight.indirectSpecular*=mix(ambientOcclusion,.85,smoothstep(.4,1.,gWet));reflectedLight.directSpecular*=mix(1.,.35,gWet);',
         )
         .replace('#include <common>', `#include <common>\n${NOISE}`);
+    } else if (o.leaf) {
+      // la luz atraviesa la hoja
+      f = f.replace(
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*.05;',
+      );
     } else if (!o.plain) {
       f = f
         .replace(
@@ -376,14 +396,17 @@ export function bakeFloor(renderer, meshes, S, size = 4096, decals = [], into = 
           '#include <map_fragment>',
           'vec2 fu=vec2(vW.x,-vW.z)/uEx+.5;vec4 fa=texture2D(tFA,fu),fb=texture2D(tFB,fu);float top=smoothstep(.45,.8,vWn.y);diffuseColor.rgb*=fa.rgb*fa.rgb*mix(.42,1.,top);float gWet=fb.a*top;',
         )
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=max(.08,fb.b);')
+        .replace(
+          '#include <roughnessmap_fragment>',
+          'float roughnessFactor=mix(.95,max(.08,fb.b),smoothstep(.95,.997,normalize(vWn).y));',
+        )
         .replace(
           '#include <normal_fragment_maps>',
           `if(top>.01){vec3 bn=vec3(fb.xy*2.-1.,0.).xzy;bn.y=sqrt(max(.05,1.-dot(bn.xz,bn.xz)));if(gWet>.05)bn.xz+=rip(vW.xz)*1.1*gWet;normal=normalize(mix(normal,(viewMatrix*vec4(bn,0.)).xyz,top));}`,
         )
         .replace(
           '#include <aomap_fragment>',
-          'float ambientOcclusion=mix(fa.a,1.,gWet);reflectedLight.indirectDiffuse*=ambientOcclusion;reflectedLight.directDiffuse*=mix(1.,ambientOcclusion,.55);reflectedLight.indirectSpecular*=mix(ambientOcclusion,1.8,smoothstep(.5,1.,gWet));reflectedLight.directSpecular*=mix(1.,.35,gWet);',
+          'float ambientOcclusion=mix(fa.a,1.,gWet);reflectedLight.indirectDiffuse*=ambientOcclusion;reflectedLight.directDiffuse*=mix(1.,ambientOcclusion,.55);reflectedLight.indirectSpecular*=mix(ambientOcclusion,.85,smoothstep(.4,1.,gWet));reflectedLight.directSpecular*=mix(1.,.35,gWet);',
         );
   };
 

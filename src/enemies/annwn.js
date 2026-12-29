@@ -1,6 +1,7 @@
 // Los moradores de Annwn se descargan aparte, antes de que hagan falta. Cada guardián, una sala antes.
 import { registerFoe } from './enemy.js';
 import { registerBoss } from './spawner.js';
+import { loadDecor } from '../world/decor/pieces.js';
 
 /** los que se pueden invocar en el campo de pruebas */
 export const ANNWN_TYPES = ['ahogado', 'fatuo', 'druida', 'sabueso', 'gorro', 'banshee'];
@@ -8,18 +9,20 @@ export const ANNWN_TYPES = ['ahogado', 'fatuo', 'druida', 'sabueso', 'gorro', 'b
 let loading = null;
 
 export function loadAnnwn() {
-  loading ??= Promise.all([import('./foes/annwn.js'), import('./foes/annwn-beasts.js')]).then(
-    async ([m, b]) => {
-      await b.loadBeasts();
+  loading ??= Promise.all([
+    import('./foes/annwn.js'),
+    import('./foes/annwn-beasts.js'),
+    loadDecor('annwn'),
+  ]).then(async ([m, b]) => {
+    await b.loadBeasts();
 
-      for (const foe of m.ANNWN_FOES) {
-        registerFoe(foe);
-      }
+    for (const foe of m.ANNWN_FOES) {
+      registerFoe(foe);
+    }
 
-      registerBoss('fatuo', b.createWisp);
-      registerBoss('sabueso', b.createHound);
-    },
-  );
+    registerBoss('fatuo', b.createWisp);
+    registerBoss('sabueso', b.createHound);
+  });
   loading.catch(() => {
     loading = null;
   });

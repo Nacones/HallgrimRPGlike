@@ -225,7 +225,11 @@ export function pave(bag, polys, { gone = 0.012, keep } = {}) {
     mx /= n;
     mz /= n;
 
-    if (!o.fan && rnd() < gone && Math.hypot(mx, mz) > 4 && !keep?.(mx, mz)) {
+    if (
+      !o.fan &&
+      (typeof gone === 'function' ? gone(mx, mz) : rnd() < gone && Math.hypot(mx, mz) > 4) &&
+      !keep?.(mx, mz)
+    ) {
       continue;
     }
 
