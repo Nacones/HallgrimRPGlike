@@ -316,7 +316,8 @@ export default {
           e.bt = e.tele('line', V3(e.pos.x, 0, e.pos.z), {
             len: 7.2,
             w: 1.9,
-            dur: 0.62,
+            // la marca dura lo que dura la carrera
+            dur: 1,
           });
         });
         e.at(0.64, () => {

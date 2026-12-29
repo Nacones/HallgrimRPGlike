@@ -12,6 +12,7 @@ import { decorPiece } from './decor/pieces.js';
 import { createAmbience } from './decor/ambience.js';
 import { paintFloor, paintMedallion } from './decor/floor-art.js';
 import { DOOR, atDoor, openings } from './openings.js';
+import { WALLS } from './walls.js';
 import { KINDS } from './decor/breakables.js';
 import { LAND, dress, earth, lightWalls, watchBag } from './decor/dressing.js';
 
@@ -577,7 +578,8 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
 
   function build(d) {
     setSeed(1000 + d.seed * 77);
-    const T = THEMES[d.theme];
+    // la tierra pone la base y cada sala su propia luz
+    const T = { ...THEMES[d.theme], ...d.look };
     const bag = Bag();
 
     // la piedra toma el color de su cantera
@@ -636,7 +638,7 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
     const wallAt = (s, u, y, v, ry = 0, rx = 0, rz = 0) =>
       s === 'n' ? xf(u, y, -hz - v, ry, rx, rz) : xf(-hx - v, y, u, Math.PI / 2 + ry, rx, rz);
     const wp = (s, u, y, v) => (s === 'n' ? V3(u, y, -hz - v) : V3(-hx - v, y, u));
-    const wins = d.windows || [];
+    const wins = d.muro ? [] : d.windows || [];
     const kit = {
       bag,
       fragile: [],
@@ -1623,191 +1625,209 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
         const Lw = s === 'n' ? hx : hz;
         const doors = openings(d)[s];
         const W = wins.filter((q) => q.s === s);
-        let y = -0.1;
+        if (d.muro) {
+          WALLS[d.muro]({
+            s,
+            L: Lw,
+            H,
+            doors,
+            at: wallAt,
+            add: bag.add,
+            R,
+            rnd,
+            T,
+            skull: (q, u, y) => {
+              const p = wp(q, u, y, 0.25);
+              kit.skull(p.x, p.y, p.z, 1.5, q === 'n' ? 0 : Math.PI / 2);
+            },
+          });
+        } else {
+          let y = -0.1;
 
-        while (y < H) {
-          const h = R(0.72, 1.05);
-          let u = -Lw - 0.3 - R(0, 0.8);
+          while (y < H) {
+            const h = R(0.72, 1.05);
+            let u = -Lw - 0.3 - R(0, 0.8);
 
-          while (u < Lw + 0.3) {
-            const w = R(1.1, 2.3);
-            const c = u + w / 2;
+            while (u < Lw + 0.3) {
+              const w = R(1.1, 2.3);
+              const c = u + w / 2;
 
-            if (
-              !(y < 3.3 && atDoor(doors, c, w / 2 - 0.1)) &&
-              !W.some(
-                (q) =>
-                  Math.abs(c - q.u) < q.w / 2 + w / 2 - 0.25 &&
-                  y + h > q.y + 0.1 &&
-                  y < q.y + q.h - 0.1,
-              )
-            ) {
-              bag.add(
-                'wall',
-                block(w - 0.025, h - 0.025, 1.3, { b: 0.055, amp: 0.03 }),
-                wallAt(s, c, y + h / 2, 0.62 + R(-0.05, 0.06) + (rnd() < 0.06 ? 0.08 : 0)),
-                { tint: R(0.78, 1.1) },
-              );
+              if (
+                !(y < 3.3 && atDoor(doors, c, w / 2 - 0.1)) &&
+                !W.some(
+                  (q) =>
+                    Math.abs(c - q.u) < q.w / 2 + w / 2 - 0.25 &&
+                    y + h > q.y + 0.1 &&
+                    y < q.y + q.h - 0.1,
+                )
+              ) {
+                bag.add(
+                  'wall',
+                  block(w - 0.025, h - 0.025, 1.3, { b: 0.055, amp: 0.03 }),
+                  wallAt(s, c, y + h / 2, 0.62 + R(-0.05, 0.06) + (rnd() < 0.06 ? 0.08 : 0)),
+                  { tint: R(0.78, 1.1) },
+                );
+              }
+
+              u += w;
             }
 
-            u += w;
+            y += h;
           }
 
-          y += h;
-        }
+          // relleno por detrás de los sillares: junto a puertas y ventanas quedaban huecos por los que se veía la nada
+          const holes = W.map((q) => [
+            q.u - q.w / 2 - 0.2,
+            q.u + q.w / 2 + 0.2,
+            q.y - 0.2,
+            q.y + q.h + 0.35,
+          ]);
 
-        // relleno por detrás de los sillares: junto a puertas y ventanas quedaban huecos por los que se veía la nada
-        const holes = W.map((q) => [
-          q.u - q.w / 2 - 0.2,
-          q.u + q.w / 2 + 0.2,
-          q.y - 0.2,
-          q.y + q.h + 0.35,
-        ]);
-
-        for (const q of doors) {
-          holes.push([q.u - q.w - 0.1, q.u + q.w + 0.1, -1, 3.45]);
-        }
-
-        const cuts = [-Lw - 0.6, Lw + 0.6, ...holes.flatMap((q) => [q[0], q[1]])].sort(
-          (a, b) => a - b,
-        );
-
-        for (let i = 0; i < cuts.length - 1; i++) {
-          const [a, b] = [cuts[i], cuts[i + 1]];
-          const hole = holes.find((q) => q[0] < (a + b) / 2 && q[1] > (a + b) / 2);
-
-          for (const [y0, y1] of hole
-            ? [
-                [-0.3, hole[2]],
-                [hole[3], H - 0.1],
-              ]
-            : [[-0.3, H - 0.1]]) {
-            if (b - a > 0.05 && y1 - y0 > 0.05) {
-              bag.add(
-                'wall',
-                new THREE.BoxGeometry(b - a, y1 - y0, 0.5),
-                wallAt(s, (a + b) / 2, (y0 + y1) / 2, 0.42),
-                { tint: 0.72 },
-              );
-            }
-          }
-        }
-
-        const free = (u) =>
-          !atDoor(doors, u, 1) && !W.some((q) => Math.abs(u - q.u) < q.w / 2 + 0.75);
-
-        for (const [yy, hh, v, t] of [
-          [0.32, 0.62, -0.16, 0.88],
-          [H - 0.15, 0.5, -0.22, 1.06],
-        ]) {
-          let u = -Lw;
-
-          while (u < Lw) {
-            const w = R(1.6, 2.8);
-            const c = u + w / 2;
-
-            if (yy > 2 || !atDoor(doors, c, w / 2)) {
-              bag.add(
-                'wall',
-                block(w - 0.03, hh, 0.55, { b: 0.08, amp: 0.03 }),
-                wallAt(s, c, yy, v + 0.1),
-                { tint: t * R(0.93, 1.05) },
-              );
-            }
-
-            u += w;
-          }
-        }
-
-        for (let u = -Lw + 2.4; u < Lw - 1; u += d.butt || 4.8) {
-          if (free(u)) {
-            bag.add(
-              'wall',
-              block(0.95, H, 0.7, { b: 0.09, amp: 0.035, taper: 0.12 }),
-              wallAt(s, u, H / 2, -0.02),
-              { tint: R(0.86, 1.02) },
-            );
-            bag.add(
-              'wall',
-              block(1.25, 0.5, 0.95, { b: 0.08, amp: 0.03 }),
-              wallAt(s, u, 0.25, -0.08),
-              { tint: 0.95 },
-            );
-            bag.add(
-              'wall',
-              block(1.2, 0.4, 0.95, { b: 0.1, amp: 0.03 }),
-              wallAt(s, u, H - 0.7, -0.08),
-              { tint: 1.1 },
-            );
-            bag.add('glow', new THREE.BoxGeometry(0.05, 0.8, 0.04), wallAt(s, u, 1.9, -0.4), {
-              tint: T.rune,
-              rune: true,
-              grime: false,
-            });
-          }
-        }
-
-        for (const q of W) {
-          const c = new THREE.Color(q.c || 0x9fc0ff);
-          const g = q.g ?? 0.55;
-          const fr = (a, b, w, h, o = {}) =>
-            bag.add(
-              'wall',
-              block(w, h, 1.0, { b: 0.06, amp: 0.02 }),
-              wallAt(s, q.u + a, b, 0.3, 0, 0, o.r || 0),
-              { tint: 1.12 },
-            );
-          const top = q.y + q.h;
-
-          for (const e of [-1, 1]) {
-            fr(e * (q.w / 2 + 0.16), q.y + q.h / 2, 0.36, q.h + 0.2);
-            fr(e * q.w * 0.27, top + 0.18, q.w * 0.62, 0.34, { r: -e * 0.55 });
+          for (const q of doors) {
+            holes.push([q.u - q.w - 0.1, q.u + q.w + 0.1, -1, 3.45]);
           }
 
-          fr(0, q.y - 0.1, q.w + 0.9, 0.28);
-          bag.add(
-            'glow',
-            new THREE.PlaneGeometry(q.w + 0.1, q.h + 0.3),
-            wallAt(s, q.u, q.y + q.h / 2 + 0.1, 0.55),
-            { tint: [c.r * g, c.g * g, c.b * g], grime: false },
-          );
-          bag.add(
-            'iron',
-            new THREE.BoxGeometry(0.07, q.h + 0.3, 0.06),
-            wallAt(s, q.u, q.y + q.h / 2, 0.46),
-            { tint: 0.5, grime: false },
+          const cuts = [-Lw - 0.6, Lw + 0.6, ...holes.flatMap((q) => [q[0], q[1]])].sort(
+            (a, b) => a - b,
           );
 
-          for (let y = q.y + 0.5; y < top; y += 0.62) {
-            bag.add('iron', new THREE.BoxGeometry(q.w, 0.05, 0.05), wallAt(s, q.u, y, 0.46), {
-              tint: 0.5,
-              grime: false,
-            });
+          for (let i = 0; i < cuts.length - 1; i++) {
+            const [a, b] = [cuts[i], cuts[i + 1]];
+            const hole = holes.find((q) => q[0] < (a + b) / 2 && q[1] > (a + b) / 2);
+
+            for (const [y0, y1] of hole
+              ? [
+                  [-0.3, hole[2]],
+                  [hole[3], H - 0.1],
+                ]
+              : [[-0.3, H - 0.1]]) {
+              if (b - a > 0.05 && y1 - y0 > 0.05) {
+                bag.add(
+                  'wall',
+                  new THREE.BoxGeometry(b - a, y1 - y0, 0.5),
+                  wallAt(s, (a + b) / 2, (y0 + y1) / 2, 0.42),
+                  { tint: 0.72 },
+                );
+              }
+            }
           }
 
-          if (q.floor !== 0) {
-            const D = q.d || 3.6;
-            const sl = q.sl ?? 0.5;
-            const a = wp(s, q.u, q.y + q.h * 0.6, -0.1);
-            const b = s === 'n' ? V3(q.u + D * sl, 0, -hz + D) : V3(-hx + D, 0, q.u + D * sl);
-            const k = q.k ?? 0.085;
-            live.haz(L, a.x, a.y, a.z, b.x, b.z, q.w * 0.5, q.w * 0.85, [
-              c.r * k,
-              c.g * k,
-              c.b * k,
-            ]);
-            kit.gobo({
-              x: b.x,
-              z: b.z,
-              w: q.w * 1.9,
-              l: q.h * 1.55,
-              a: s === 'n' ? Math.atan2(D * sl, D) : Math.atan2(D, D * sl),
-              t: q.t ?? 1,
-              c: q.c || 0x9fc0ff,
-              i: q.i ?? 2.6,
-              s: 0.12,
-              seed: q.u + 7,
-            });
+          const free = (u) =>
+            !atDoor(doors, u, 1) && !W.some((q) => Math.abs(u - q.u) < q.w / 2 + 0.75);
+
+          for (const [yy, hh, v, t] of [
+            [0.32, 0.62, -0.16, 0.88],
+            [H - 0.15, 0.5, -0.22, 1.06],
+          ]) {
+            let u = -Lw;
+
+            while (u < Lw) {
+              const w = R(1.6, 2.8);
+              const c = u + w / 2;
+
+              if (yy > 2 || !atDoor(doors, c, w / 2)) {
+                bag.add(
+                  'wall',
+                  block(w - 0.03, hh, 0.55, { b: 0.08, amp: 0.03 }),
+                  wallAt(s, c, yy, v + 0.1),
+                  { tint: t * R(0.93, 1.05) },
+                );
+              }
+
+              u += w;
+            }
+          }
+
+          for (let u = -Lw + 2.4; u < Lw - 1; u += d.butt || 4.8) {
+            if (free(u)) {
+              bag.add(
+                'wall',
+                block(0.95, H, 0.7, { b: 0.09, amp: 0.035, taper: 0.12 }),
+                wallAt(s, u, H / 2, -0.02),
+                { tint: R(0.86, 1.02) },
+              );
+              bag.add(
+                'wall',
+                block(1.25, 0.5, 0.95, { b: 0.08, amp: 0.03 }),
+                wallAt(s, u, 0.25, -0.08),
+                { tint: 0.95 },
+              );
+              bag.add(
+                'wall',
+                block(1.2, 0.4, 0.95, { b: 0.1, amp: 0.03 }),
+                wallAt(s, u, H - 0.7, -0.08),
+                { tint: 1.1 },
+              );
+              bag.add('glow', new THREE.BoxGeometry(0.05, 0.8, 0.04), wallAt(s, u, 1.9, -0.4), {
+                tint: T.rune,
+                rune: true,
+                grime: false,
+              });
+            }
+          }
+
+          for (const q of W) {
+            const c = new THREE.Color(q.c || 0x9fc0ff);
+            const g = q.g ?? 0.55;
+            const fr = (a, b, w, h, o = {}) =>
+              bag.add(
+                'wall',
+                block(w, h, 1.0, { b: 0.06, amp: 0.02 }),
+                wallAt(s, q.u + a, b, 0.3, 0, 0, o.r || 0),
+                { tint: 1.12 },
+              );
+            const top = q.y + q.h;
+
+            for (const e of [-1, 1]) {
+              fr(e * (q.w / 2 + 0.16), q.y + q.h / 2, 0.36, q.h + 0.2);
+              fr(e * q.w * 0.27, top + 0.18, q.w * 0.62, 0.34, { r: -e * 0.55 });
+            }
+
+            fr(0, q.y - 0.1, q.w + 0.9, 0.28);
+            bag.add(
+              'glow',
+              new THREE.PlaneGeometry(q.w + 0.1, q.h + 0.3),
+              wallAt(s, q.u, q.y + q.h / 2 + 0.1, 0.55),
+              { tint: [c.r * g, c.g * g, c.b * g], grime: false },
+            );
+            bag.add(
+              'iron',
+              new THREE.BoxGeometry(0.07, q.h + 0.3, 0.06),
+              wallAt(s, q.u, q.y + q.h / 2, 0.46),
+              { tint: 0.5, grime: false },
+            );
+
+            for (let y = q.y + 0.5; y < top; y += 0.62) {
+              bag.add('iron', new THREE.BoxGeometry(q.w, 0.05, 0.05), wallAt(s, q.u, y, 0.46), {
+                tint: 0.5,
+                grime: false,
+              });
+            }
+
+            if (q.floor !== 0) {
+              const D = q.d || 3.6;
+              const sl = q.sl ?? 0.5;
+              const a = wp(s, q.u, q.y + q.h * 0.6, -0.1);
+              const b = s === 'n' ? V3(q.u + D * sl, 0, -hz + D) : V3(-hx + D, 0, q.u + D * sl);
+              const k = q.k ?? 0.085;
+              live.haz(L, a.x, a.y, a.z, b.x, b.z, q.w * 0.5, q.w * 0.85, [
+                c.r * k,
+                c.g * k,
+                c.b * k,
+              ]);
+              kit.gobo({
+                x: b.x,
+                z: b.z,
+                w: q.w * 1.9,
+                l: q.h * 1.55,
+                a: s === 'n' ? Math.atan2(D * sl, D) : Math.atan2(D, D * sl),
+                t: q.t ?? 1,
+                c: q.c || 0x9fc0ff,
+                i: q.i ?? 2.6,
+                s: 0.12,
+                seed: q.u + 7,
+              });
+            }
           }
         }
 

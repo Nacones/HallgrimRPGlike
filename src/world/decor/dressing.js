@@ -1,5 +1,6 @@
 // Viste cada sala con piezas de su tierra: muros por tramos, zócalos, dinteles, plantas y siluetas detrás del muro.
 // Solo ocupa la franja pegada al muro y nada tiene colisión: ninguna mecánica cambia de sitio.
+import { WILD } from '../walls.js';
 import { atDoor, blocksDoor, openings } from '../openings.js';
 import * as THREE from 'three';
 import { V3, vn, xf } from '../room-geometry.js';
@@ -213,9 +214,32 @@ export function dress(kit, busy, mats) {
   for (const s of ['n', 'w']) {
     const L = s === 'n' ? hx : hz;
     const doors = openings(d)[s];
+
+    // donde no hay muro que vestir crece lo que haya: musgo, enredaderas y matas al pie
+    if (WILD.has(d.muro)) {
+      const green = land === 'annwn';
+
+      for (let u = -L + R(0.6, 1.6); u < L - 0.6; u += R(1.7, 3)) {
+        if (atDoor(doors, u, 0.9)) {
+          continue;
+        }
+
+        if (green && d.muro !== 'empalizada' && rnd() < 0.75) {
+          put(rnd() < 0.6 ? 'barbas' : 'hiedra', wall(s, u, R(3.7, 5.2), 0.25, 0, R(0.7, 1)));
+        }
+
+        if (rnd() < 0.55) {
+          put(
+            green ? (rnd() < 0.6 ? 'helecho' : 'mata') : land === 'arena' ? 'papiros' : 'escombro',
+            wall(s, u, 0, 1.15, R(-0.5, 0.5), R(0.55, 0.85)),
+          );
+        }
+      }
+    }
+
     const W = wins.filter((q) => q.s === s);
 
-    for (let c = -L + 2.4 + butt / 2; c < L - 1.2; c += butt) {
+    for (let c = -L + 2.4 + butt / 2; c < L - 1.2 && !WILD.has(d.muro); c += butt) {
       // el hueco libre del tramo, recortado por la puerta
       let a = c - butt / 2 + 0.6;
       let b = Math.min(L - 1.3, c + butt / 2 - 0.6);
@@ -409,6 +433,8 @@ export function dress(kit, busy, mats) {
   }
 }
 
+const T_HONGO = [[0.3, 1, 0.55], 0x70f0a8];
+
 /** Antorchas en los estribos que quedaron a oscuras. Toda la luz de la sala sale de algo que se ve. */
 export function lightWalls(kit, busy) {
   const { d, emit } = kit;
@@ -423,6 +449,26 @@ export function lightWalls(kit, busy) {
   const lit = emit.filter((e) => e.t === 'llama' && e.k > 0.2);
 
   for (const s of ['n', 'w']) {
+    // el bosque y las piedras hincadas no llevan antorchas: los alumbran hongos y velas
+    if (d.muro === 'bosque' || d.muro === 'cuerda') {
+      const L = (s === 'n' ? kit.hx : kit.hz) - 0.6;
+
+      for (let u = -L; u < L; u += 5.4) {
+        if (!atDoor(openings(d)[s], u, 1.2)) {
+          const x = s === 'n' ? u : -kit.hx + 0.75;
+          const z = s === 'n' ? -kit.hz + 0.75 : u;
+
+          if (d.muro === 'bosque') {
+            kit.mushrooms(x, z, 7, T_HONGO[0], T_HONGO[1]);
+          } else {
+            kit.candles(x, z, 6, { r: 0.4, i: 2.2 });
+          }
+        }
+      }
+
+      continue;
+    }
+
     const L = (s === 'n' ? kit.hx : kit.hz) + 0.7;
     const back = (s === 'n' ? kit.hz : kit.hx) + 0.7;
     const doors = openings(d)[s];
