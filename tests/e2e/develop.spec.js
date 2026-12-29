@@ -76,3 +76,102 @@ test('desde Desarrollo se prueba todo sin tocar la partida guardada', async ({ p
   expect(await run(() => localStorage.getItem('hallgrim_run'))).toBe(SAVE);
   expect(errors).toEqual([]);
 });
+
+test('la fase 3 se juega desde Desarrollo: cada sala, cada jefe y cada mecánica', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/?test');
+  await page.waitForFunction(() => window.__game, null, { timeout: 180_000 });
+
+  const seen = await page.evaluate(async () => {
+    const g = window.__game;
+    const R = g.RUN;
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    const until = async (ok, n = 500) => {
+      for (let i = 0; i < n && !ok(); i++) {
+        g.sim(5);
+        await wait(6);
+      }
+    };
+    const press = async (text, scope = '.dv-b, .hgp-box button') => {
+      const b = [...document.querySelectorAll(scope)].find(
+        (q) => q.offsetParent && q.textContent.trim().startsWith(text),
+      );
+      b.click();
+      await wait(120);
+    };
+    const menu = async () => {
+      if (R.active) {
+        g.toMenu();
+      } else {
+        g.ui.menu.show('desarrollo');
+      }
+
+      await wait(120);
+    };
+    const ready = () => {
+      R.saltaEntrada();
+      return R.foe && !R.desde && /combate|mecanica/.test(R.foe.mode);
+    };
+    const out = { rooms: [], steps: [], wins: [] };
+
+    await menu();
+    const rooms = [...document.querySelectorAll('.dv-f.f3 .sa .dv-b')].map((b) => b.textContent);
+
+    for (const name of rooms) {
+      await menu();
+      await press(name, '.dv-f.f3 .sa .dv-b');
+      await until(() => g.stage.cur && (R.foe || g.enemies.length || R.cleared), 160);
+      out.rooms.push([g.ROOMS[R.id].name === name, R.lvl >= 15, R.upg.filo >= 4]);
+    }
+
+    for (const name of ['Balor', 'Mórghat']) {
+      await menu();
+      await press(name, '.dv-f.f3 .dv-b');
+      g.opts.godMode = true;
+      await until(ready);
+
+      for (const { n, name: step } of R.taller.steps.slice(1)) {
+        g.panels.workshop();
+        await press(step);
+        await until(() => !R.foe, 100);
+        await until(ready);
+        await until(() => R.foe.gate >= Math.min(n, R.foe.D.gates.length), 60);
+        out.steps.push([step, R.foe.gate, R.foe.hp < R.foe.maxHp * 0.75]);
+      }
+
+      // el último paso lo deja casi vencido: un golpe y se acaba
+      R.foe.exposed = 9;
+      // al gigante se le golpea en la llaga, y solo mientras está abierta
+      if (R.foe.llaga) {
+        R.foe.interrupt(R.foe.open(7));
+        await until(() => !R.foe.llaga.off, 100);
+      }
+
+      g.hurt(R.foe.llaga ?? R.foe, 99_999, { el: null, heavy: true, noReact: true });
+      await until(() => {
+        R.foe?.prompt?.act();
+        return document.querySelector('.hgp-box.fin');
+      }, 900);
+      out.wins.push(document.querySelector('.hgp-box.fin')?.textContent.includes(name));
+    }
+
+    return out;
+  });
+
+  expect(seen.rooms).toHaveLength(8);
+  expect(seen.rooms.flat().every(Boolean)).toBe(true);
+  expect(seen.steps).toEqual([
+    ['Vuelve a mirar', 1, true],
+    ['Casi vencido', 1, true],
+    ['Los tres clavos', 1, true],
+    ['Suelta algo', 2, true],
+    ['La nuca', 3, true],
+    ['Casi vencido', 3, true],
+  ]);
+  expect(seen.wins).toEqual([true, true]);
+  expect(errors).toEqual([]);
+});

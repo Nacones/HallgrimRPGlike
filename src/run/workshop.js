@@ -52,6 +52,23 @@ export const ANOMALIES = [
   { name: 'Bael-Nul' },
 ];
 
+/** cómo se llama cada mecánica, en el orden en que llegan */
+export const MECHANICS = {
+  jepri: ['Amanecer', 'Las doce horas', 'El último sol'],
+  sobek: ['Los tres vigías', 'La crecida', 'El remolino'],
+  serket: ['Los cuatro sellos', 'El nido', 'La embestida'],
+  apofis: ['Se tragó la luz', 'Las lanzas de Set', 'La hora final'],
+  vharos: [
+    'El juicio rojo',
+    'El juicio azul',
+    'El juicio dorado',
+    'El corazón y la pluma',
+    'La arena reclama la sala',
+  ],
+  balor: ['Vuelve a mirar'],
+  morghat: ['Los tres clavos', 'Suelta algo', 'La nuca'],
+};
+
 /** salas de una tierra, en el orden en que se cruzan */
 export const roomsOf = (act) =>
   Object.keys(ROOMS)
@@ -76,12 +93,12 @@ export function giftsUntil(lvl) {
 export function loadout(hero, room, level) {
   const natural = Math.max(1, Math.floor((SPANS[room]?.[0] ?? 1) + 1e-6));
   const lvl = level || natural;
-  // con un nivel elegido a mano, el equipo es el que tocaría a esa altura
+  // con un nivel elegido a mano, el equipo es el que tocaría a esa altura. Los tramos 6 y 7 son Annwn
   const leg =
     lvl === natural
       ? (LEG[room] ?? 0)
-      : Math.min(5, Math.max(0, Math.round(((lvl - 1) / (MAX_LEVEL - 1)) * 5)));
-  const pieces = [0, 2, 4, 5, 6, 6][leg];
+      : Math.min(7, Math.max(0, Math.round(((lvl - 1) / (MAX_LEVEL - 1)) * 7)));
+  const pieces = [0, 2, 4, 5, 6, 6, 6, 6][leg];
   return {
     progress: lvl,
     pts: giftsUntil(lvl),
@@ -90,14 +107,14 @@ export function loadout(hero, room, level) {
     skills: slotsOf(hero).slice(0, 2 + leg),
     armario: [GEAR_ORDER.slice(0, pieces), [], []],
     upg: {
-      filo: [0, 0, 1, 1, 2, 3][leg],
-      malla: [0, 1, 2, 3, 3, 4][leg],
+      filo: [0, 0, 1, 1, 2, 3, 4, 5][leg],
+      malla: [0, 1, 2, 3, 3, 4, 4, 5][leg],
       frasco: Math.min(2, leg),
     },
   };
 }
 
-export function createWorkshop(R, { hero, refresh, enter, wear, learn }) {
+export function createWorkshop(R, { hero, refresh, enter, restart, wear, learn }) {
   const field = () => R.dev?.kind === 'campo';
 
   const api = {
@@ -187,9 +204,31 @@ export function createWorkshop(R, { hero, refresh, enter, wear, learn }) {
       R.gold += n;
       refresh();
     },
-    /** cruza a la segunda tierra sin pasar por la Herida */
+    /** pasos que se pueden pedir del jefe de la sala: [{ n, name }] */
+    get steps() {
+      const d = ROOMS[R.id] ?? {};
+
+      if (d.titan) {
+        return [1, 2, 3].map((n) => ({ n, name: `Fase ${n}` }));
+      }
+
+      const names = MECHANICS[d.dios];
+      return names
+        ? ['Desde el principio', ...names, 'Casi vencido'].map((name, n) => ({ n, name }))
+        : [];
+    },
+    /** vuelve a empezar el combate en ese paso: el jefe nace limpio, sin restos del anterior */
+    fight: (n) => restart(n),
+    /** cruza a la tierra siguiente sin pasar por su último combate */
     nextPhase() {
-      const q = loadout(hero(), 'orilla');
+      const act = (ROOMS[R.id]?.act ?? 1) + 1;
+      const [first] = roomsOf(act);
+
+      if (!first) {
+        return;
+      }
+
+      const q = loadout(hero(), first);
 
       if (R.lvl < q.progress) {
         api.level(q.progress);
@@ -212,7 +251,7 @@ export function createWorkshop(R, { hero, refresh, enter, wear, learn }) {
       wear(R.conj);
       api.spread();
       R.act2 = true;
-      enter('orilla');
+      enter(first);
     },
   };
   return api;

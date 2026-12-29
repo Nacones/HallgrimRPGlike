@@ -13,6 +13,7 @@ import {
   talents,
 } from './state.js';
 import { prepareBoss } from './warm-up.js';
+import { loadFoes } from '../enemies/visitors.js';
 import { audio, camera, canvas, fighters, fx, post, renderer, room, scene } from './engine.js';
 import { abilityKit } from '../combat/ability-kit.js';
 import { endTrails } from '../combat/actions.js';
@@ -142,7 +143,7 @@ export function createSystems() {
       has: (k) => ui.has(k),
       flip: (k) => ui.cheat(k),
       clear: () => clearAll(),
-      spawn: (t, n) => spawnGroup(t, n),
+      spawn: (t, n) => loadFoes(t).then(() => spawnGroup(t, n)),
     },
   });
   game.run = createRun({

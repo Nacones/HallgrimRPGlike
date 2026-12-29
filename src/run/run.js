@@ -2795,7 +2795,13 @@ export function createRun(X) {
     RECUERDO.cls = R.sn;
     show(false, false, false);
     mech?.end();
-    foe = spawnAt(id, 0, -7, b.el, gigante ? { phase: R.trialOn ? 0 : R.gPhase } : undefined);
+    foe = spawnAt(
+      id,
+      0,
+      -7,
+      b.el,
+      gigante ? { phase: R.desde ? R.desde - 1 : R.trialOn ? 0 : R.gPhase } : undefined,
+    );
     foe.aware = true;
     X.prepareBoss(foe);
 
@@ -2947,6 +2953,14 @@ export function createRun(X) {
   const taller = createWorkshop(R, {
     hero: getCls,
     enter: (id) => go(() => enter(id)),
+    // se anota ya a oscuras: el jefe que se va no debe quedarse con el encargo
+    restart: (n) =>
+      go(() => {
+        const { titan } = ROOMS[R.id];
+        R.tPhase = titan ? n : 1;
+        R.desde = titan ? 0 : n;
+        enter(R.id);
+      }),
     learn: (s, k) => API.aprender(getCls(), s, k),
     wear: () => viste(),
     refresh(heal) {
@@ -2993,6 +3007,7 @@ export function createRun(X) {
         oido: {},
         cleared: false,
         tPhase: 1,
+        desde: 0,
         tSeen: false,
         trialOn: !!s?.trialOn,
         /** partida de desarrollo: { kind: 'campo' | 'fase' | 'jefe', room, solo } */
@@ -4374,6 +4389,17 @@ export function createRun(X) {
         } else if ((R.tPhase || 1) >= 2) {
           refuerzos(dt, 'anomalia', R.tPhase - 1, 9);
         }
+      }
+
+      // el taller pidió empezar en una mecánica: se la salta hasta ese umbral en cuanto se puede pelear
+      if (R.desde && foe?.mode === 'combate') {
+        const { gates } = foe.D;
+        const n = R.desde;
+        R.desde = 0;
+        foe.gate = Math.min(n - 1, gates.length);
+        foe.phase = foe.gate + 1;
+        foe.hp = foe.maxHp * (gates[n - 1] ?? 0.04);
+        foe.pendGate = n <= gates.length;
       }
 
       if (d.dios && !R.cleared && !foe && !fade && (wait -= dt) <= 0) {

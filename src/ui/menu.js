@@ -708,7 +708,7 @@ export function createMenu(root, U) {
         pinta();
       };
 
-      for (const [n, t] of [[0, 'El que toca'], ...[4, 8, 12, MAX_LEVEL].map((q) => [q, q])]) {
+      for (const [n, t] of [[0, 'El que toca'], ...[4, 8, 12, 16, MAX_LEVEL].map((q) => [q, q])]) {
         const it = chip(fila, String(t), () => pon(n), n === nivel ? 'es' : '');
         it.ref = 'n' + n;
         it.b.ariaPressed = String(n === nivel);
@@ -736,7 +736,7 @@ export function createMenu(root, U) {
             ? 'Desde La Víspera, como una partida nueva.'
             : act === 2
               ? 'Directo a la otra orilla, sin pasar por la Herida.'
-              : 'Directo al pantano, sin pasar por Egipto.',
+              : 'Directo a la orilla de Annwn, sin pasar por Vharos.',
         ).ref = 'fase' + act;
         const jf = mk('section', '', col, '<h3>Jefes</h3>');
         const lj = mk('div', 'dv-l', jf);
@@ -756,7 +756,12 @@ export function createMenu(root, U) {
                 level: nivel,
               }),
             an ? 'vio' : '',
-            q.room === 'campo' ? 'Combate suelto en el campo.' : ROOMS[q.room].name,
+            q.room === 'campo'
+              ? 'Combate suelto en el campo.'
+              : ROOMS[q.room].name +
+                  (ROOMS[q.room].dios || ROOMS[q.room].titan
+                    ? '. Dentro, Y abre el taller y eliges por dónde empezar.'
+                    : ''),
           ).ref = 'j' + q.name;
         }
 
@@ -778,7 +783,7 @@ export function createMenu(root, U) {
       const pie = mk(
         'section',
         'dv-a',
-        w,
+        w.querySelector('.f3'),
         '<h3>Anomalías sin combate</h3><p>Tienen cuerpo, todavía no pelea.</p>',
       );
       const la = mk('div', 'dv-l', pie);

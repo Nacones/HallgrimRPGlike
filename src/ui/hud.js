@@ -322,6 +322,8 @@ const SUN_TIER = [
   ['anubis', 'Pesador de Anubis'],
   ['hijo', 'Hijo de Sobek'],
   ['faraon', 'El Rey sin Nombre'],
+];
+const ANNWN_TIER = [
   ['ahogado', 'Ahogado con escudo'],
   ['fatuo', 'Fuego fatuo'],
   ['druida', 'Druida de tejo'],
@@ -1829,25 +1831,27 @@ export function createUI(opts = {}, cb = {}) {
   };
 
   paintEl();
-  [...TIERS, ['La tierra del sol', '', SUN_TIER]].forEach(([tier, key, list], i) => {
-    h(
-      'h4',
-      't' + Math.min(5, i + 1),
-      spawn,
-      `${key ? pips(i + 1) : ''}<span>${tier}</span>${key ? `<kbd>${key}</kbd>` : ''}`,
-    );
+  [...TIERS, ['La tierra del sol', '', SUN_TIER], ['Annwn', '', ANNWN_TIER]].forEach(
+    ([tier, key, list], i) => {
+      h(
+        'h4',
+        't' + Math.min(5, i + 1),
+        spawn,
+        `${key ? pips(i + 1) : ''}<span>${tier}</span>${key ? `<kbd>${key}</kbd>` : ''}`,
+      );
 
-    for (const [type, name] of list) {
-      const row = h('div', 'hg-row', spawn);
-      h('span', '', row, name);
+      for (const [type, name] of list) {
+        const row = h('div', 'hg-row', spawn);
+        h('span', '', row, name);
 
-      for (const n of /jarl|coloso|reina|heraldo|legendario|anomalia|faraon/.test(type)
-        ? [1]
-        : [1, 5]) {
-        btn(row, '+' + n, () => doSpawn(type, n), 'small spawn').dataset.spawn = type + ':' + n;
+        for (const n of /jarl|coloso|reina|heraldo|legendario|anomalia|faraon/.test(type)
+          ? [1]
+          : [1, 5]) {
+          btn(row, '+' + n, () => doSpawn(type, n), 'small spawn').dataset.spawn = type + ':' + n;
+        }
       }
-    }
-  });
+    },
+  );
   const acts = h('div', 'hg-pair', spawn);
   btn(
     acts,

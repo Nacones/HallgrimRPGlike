@@ -1,5 +1,14 @@
 # Cambios
 
+## 0.24.1
+
+Desarrollo, al día con Annwn.
+
+- Las tres fases se ven en columnas, sin bajar la pantalla. De la tercera se puede jugar cada sala y cada jefe.
+- En el taller, dentro de una sala de jefe, se elige por qué mecánica empezar o dejarlo casi vencido. También con los jefes de la fase 2 y con la Anomalía de la fase 1.
+- El taller pasa de la fase 2 a la 3, y el campo de pruebas invoca a los moradores de Annwn también con el control.
+- Las pruebas en Annwn traen el equipo y las mejoras que tocan: antes llegaban sin mejoras.
+
 ## 0.24.0
 
 Annwn, la tierra de abajo: el tercer acto.

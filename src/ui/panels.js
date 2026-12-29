@@ -1070,7 +1070,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
     h('strong', '', nv, String(R.lvl));
     P(nv, '+', () => T.level(R.lvl + 1), 'paso', R.lvl >= MAX_LEVEL).ariaLabel = 'Subir un nivel';
 
-    for (const n of [1, 4, 8, 12, MAX_LEVEL]) {
+    for (const n of [1, 4, 8, 12, 16, MAX_LEVEL]) {
       P(nv, String(n), () => T.level(n), R.lvl === n ? 'on' : '').ariaLabel = `Nivel ${n}`;
     }
 
@@ -1117,6 +1117,19 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
       P(m, '+500 de oro', () => T.gold(500));
     }
 
+    const { steps } = T;
+
+    if (steps.length) {
+      const j = grupo('Jefe', 'El combate vuelve a empezar en el punto que elijas.');
+
+      for (const { n, name } of steps) {
+        B(j, name, () => {
+          close();
+          T.fight(n);
+        });
+      }
+    }
+
     const a = grupo('Ayudas', 'Se apagan solas al salir.');
 
     for (const [k, t] of [
@@ -1137,6 +1150,11 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
         ['Coloso', 'brute', 1],
         ['Jarl del Túmulo', 'jarl', 1],
         ['Horda y su jefe', 'oleada', 1],
+        ['Seguidores de Ra', 'ra', 3],
+        ['Ahogados', 'ahogado', 3],
+        ['Druida de tejo', 'druida', 1],
+        ['Fuegos fatuos', 'fatuo', 3],
+        ['Sabuesos de Arawn', 'sabueso', 2],
       ]) {
         B(q, t, () => {
           cheats.spawn(type, n);
@@ -1148,10 +1166,10 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
         cheats.clear();
         close();
       });
-    } else if (R.dev.kind === 'fase' && (ROOMS[R.id]?.act ?? 1) === 1) {
+    } else if (R.dev.kind === 'fase' && (ROOMS[R.id]?.act ?? 1) < 3) {
       B(
         a,
-        'Pasar a la fase 2',
+        `Pasar a la fase ${(ROOMS[R.id]?.act ?? 1) + 1}`,
         () => {
           close();
           T.nextPhase();
