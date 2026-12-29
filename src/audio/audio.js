@@ -5,7 +5,7 @@
 // createAudio({context}) usa un contexto ajeno (OfflineAudioContext en las pruebas).
 import { fetchVoice } from '../story/voice-files.js';
 import { SR, makeKit, finish, rnd } from './synth.js';
-import { R } from './sound-bank.js';
+import { ALIAS, R } from './sound-bank.js';
 import { LAYERS, LOOP, renderLayer } from './music.js';
 import { LAYERS as RECORDED, addLayers, layersLength, loadRecordings } from './recordings.js';
 
@@ -618,6 +618,7 @@ export function createAudio({ context = null, preload = true } = {}) {
   }
 
   function play(name, { vol = 1, pitch = 1, pan = 0, dist = 0 } = {}) {
+    name = ALIAS[name] ?? name;
     const rec = R[name];
 
     if (!rec || !ctx) {

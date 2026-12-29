@@ -94,6 +94,14 @@ void main(){vec2 u=v,d=v-.5;float r2=dot(d,d);vec2 px=uPx/uUV;
  float gt=floor(uTime*24.);float g=ign(gl_FragCoord.xy+gt*vec2(5.588,3.17))+ign(gl_FragCoord.yx+gt*vec2(2.31,7.7)+31.)-1.;c+=g*(.021*(1.-l*.65));
  gl_FragColor=vec4(c,1.);}`;
 
+/** sombras sueltas: tamaño del mapa y si las hogueras también proyectan */
+export const SHADOWS = {
+  baja: { sh: 1024, point: false },
+  media: { sh: 2048, point: false },
+  alta: { sh: 3072, point: false },
+  ultra: { sh: 4096, point: true },
+};
+
 const Q = {
   // msaa, sombra, AO (muestras), nitidez, fxaa, tope de dpr
   ultra: {
@@ -348,7 +356,7 @@ export function createPost(renderer, scene, camera) {
 
   /** en `alta` el FXAA ya suaviza los bordes: con el cielo abierto sobra el multimuestreo */
   function antialias() {
-    const n = wide && q === Q.alta ? 0 : q.msaa;
+    const n = wide && q.trim ? 0 : q.msaa;
 
     if (main.samples !== n) {
       main.samples = n;
@@ -364,8 +372,15 @@ export function createPost(renderer, scene, camera) {
     }
   }
 
-  function quality(name) {
-    q = Q[name] || Q.alta;
+  /** `over`: ajustes que el jugador puso a mano por encima del nivel */
+  function quality(name, over = {}) {
+    const base = Q[name] || Q.alta;
+    q = {
+      ...base,
+      ...over,
+      plain: base === Q.baja,
+      trim: base === Q.alta && over.msaa === undefined,
+    };
     antialias();
 
     u.uSharp.value = q.sharp;
@@ -434,7 +449,7 @@ export function createPost(renderer, scene, camera) {
 
     const ao = aoOn && q.ao > 0;
     u.uAO.value = ao ? 0.92 : 0;
-    u.uAir.value = any && q !== Q.baja ? 1 : 0;
+    u.uAir.value = any && !q.plain ? 1 : 0;
     mAir.uniforms.uAO.value = ao ? 1 : 0;
 
     if (u.uAO.value + u.uAir.value > 0) {

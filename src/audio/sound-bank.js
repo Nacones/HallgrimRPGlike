@@ -1,5 +1,5 @@
 // HALLGRIM — catálogo de sonidos. R[nombre] = { d (s), v (variaciones), pri 0..5, wet, peak dBFS, drive, duck, bus, make(kit) }
-import { rnd, STONE, BONE, GLASS, whisperData } from './synth.js';
+import { rnd, BELL, IRON, STONE, BONE, GLASS, whisperData } from './synth.js';
 
 export const ELEMENTS = ['fuego', 'hielo', 'rayo', 'tierra', 'sombra', 'luz'];
 export const REACTIONS = {
@@ -21,6 +21,8 @@ export const REACTIONS = {
 };
 
 export const R = Object.create(null);
+/** otros nombres con los que el juego pide un mismo sonido */
+export const ALIAS = { arrow: 'bow', slam: 'brute_slam', reaction_quake: 'quake' };
 
 const def = (name, o, make) => {
   R[name] = {
@@ -916,6 +918,123 @@ def('shatter', { d: 1, v: 3, pri: 4, peak: -3, drive: 1.3, wet: 0.25 }, (k) => {
   }
 
   k.grains(0.02, 40, 0.5, 0.35, { f0: 2500, f1: 9000, dur: 0.006 });
+});
+// guardias, sellos y mecanismos
+def('guard_break', { d: 1.1, v: 3, pri: 5, peak: -2.5, drive: 1.6, duck: 0.35, wet: 0.25 }, (k) => {
+  k.thump(0, 62, 0.3, 1);
+  clank(k, 0, 1, 0.75, 0.03);
+  clank(k, 0.05, 0.6, 1.15, 0.02);
+  wood(k, 0.012, 0.8, 0.02, 0.8);
+  k.modal(0, 310, IRON.slice(0, 5), 0.32, 0.3, { strike: 0.7 });
+  stones(k, 0.06, 26, 0.45, 0.35);
+});
+def('chain', { d: 1, v: 3, pri: 2, peak: -6, wet: 0.25 }, (k) => {
+  let t = 0;
+
+  for (let i = 0; i < 13; i++) {
+    clank(k, t, rnd(0.25, 0.8), rnd(0.9, 1.6), 0.012);
+    t += rnd(0.025, 0.085);
+  }
+
+  k.modal(t, 420, IRON.slice(0, 4), 0.2, 0.25, { strike: 0.6 });
+});
+def('grind_stone', { d: 1.5, v: 2, pri: 2, peak: -6, drive: 1.2, wet: 0.22 }, (k) => {
+  k.rub(0, 1.3, 210, 0.9);
+  k.noise({
+    f: 120,
+    f1: 80,
+    type: 'lowpass',
+    a: 0.2,
+    d: 1.1,
+    g: 1,
+    buf: 'brown',
+    am: 0.6,
+    amf: 19,
+  });
+  stones(k, 0.05, 46, 1.25, 0.4);
+  k.thump(1.22, 58, 0.2, 0.7);
+});
+def('spikes', { d: 0.7, v: 3, pri: 3, peak: -4, drive: 1.3, wet: 0.2 }, (k) => {
+  stones(k, 0, 18, 0.12, 0.5);
+  k.thump(0.02, 90, 0.12, 0.9);
+
+  for (let i = 0; i < 4; i++) {
+    clank(k, 0.03 + i * 0.028, 0.5, rnd(1.2, 1.9), 0.01);
+  }
+
+  k.whoosh(0, 900, 3600, 0.16, 0.5, 1.2);
+});
+def('ward_on', { d: 1.2, v: 2, pri: 3, peak: -7, wet: 0.4 }, (k) => {
+  k.noise({ f: 260, f1: 1500, q: 2.5, a: 0.4, d: 0.5, g: 0.6 });
+  k.modal(0.3, 196, BELL, 0.7, 0.4, { strike: 0.2 });
+  sparkle(k, 0.25, 22, 0.6, 0.22);
+});
+def('ward_break', { d: 1.2, v: 2, pri: 4, peak: -4, drive: 1.2, wet: 0.35 }, (k) => {
+  k.thump(0, 75, 0.2, 0.8);
+
+  for (let i = 0; i < 10; i++) {
+    k.modal(i ? rnd(0, 0.3) : 0, rnd(900, 3200), GLASS.slice(0, 4), rnd(0.1, 0.35), 0.18, {
+      strike: 0.6,
+    });
+  }
+
+  k.noise({ f: 2400, f1: 500, q: 0.8, a: 0.001, d: 0.4, g: 0.5 });
+});
+def('rune_on', { d: 1.1, v: 2, pri: 3, peak: -8, wet: 0.45 }, (k) => {
+  k.modal(0, 294, BELL, 0.8, 0.5, { strike: 0.25 });
+  k.modal(0.09, 441, BELL.slice(0, 5), 0.6, 0.3, { strike: 0.2 });
+  sparkle(k, 0.05, 16, 0.5, 0.2);
+});
+def('level_up', { d: 2, v: 1, pri: 5, peak: -5, wet: 0.5 }, (k) => {
+  k.thump(0, 70, 0.4, 0.7);
+  [196, 294, 392, 588].forEach((f, i) => k.modal(i * 0.13, f, BELL, 1.1, 0.34, { strike: 0.2 }));
+  k.noise({ f: 400, f1: 2600, q: 1, a: 0.6, d: 0.9, g: 0.4 });
+  sparkle(k, 0.35, 40, 1.2, 0.22);
+});
+def('soul_in', { d: 0.9, v: 3, pri: 2, peak: -8, wet: 0.45 }, (k) => {
+  k.noise({ f: 1900, f1: 420, q: 5, a: 0.35, d: 0.3, g: 0.8 });
+  k.noise({ f: 700, f1: 240, q: 7, a: 0.4, d: 0.3, g: 0.6, am: 0.5, amf: 7 });
+  k.modal(0.5, 233, BELL.slice(0, 4), 0.35, 0.25, { strike: 0.1 });
+});
+def('soul_out', { d: 1.1, v: 3, pri: 2, peak: -8, wet: 0.45 }, (k) => {
+  k.noise({ f: 300, f1: 2100, q: 5, a: 0.08, d: 0.8, g: 0.8 });
+  k.noise({ f: 520, f1: 900, q: 8, a: 0.1, d: 0.8, g: 0.5, am: 0.5, amf: 6 });
+});
+def('zap', { d: 0.5, v: 3, pri: 3, peak: -5, drive: 1.5, wet: 0.2 }, (k) => {
+  k.noise({ f: 3200, type: 'highpass', a: 0.0003, d: 0.05, g: 1 });
+  k.noise({ at: 0.02, f: 1800, q: 1, a: 0.004, d: 0.22, g: 0.7, am: 0.95, amf: 61 });
+  k.grains(0, 30, 0.28, 0.4, { f0: 1800, f1: 8000, dur: 0.003, noisy: 1 });
+});
+
+// cosas que se rompen: el estallido, y el golpe suelto de cada trozo al caer
+def('rompe_madera', { d: 0.9, v: 4, pri: 2, peak: -6, drive: 1.2, wet: 0.2, max: 3 }, (k) => {
+  wood(k, 0, 1, 0.03, 0.8);
+  k.thump(0, 95, 0.09, 0.7);
+
+  for (let i = 0; i < 9; i++) {
+    wood(k, rnd(0.02, 0.42), rnd(0.12, 0.45), 0.011, rnd(0.9, 1.9));
+  }
+
+  k.grains(0, 34, 0.22, 0.4, { f0: 900, f1: 5200, dur: 0.005, noisy: 1 });
+});
+def('rompe_barro', { d: 0.9, v: 4, pri: 2, peak: -7, drive: 1.1, wet: 0.2, max: 3 }, (k) => {
+  k.thump(0, 150, 0.05, 0.6);
+  k.noise({ f: 2100, q: 0.7, a: 0.0003, d: 0.05, g: 0.8 });
+
+  for (let i = 0; i < 12; i++) {
+    k.modal(i ? rnd(0, 0.38) : 0, rnd(620, 1900), STONE.slice(0, 4), rnd(0.02, 0.06), 0.2, {
+      strike: 0.8,
+    });
+  }
+
+  stones(k, 0.02, 26, 0.4, 0.35);
+});
+def('trozo_madera', { d: 0.25, v: 4, pri: 0, peak: -10, wet: 0.14, max: 3 }, (k) =>
+  wood(k, 0, 0.8, 0.012, rnd(1.1, 1.6)),
+);
+def('trozo_barro', { d: 0.25, v: 4, pri: 0, peak: -11, wet: 0.14, max: 3 }, (k) => {
+  k.modal(0, rnd(900, 2100), STONE.slice(0, 4), 0.035, 0.6, { strike: 0.9 });
+  stones(k, 0.004, 4, 0.05, 0.3);
 });
 def('thunder', { d: 2.6, v: 3, pri: 4, peak: -1.5, drive: 1.9, duck: 0.6, wet: 0.35 }, (k) => {
   k.noise({ f: 1500, type: 'highpass', a: 0.0003, d: 0.05, g: 1 });

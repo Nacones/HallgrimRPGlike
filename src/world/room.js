@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V3, rnd, R, clamp, sm, block, hull, horn, xf, Bag, setSeed } from './room-geometry.js';
-import { bakeLight } from './baked-light.js';
+import { LU, bakeLight } from './baked-light.js';
 import { CAUSTIC, MIRROR, WU, setPools } from './water-light.js';
 import {
   NOISE,
@@ -14,6 +14,7 @@ import {
   runeAtlas,
   sealTex,
 } from './room-textures.js';
+import { DETAIL } from './surfaces.js';
 import { makeShared, weather, bakeFloor, RIPPLE_WATER, ND } from './room-material.js';
 import { createLife } from './room-life.js';
 import { EL } from '../combat/elements.js';
@@ -26,9 +27,9 @@ const INLAY = [0.012, 0.075, 0.125];
 const EMBER = [2.2, 0.25, 0.02];
 const VOID = 0.025;
 
-export function createRoom(scene, renderer) {
+export function createRoom(scene, renderer, detail = 'media') {
   const T0 = performance.now();
-  const tex = makeTextures(renderer);
+  const tex = makeTextures(renderer, detail);
   const T1 = performance.now();
   tex.runes = runeAtlas();
   const S = makeShared(tex);
@@ -62,6 +63,9 @@ export function createRoom(scene, renderer) {
     wood: weather(std({ ...tex.wood, color: 0xffffff }), S),
     glow: weather(std({ color: 0x000000, roughness: 0.6 }), S, { glow: 1 }),
     col: weather(std({ ...tex.stone, color: 0xe6e2dc }), S, { fade: 1 }),
+    colIron: weather(METAL(std({ ...tex.iron, metalness: 1, envMapIntensity: 1.6 })), S, {
+      fade: 1,
+    }),
     colGlow: weather(std({ color: 0x000000, roughness: 0.6 }), S, {
       fade: 1,
       glow: 1,
@@ -108,6 +112,10 @@ export function createRoom(scene, renderer) {
 
   let flameMat;
   let stageFloor = null;
+  let homeFloor = null;
+  /** lo último que se horneó, para rehacerlo si cambia el detalle */
+  let lastFloor = null;
+  const floorSize = () => DETAIL[tex.surfaces.detail].floor;
   let clothMat;
   let decalMap;
   const bag = Bag();
@@ -2807,7 +2815,7 @@ export function createRoom(scene, renderer) {
   scene.add(hemi);
   const moon = new THREE.DirectionalLight(0xa9c2f0, 1.9);
   const SH = 15;
-  const mDir = V3(-6, 14, 5).normalize();
+  const mDir = V3(-5.6, 14, -4.8).normalize(); // la misma que los rayos de ventanas y claraboyas
   const mR = V3(0, 1, 0).cross(mDir).normalize();
   const mU = mDir.clone().cross(mR);
   moon.castShadow = true;
@@ -3057,6 +3065,7 @@ export function createRoom(scene, renderer) {
   /** enciende runas, espanta cuervos y rompe objetos frágiles. strength 0..2 */
   /** en las mazmorras responde el decorado de la sala */
   let reactElsewhere = null;
+  let strikeElsewhere = null;
 
   function react(pos, element, strength = 1) {
     if (!arena.visible) {
@@ -3223,7 +3232,7 @@ export function createRoom(scene, renderer) {
         fl.push(o);
       }
     });
-    bakeFloor(renderer, fl, S, 4096, baked);
+    homeFloor = bakeFloor(renderer, fl, S, floorSize(), baked, null, 40, tex.slab);
   }
 
   // todo lo de esta sala cuelga de un grupo: la mazmorra lo apaga entero y pone el suyo
@@ -3290,9 +3299,15 @@ export function createRoom(scene, renderer) {
     base.gain.copy(g.gain);
     base.sat = g.sat;
     hemi.color.set(q.hemi);
-    hemi.intensity = q.hemiI ?? home.hemiI;
+    hemi.intensity = (q.hemiI ?? home.hemiI) * (d ? 1.18 : 1);
     moon.color.set(q.moon);
     moon.intensity = q.moonI ?? home.moonI;
+    LU.uCielo.value
+      .set(moon.color.r, moon.color.g, moon.color.b)
+      .multiplyScalar(0.27 * moon.intensity);
+    LU.uHC.value
+      .set(hemi.color.r, hemi.color.g, hemi.color.b)
+      .multiplyScalar(0.75 / Math.max(hemi.color.r, hemi.color.g, hemi.color.b));
 
     for (const f of fires) {
       f.site = -1;
@@ -3324,7 +3339,32 @@ export function createRoom(scene, renderer) {
     decalMap,
     time,
     floorFor(meshes, decals, ext) {
-      return (stageFloor = bakeFloor(renderer, meshes, S, 2048, decals, stageFloor, ext));
+      lastFloor = [meshes, decals, ext];
+      stageFloor = bakeFloor(renderer, meshes, S, floorSize(), decals, stageFloor, ext, tex.slab);
+      return stageFloor;
+    },
+    /** piedra de esa tierra; se talla solo si no está ya puesta */
+    useLand(land) {
+      tex.surfaces.use(land);
+    },
+    setDetail(level) {
+      if (tex.surfaces.detail === level) {
+        return;
+      }
+
+      tex.surfaces.use(undefined, level);
+      const k = level === 'baja' ? 0 : 1;
+
+      for (const f of [homeFloor, stageFloor]) {
+        if (f) {
+          f.uDet.value = k;
+        }
+      }
+
+      if (lastFloor && !arena.visible) {
+        const [meshes, decals, ext] = lastFloor;
+        bakeFloor(renderer, meshes, S, floorSize(), decals, stageFloor, ext, tex.slab);
+      }
     },
     update,
     colliders,
@@ -3333,7 +3373,12 @@ export function createRoom(scene, renderer) {
     pulseLight,
     shakeDust,
     react,
-    hitProps: (...a) => arena.visible && life.hitProps(...a),
+    /** todo golpe pasa por aquí: velas y vasijas de la arena, barriles y ánforas de las salas */
+    hitProps: (pos, r, dir, pow = 3) =>
+      arena.visible ? life.hitProps(pos, r, dir, pow) : (strikeElsewhere?.(pos, r, dir, pow) ?? 0),
+    set onStrike(f) {
+      strikeElsewhere = f;
+    },
     resetProps: life.resetProps,
     scare: (...a) => arena.visible && life.scare(...a),
     set onReact(f) {

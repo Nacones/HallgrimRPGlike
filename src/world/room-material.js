@@ -41,6 +41,8 @@ import { NOISE } from './room-textures.js';
   }
 }
 
+const GUST = `uniform vec4 uBl[3];vec2 gust(vec2 p){vec2 g=vec2(0.);for(int i=0;i<3;i++){float a=uT-uBl[i].z;if(a<0.||a>2.6)continue;vec2 d=p-uBl[i].xy;float l=length(d);g+=d/(l+.3)*uBl[i].w*smoothstep(7.,.5,l)*exp(-a*1.9)*cos(max(0.,a-l*.05)*8.5);}return g;}\n`;
+
 export const NR = 8;
 export const ND = 8;
 
@@ -55,6 +57,8 @@ export function makeShared(tex) {
       value: Array.from({ length: NR }, () => new THREE.Vector4(0, 0, 1, 0)),
     }, // reacción: x,z,radio,fuerza
     uRc: { value: Array.from({ length: NR }, () => new THREE.Vector3()) },
+    // ráfagas de los golpes: x, z, cuándo, fuerza
+    uBl: { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, 0, -99, 0)) },
     uTr: {
       value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)),
     }, // rastro del jugador en la niebla
@@ -75,7 +79,8 @@ export const RIPPLE_WATER = ripple(0, 4);
 export function weather(m, S, o = {}) {
   const tag =
     'sala_' +
-    ['floor', 'fade', 'swing', 'glow', 'plain', 'cloth', 'leaf'].filter((k) => o[k]).join('_');
+    ['floor', 'fade', 'swing', 'glow', 'plain', 'cloth', 'leaf'].filter((k) => o[k]).join('_') +
+    ('METAL' in m.defines ? '_metal' : '');
   m.customProgramCacheKey = () => tag;
 
   m.onBeforeCompile = (s) => {
@@ -87,7 +92,7 @@ export function weather(m, S, o = {}) {
     let f = s.fragmentShader;
     v =
       'varying vec3 vW,vWn;uniform float uT;uniform vec3 uHero;\n' +
-      (o.swing ? 'attribute vec4 aSw;\n' : '') +
+      (o.swing ? 'attribute vec4 aSw;\n' + GUST : '') +
       v;
 
     if (o.swing) {
@@ -96,7 +101,7 @@ export function weather(m, S, o = {}) {
         `#include <begin_vertex>
       { float ph=aSw.x*1.7+aSw.z*2.3,L=max(0.,aSw.y-transformed.y),nr=exp(-.35*length(aSw.xz-uHero.xz));
         float a=(sin(uT*(5.2/sqrt(max(aSw.w,.6)))*.5+ph)+.4*sin(uT*1.9+ph*3.))*.022*(1.+2.2*nr),b=cos(uT*(4.6/sqrt(max(aSw.w,.6)))*.5+ph*1.3)*.02*(1.+2.2*nr);
-        transformed.x+=a*L;transformed.z+=b*L;transformed.y+=(a*a+b*b)*L*.5; }`,
+        vec2 gs=gust(aSw.xz)*.22;transformed.x+=(a+gs.x)*L;transformed.z+=(b+gs.y)*L;transformed.y+=(a*a+b*b)*L*.5; }`,
       );
     }
 
@@ -108,9 +113,9 @@ export function weather(m, S, o = {}) {
       { vec3 q=transformed;float g=.5+.5*sin(uT*.55+q.x*.23+q.z*.17);
         vec2 w=vec2(sin(uT*1.5+q.x*1.1+q.z*.8),cos(uT*1.2+q.z*1.0+q.x*.5))*(.028+.07*g)+vec2(sin(uT*5.3+q.x*7.+q.y*4.),cos(uT*4.7+q.z*8.+q.y*3.))*.011;
         vec2 d=q.xz-uHero.xz;float r=length(d);float k=smoothstep(1.15,.1,r)*step(q.y,2.4);
-        transformed.xz+=aVi*(w+d/(r+.05)*k*.42);transformed.y-=aVi*k*.22; }`,
+        transformed.xz+=aVi*(w+d/(r+.05)*k*.42+gust(q.xz)*.38);transformed.y-=aVi*k*.22; }`,
       );
-      v = 'attribute float aVi;\n' + v;
+      v = 'attribute float aVi;\n' + v.replace('uniform vec3 uHero;', 'uniform vec3 uHero;' + GUST);
     }
 
     if (o.cloth) {
@@ -123,11 +128,14 @@ export function weather(m, S, o = {}) {
       float cd=CD(aCl.x,ck);vec3 cT=normalize(cross(vec3(0.,1.,0.),objectNormal));
       vec3 cN=objectNormal;objectNormal=normalize(objectNormal-cT*(CD(aCl.x+.02,ck)-cd)/.02/aCl.z+vec3(0.,1.,0.)*(CD(aCl.x,ck+.02)-cd)/.02/aCl.w);`,
         )
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed+=cN*(cd+.05);');
+        .replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\n transformed+=cN*(cd+.05+max(-.04,dot(gust(position.xz),cN.xz))*.9*ck);',
+        );
     }
 
     if (o.cloth) {
-      v = 'attribute vec4 aCl;\n' + v;
+      v = 'attribute vec4 aCl;\n' + v.replace('uniform vec3 uHero;', 'uniform vec3 uHero;' + GUST);
     }
 
     v = v.replace(
@@ -235,7 +243,16 @@ export function weather(m, S, o = {}) {
 let BK = null; // material de horneado: se conserva para no recompilar al cambiar de cámara
 const DM = new Map(); // un material por calco distinto: se reutilizan entre salas
 
-export function bakeFloor(renderer, meshes, S, size = 4096, decals = [], into = null, ext = 40) {
+export function bakeFloor(
+  renderer,
+  meshes,
+  S,
+  size = 4096,
+  decals = [],
+  into = null,
+  ext = 40,
+  fine,
+) {
   size = Math.min(size, renderer.capabilities.maxTextureSize);
   const mk = (srgb) =>
     new THREE.WebGLRenderTarget(size, size, {
@@ -246,6 +263,12 @@ export function bakeFloor(renderer, meshes, S, size = 4096, decals = [], into = 
     });
   const A = into ? into.A : mk();
   const B = into ? into.B : mk();
+
+  if (into && A.width !== size) {
+    A.setSize(size, size);
+    B.setSize(size, size);
+  }
+
   const cam = new THREE.OrthographicCamera(-ext / 2, ext / 2, ext / 2, -ext / 2, 1, 60);
   cam.up.set(0, 0, -1);
   cam.position.set(0, 30, 0);
@@ -370,6 +393,7 @@ export function bakeFloor(renderer, meshes, S, size = 4096, decals = [], into = 
   }
 
   const uEx = { value: ext };
+  const uDet = { value: size > 1024 ? 1 : 0 };
   const f = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     envMapIntensity: src.envMapIntensity,
@@ -383,6 +407,9 @@ export function bakeFloor(renderer, meshes, S, size = 4096, decals = [], into = 
     s.uniforms.uT = S.uT;
     s.uniforms.uDr = S.uDr;
     s.uniforms.uEx = uEx;
+    s.uniforms.uDet = uDet;
+    s.uniforms.tDN = { value: fine.normalMap };
+    s.uniforms.tDO = { value: fine.aoMap };
     s.vertexShader =
       'varying vec3 vW,vWn;\n' +
       s.vertexShader.replace(
@@ -390,11 +417,11 @@ export function bakeFloor(renderer, meshes, S, size = 4096, decals = [], into = 
         '#include <project_vertex>\n vW=(modelMatrix*vec4(transformed,1.)).xyz;vWn=mat3(modelMatrix)*objectNormal;',
       );
     s.fragmentShader =
-      `varying vec3 vW,vWn;uniform float uT,uEx;uniform sampler2D tFA,tFB;uniform vec4 uDr[${ND}];\n${RIPPLE}\n` +
+      `varying vec3 vW,vWn;uniform float uT,uEx,uDet;uniform sampler2D tFA,tFB,tDN,tDO;uniform vec4 uDr[${ND}];\n${RIPPLE}\n` +
       s.fragmentShader
         .replace(
           '#include <map_fragment>',
-          'vec2 fu=vec2(vW.x,-vW.z)/uEx+.5;vec4 fa=texture2D(tFA,fu),fb=texture2D(tFB,fu);float top=smoothstep(.45,.8,vWn.y);diffuseColor.rgb*=fa.rgb*fa.rgb*mix(.42,1.,top);float gWet=fb.a*top;',
+          'vec2 fu=vec2(vW.x,-vW.z)/uEx+.5;vec4 fa=texture2D(tFA,fu),fb=texture2D(tFB,fu);float top=smoothstep(.45,.8,vWn.y);diffuseColor.rgb*=fa.rgb*fa.rgb*mix(.42,1.,top);float gWet=fb.a*top;\n // grano fino: lo que el mapa horneado no alcanza a guardar\n vec3 dN=vec3(0.);if(uDet>0.){vec2 du=mat2(.82,.57,-.57,.82)*vW.xz*.83;vec4 dO=texture2D(tDO,du);dN=(texture2D(tDN,du).xyz*2.-1.)*top*(1.-gWet);diffuseColor.rgb*=mix(1.,(.62+.62*dO.b)*mix(.7,1.,dO.r),top*(1.-.6*gWet));}',
         )
         .replace(
           '#include <roughnessmap_fragment>',
@@ -402,7 +429,7 @@ export function bakeFloor(renderer, meshes, S, size = 4096, decals = [], into = 
         )
         .replace(
           '#include <normal_fragment_maps>',
-          `if(top>.01){vec3 bn=vec3(fb.xy*2.-1.,0.).xzy;bn.y=sqrt(max(.05,1.-dot(bn.xz,bn.xz)));if(gWet>.05)bn.xz+=rip(vW.xz)*1.1*gWet;normal=normalize(mix(normal,(viewMatrix*vec4(bn,0.)).xyz,top));}`,
+          `if(top>.01){vec3 bn=vec3(fb.xy*2.-1.,0.).xzy;bn.xz+=dN.xy*mat2(.82,-.57,.57,.82)*.55;bn.y=sqrt(max(.05,1.-dot(bn.xz,bn.xz)));if(gWet>.05)bn.xz+=rip(vW.xz)*1.1*gWet;normal=normalize(mix(normal,(viewMatrix*vec4(bn,0.)).xyz,top));}`,
         )
         .replace(
           '#include <aomap_fragment>',
@@ -414,7 +441,7 @@ export function bakeFloor(renderer, meshes, S, size = 4096, decals = [], into = 
     o.material = f;
   }
 
-  return { A, B, material: f, uEx };
+  return { A, B, material: f, uEx, uDet };
 }
 
 // ── runas del suelo: surco oscuro + luz que late y se enciende con cada golpe ──

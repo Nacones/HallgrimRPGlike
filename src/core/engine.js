@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { HERO_IDS } from './config.js';
 import { game } from './state.js';
+import { readGpu } from './gpu.js';
 import { createAudio } from '../audio/audio.js';
 import { createFighter } from '../characters/fighter.js';
 import { loadChampion } from '../characters/champion-assets.js';
@@ -48,7 +49,7 @@ export const scene = new THREE.Scene();
 
 export const camera = new THREE.PerspectiveCamera(24, 1, 1, 240);
 
-export const room = createRoom(scene, renderer);
+export const room = createRoom(scene, renderer, readGpu(renderer).software ? 'baja' : 'media');
 
 await showProgress(0.25, 'Sacando dioses del barro…');
 

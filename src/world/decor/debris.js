@@ -1,10 +1,9 @@
-// Física ligera para los restos: cráneos, huesos, cascos de vasija y piedras. Ruedan cuando alguien los pisa y salen volando con los golpes.
-// Cada resto es una esfera con giro: a este tamaño nadie nota la diferencia y cuesta casi nada.
+// Restos sueltos: cráneos, huesos, cascos de vasija y piedras. Ruedan cuando alguien los pisa y salen volando con los golpes.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hull } from '../room-geometry.js';
+import { body, kick, move } from './rigid.js';
 
-const G = 16;
 const MAX = 26; // de cada forma
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -68,7 +67,7 @@ const SHAPES = {
       ),
   },
   casco: {
-    r: 0.05,
+    r: 0.08,
     make: () =>
       paint(
         new THREE.SphereGeometry(0.17, 5, 3, 0, 1.3, 1.1, 0.75).translate(-0.1, -0.03, -0.08),
@@ -89,26 +88,29 @@ export function createDebris(scene) {
   let sfx = null;
   let clack = 0;
   const m = new THREE.Matrix4();
-  const dq = new THREE.Quaternion();
+  const eu = new THREE.Euler();
   const ax = new THREE.Vector3();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: 2 });
   mat.name = 'restos';
 
   for (const id in SHAPES) {
-    const im = new THREE.InstancedMesh(SHAPES[id].make(), mat, MAX);
+    const g = SHAPES[id].make();
+    g.computeBoundingBox();
+    const h = g.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+    const im = new THREE.InstancedMesh(g, mat, MAX);
     im.name = 'restos_' + id;
     im.castShadow = im.receiveShadow = true;
     im.frustumCulled = false;
     im.visible = false;
     im.count = 0;
     scene.add(im);
-    kinds[id] = { im, r: SHAPES[id].r, list: [] };
+    kinds[id] = { im, r: SHAPES[id].r, h, list: [] };
   }
 
   function enter(d, colliders) {
     const land =
       d && !d.open && !d.vacio ? { 1: 'norte', 2: 'arena', 3: 'annwn' }[d.act ?? 1] : null;
-    area = land ? { hx: d.hx, hz: d.hz } : null;
+    area = land ? { hx: d.hx + 0.3, hz: d.hz + 0.3 } : null;
     cols = colliders || [];
 
     for (const id in kinds) {
@@ -119,14 +121,10 @@ export function createDebris(scene) {
       k.im.visible = n > 0;
 
       for (let i = 0; i < n; i++) {
-        const b = {
-          p: new THREE.Vector3(),
-          v: new THREE.Vector3(),
-          w: new THREE.Vector3(),
-          q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd(0, 6), rnd(0, 6), rnd(0, 6))),
-          s: rnd(0.8, 1.25),
-          awake: true,
-        };
+        const b = body(k.h.clone());
+        b.s = rnd(0.8, 1.25);
+        b.h.multiplyScalar(b.s);
+        b.q.setFromEuler(eu.set(rnd(0, 6), rnd(0, 6), rnd(0, 6)));
 
         for (let t = 0; t < 12; t++) {
           b.p.set(rnd(-d.hx + 0.4, d.hx - 0.4), k.r + 0.05, rnd(-d.hz + 0.4, d.hz - 0.4));
@@ -155,11 +153,7 @@ export function createDebris(scene) {
 
         if (l < r) {
           const k = f * (1 - l / r) * rnd(0.6, 1.2);
-          b.v.x += (dx / (l + 0.1)) * k;
-          b.v.z += (dz / (l + 0.1)) * k;
-          b.v.y += k * rnd(0.5, 1);
-          b.w.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(k * 3);
-          b.awake = true;
+          kick(b, (dx / (l + 0.1)) * k, k * rnd(0.5, 1), (dz / (l + 0.1)) * k, 1.4);
         }
       }
     }
@@ -188,11 +182,8 @@ export function createDebris(scene) {
           if (l2 < R * R && b.p.y < 0.6 && o.v > 0.6) {
             const l = Math.sqrt(l2) + 0.001;
             const f = Math.min(5, o.v) * rnd(0.35, 0.7);
-            b.v.x = (dx / l) * f + o.vx * 0.35;
-            b.v.z = (dz / l) * f + o.vz * 0.35;
-            b.v.y = Math.max(b.v.y, rnd(0.2, 0.9));
-            b.w.set(b.v.z, rnd(-1, 1), -b.v.x).multiplyScalar(3);
-            b.awake = true;
+            b.v.set(0, 0, 0);
+            kick(b, (dx / l) * f + o.vx * 0.35, rnd(0.3, 1), (dz / l) * f + o.vz * 0.35);
 
             if (clack < 0) {
               clack = 0.16;
@@ -209,58 +200,7 @@ export function createDebris(scene) {
         }
 
         moved = true;
-        const y = k.r * b.s * 0.8;
-        b.v.y -= G * dt;
-        b.p.addScaledVector(b.v, dt);
-
-        if (b.p.y < y) {
-          b.p.y = y;
-          b.v.y = b.v.y < -1 ? -b.v.y * 0.34 : 0;
-          const f = Math.exp(-dt * 3.4);
-          b.v.x *= f;
-          b.v.z *= f;
-          // en el suelo rueda hacia donde va
-          b.w.lerp(ax.set(b.v.z / k.r, 0, -b.v.x / k.r).multiplyScalar(0.6), Math.min(1, dt * 14));
-        }
-
-        for (const [a, h] of [
-          ['x', area.hx + 0.3],
-          ['z', area.hz + 0.3],
-        ]) {
-          if (Math.abs(b.p[a]) > h) {
-            b.p[a] = Math.sign(b.p[a]) * h;
-            b.v[a] *= -0.45;
-          }
-        }
-
-        for (const c of cols) {
-          const dx = b.p.x - c.x;
-          const dz = b.p.z - c.z;
-          const R = c.r + k.r;
-          const l = Math.hypot(dx, dz);
-
-          if (l < R && l > 0.001) {
-            b.p.x = c.x + (dx / l) * R;
-            b.p.z = c.z + (dz / l) * R;
-            const n = (b.v.x * dx + b.v.z * dz) / l;
-
-            if (n < 0) {
-              b.v.x -= (1.4 * n * dx) / l;
-              b.v.z -= (1.4 * n * dz) / l;
-            }
-          }
-        }
-
-        const w = b.w.length();
-
-        if (w > 0.01) {
-          b.q.premultiply(dq.setFromAxisAngle(ax.copy(b.w).divideScalar(w), w * dt));
-        }
-
-        if (b.v.lengthSq() < 0.004 && b.p.y <= y + 0.001) {
-          b.awake = false;
-        }
-
+        move(b, dt, area, cols);
         k.im.setMatrixAt(i, m.compose(b.p, b.q, ax.setScalar(b.s)));
       });
 

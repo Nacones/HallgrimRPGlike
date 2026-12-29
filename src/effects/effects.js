@@ -57,7 +57,7 @@ const GOLD = [1, 0.46, 0.075];
 const EMBER = [1, 0.085, 0.018];
 const FIRE = [1, 0.21, 0.03];
 const BLOOD = [0.075, 0.0016, 0.0018];
-const DUST = [0.075, 0.084, 0.1];
+const DUST = [0.095, 0.086, 0.074];
 const WHITE = [1, 0.95, 0.85];
 
 /* ───────── texturas procedurales ───────── */

@@ -80,6 +80,15 @@ export const options = {
   volume: 0.7,
   musicVol: 0.5,
   quality: 'auto',
+  escala: 'auto',
+  texturas: 'auto',
+  sombras: 'auto',
+  bordes: 'auto',
+  oclusion: 'auto',
+  particulas: 'auto',
+  vida: true,
+  fpsMax: 'libre',
+  verFps: false,
   camDin: true,
   destellos: false,
   brillo: 0.5,
@@ -92,6 +101,19 @@ export const options = {
   padZona: 0.3,
   padAyuda: true,
   padIconos: 'auto',
+};
+
+/** valores que admite cada opción de lista */
+export const CHOICES = {
+  quality: ['auto', 'baja', 'media', 'alta', 'ultra'],
+  escala: ['auto', '60 %', '75 %', '100 %', '125 %', '150 %'],
+  texturas: ['auto', 'baja', 'media', 'alta', 'ultra'],
+  sombras: ['auto', 'baja', 'media', 'alta', 'ultra'],
+  bordes: ['auto', 'no', 'suaves', 'finos', 'muy finos'],
+  oclusion: ['auto', 'no', 'media', 'alta'],
+  particulas: ['auto', 'pocas', 'normales', 'todas'],
+  fpsMax: ['libre', '30', '60', '90', '120', '144'],
+  padIconos: ['auto', 'xbox', 'playstation'],
 };
 
 /** dureza general de todos los enemigos y jefes */

@@ -62,11 +62,14 @@ export function paintSlots() {
 export function createSystems() {
   game.stage = createStage({ scene, room, renderer, CFG, ctx: enemyContext });
   game.stage.ambience.who = () => {
-    const all = enemies.filter((e) => !e.dead && e.pos);
+    // un cuerpo que sale despedido también rompe lo que encuentra
+    const all = enemies.filter((e) => e.pos && (!e.dead || e.stateT < 1.2));
     all.push(player);
     return all;
   };
   game.stage.ambience.sfx = sfx;
+  game.stage.ambience.breakables.dust = (p, m) =>
+    fx.burst('dust', { x: p.x, y: 0.3, z: p.z }, undefined, m === 'barro' ? 0.5 : 0.7);
 
   // lo que revienta en el suelo también empuja los restos
   for (const [name, r, f] of [
@@ -86,7 +89,7 @@ export function createSystems() {
   const { burst } = fx;
 
   fx.burst = (n, p, ...a) => {
-    if (n === 'rocks' || n === 'stone') {
+    if (n === 'stone') {
       game.stage.blast(p.x, p.z, 2, 3);
     }
 

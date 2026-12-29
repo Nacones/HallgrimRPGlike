@@ -1,7 +1,10 @@
 // Calidad gráfica: medición del equipo, niveles y opciones de imagen y sonido.
 import { gamepad } from './gamepad.js';
 import { game } from './state.js';
-import { audio, fx, post, renderer, resize } from './engine.js';
+import { audio, fx, post, renderer, resize, room } from './engine.js';
+import { options } from './config.js';
+import { readGpu } from './gpu.js';
+import { SHADOWS } from '../effects/post-processing.js';
 import { hitboxLines } from './debug-hitboxes.js';
 import { enemyContext, idleContext } from '../enemies/enemy-context.js';
 import { ui } from '../ui/interface.js';
@@ -9,32 +12,68 @@ import { setChampionTextureSize } from '../characters/champion-assets.js';
 
 export const QUALITY_LEVELS = ['baja', 'media', 'alta', 'ultra'];
 
-export const gpuName = (() => {
-  const gl = renderer.getContext();
-  const x = gl.getExtension('WEBGL_debug_renderer_info');
-  return String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
-    .replace(/^ANGLE \((.*)\)$/, '$1')
-    .replace(/,? ?Direct3D.*$/, '')
-    .replace(/\(0x[0-9A-F]+\)/i, '')
-    .trim();
-})();
+const gpu = readGpu(renderer);
+export const gpuName = gpu.name;
+const isSoftwareGpu = gpu.software;
+const isIntegratedGpu = gpu.integrated;
 
-const isSoftwareGpu = /swiftshader|llvmpipe|basic render|software/i.test(gpuName);
+const AA = { no: [0, 0], suaves: [0, 1], finos: [2, 1], 'muy finos': [4, 0] };
+const AO = { no: 0, media: 6, alta: 10 };
+const PARTS = { pocas: 'baja', normales: 'media', todas: 'alta' };
+/** lo elegido a mano manda; lo que está en automática sigue al nivel general */
+const pick = (k, auto) => (options[k] === 'auto' ? auto : options[k]);
 
-const isIntegratedGpu = /intel|uhd|iris|radeon\(tm\) graphics|vega \d+ /i.test(gpuName);
+/** reparte el nivel general y los ajustes sueltos por todo el juego */
+export function applyDetail() {
+  const v = game.quality;
+  const over = {};
+
+  if (options.bordes !== 'auto') {
+    [over.msaa, over.fxaa] = AA[options.bordes];
+  }
+
+  if (options.oclusion !== 'auto') {
+    over.ao = AO[options.oclusion];
+  }
+
+  if (options.sombras !== 'auto') {
+    Object.assign(over, SHADOWS[options.sombras]);
+  }
+
+  const parts = pick('particulas', null);
+  const scale = options.escala === 'auto' ? 1 : parseInt(options.escala, 10) / 100;
+  const cap = { ultra: 2, alta: 1.25, media: 1, baja: 0.8 }[v];
+  const own = devicePixelRatio || 1;
+  game.pixelRatio =
+    options.escala === 'auto'
+      ? Math.min(v === 'ultra' ? Math.max(own, 1.25) : own, cap)
+      : Math.min(own * scale, 3);
+
+  if (options.escala !== 'auto') {
+    over.cap = 3;
+  }
+
+  post.quality(v, over);
+  fx.setQuality(parts ? PARTS[parts] : v === 'ultra' ? 'alta' : v);
+  const tex = pick('texturas', v);
+  setChampionTextureSize({ ultra: 2048, alta: 2048, media: 1024, baja: 512 }[tex]);
+  room.setDetail(tex);
+
+  if (game.stage) {
+    game.stage.ambience.setAlive(options.vida);
+    game.stage.ambience.breakables.budget = { baja: 36, media: 70, alta: 120 }[
+      parts ? PARTS[parts] : v === 'ultra' ? 'alta' : v
+    ];
+  }
+
+  resize();
+}
 
 export function setQuality(v) {
   game.quality = v;
-  setChampionTextureSize({ ultra: 2048, alta: 2048, media: 1024, baja: 512 }[v]);
-  post.quality(v);
-  fx.setQuality(v === 'ultra' ? 'alta' : v);
-  game.pixelRatio = Math.min(
-    v === 'ultra' ? Math.max(devicePixelRatio || 1, 1.25) : devicePixelRatio || 1,
-    { ultra: 2, alta: 1.25, media: 1, baja: 0.8 }[v],
-  );
   game.renderScale = 1;
   post.setScale?.(1);
-  resize();
+  applyDetail();
 }
 
 export function benchmark() {
@@ -65,6 +104,16 @@ export function benchmark() {
   return ms;
 }
 
+const DETAIL_KEYS = new Set([
+  'escala',
+  'texturas',
+  'sombras',
+  'bordes',
+  'oclusion',
+  'particulas',
+  'vida',
+]);
+
 export function applyOption(k, v) {
   if (k === 'volume') {
     audio.setVolume(v);
@@ -86,6 +135,10 @@ export function applyOption(k, v) {
     } else {
       setQuality(v);
     }
+  }
+
+  if (DETAIL_KEYS.has(k) && game.ready) {
+    applyDetail();
   }
 
   if (k === 'padIconos') {

@@ -1,65 +1,14 @@
-// HALLGRIM — texturas de la sala. PBR generado por GPU al cargar (altura → albedo, normal, oclusión/rugosidad) y atlas por canvas.
+// HALLGRIM — máscaras, ruido y atlas de la sala. Las superficies PBR están en surfaces.js.
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { rnd, R, clamp, setSeed } from './room-geometry.js';
+import { PN, VS, createSurfaces } from './surfaces.js';
 
 export const NOISE = `float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vnz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
 float fbm(vec2 p){return .55*vnz(p)+.3*vnz(p*2.1+7.)+.15*vnz(p*4.3+3.);}`;
 
-const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
-// ruido periódico (hash entero: idéntico en todas las GPU)
-const PN = `uniform float uS;varying vec2 v;
-uint hu(uvec2 q){q=q*uvec2(1597334677u,3812015801u);uint n=(q.x^q.y)*1597334677u;n^=n>>15;return n*2246822519u;}
-float hh(vec2 c){return float(hu(uvec2(ivec2(c)+ivec2(int(uS)*37+4000)))>>8)/16777215.;}
-vec2 h2(vec2 c){return vec2(hh(c),hh(c+vec2(71.,113.)));}
-float n1(vec2 p,float P){vec2 i=floor(p),f=p-i;f=f*f*f*(f*(f*6.-15.)+10.);vec2 a=mod(i,P),b=mod(i+1.,P);
- return mix(mix(hh(a),hh(vec2(b.x,a.y)),f.x),mix(hh(vec2(a.x,b.y)),hh(b),f.x),f.y);}
-float fb(vec2 u,float P,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o;i++){s+=a*n1(u*P+float(i)*.37*P,P);t+=a;a*=.52;P*=2.;}return s/t;}
-vec3 vor(vec2 u,float P){vec2 p=u*P,i=floor(p),f=p-i;float d1=9.,d2=9.;float id=0.;vec2 mr=vec2(0.),mg=vec2(0.);
- for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);vec2 c=mod(i+g,P);vec2 r=g+h2(c)-f;float d=dot(r,r);if(d<d1){d1=d;mr=r;mg=g;id=hh(c+vec2(19.,7.));}}
- for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=mg+vec2(x,y);vec2 r=g+h2(mod(i+g,P))-f;vec2 q=r-mr;if(dot(q,q)>1e-4)d2=min(d2,dot(.5*(mr+r),normalize(q)));}
- return vec3(sqrt(d1),d2,id);}`;
-
-// alturas: r=altura, g=grieta, b=musgo, a=mancha
-const HEIGHTS = {
-  losa: `float big=fb(v,3.,4),mid=fb(v+.13,9.,5),fine=fb(v+.7,56.,4);vec2 w=(vec2(fb(v+.31,7.,4),fb(v+.77,7.,4))-.5)*.16;
-   vec3 c1=vor(v+w,4.),c2=vor(v+w*1.4+.41,11.);float m=smoothstep(.54,.66,fb(v+.5,3.,3));
-   float cr=(1.-smoothstep(0.,.016,c1.y))*m+(1.-smoothstep(0.,.03,c2.y))*smoothstep(.62,.74,fb(v+.9,4.,3))*.5;
-   float pit=smoothstep(.62,.74,fb(v+.22,40.,3));float chip=smoothstep(.6,.66,mid)*.5;
-   float sc=smoothstep(.70,.78,n1(vec2(v.x*3.+v.y*5.,v.y*3.-v.x*2.)*vec2(8.,60.),240.))*.12;
-   h=.55+(big-.5)*.35+(mid-.5)*.5+(fine-.5)*.16+(c2.z-.5)*.05-cr*.38-pit*.13-chip*.09-sc*.3;
-   g=clamp(cr,0.,1.);b=smoothstep(.52,.66,fb(v+.61,5.,5));a=smoothstep(.45,.7,big);`,
-  sillar: `float big=fb(v,3.,4),mid=fb(v+.13,8.,5),fine=fb(v+.7,48.,4);vec2 w=(vec2(fb(v+.31,6.,4),fb(v+.77,6.,4))-.5)*.2;
-   vec3 c1=vor(v+w,5.);float m=smoothstep(.5,.66,fb(v+.5,3.,3));float cr=(1.-smoothstep(0.,.03,c1.y))*m;
-   vec2 q=v*vec2(1.,1.);float cz=n1(vec2(q.x*6.+fb(v+.2,6.,3)*1.5,q.y*26.),156.);cz=smoothstep(.35,.8,cz); // golpes de cincel
-   float pit=smoothstep(.6,.76,fb(v+.22,30.,3));vec3 fl=vor(v+w*.8,9.);float flake=fl.z*.18*smoothstep(.0,.12,fl.y);
-   h=.5+(big-.5)*.5+(mid-.5)*.6+(fine-.5)*.18+cz*.1+flake-cr*.4-pit*.16;
-   g=cr;b=smoothstep(.5,.66,fb(v+.61,4.,5));a=smoothstep(.45,.7,big);`,
-  hierro: `float big=fb(v,3.,4),mid=fb(v+.13,10.,5),fine=fb(v+.7,64.,3);vec3 f=vor(v,14.);
-   float rust=smoothstep(.46,.62,big*.5+mid*.5);float pit=smoothstep(.58,.72,fb(v+.22,44.,3))*rust;
-   h=.5+(mid-.5)*.22+(fine-.5)*.1+f.x*.18+rust*.06-pit*.25;g=pit;b=0.;a=rust;`,
-  madera: `float w=fb(v,4.,4);float gr=n1(vec2(v.x*5.+w*2.,v.y*90.),90.);float gr2=n1(vec2(v.x*9.,v.y*220.+w*6.),220.);
-   float cr=smoothstep(.75,.9,n1(vec2(v.x*4.+w,v.y*44.),44.));h=.55+(gr-.5)*.35+(gr2-.5)*.15-cr*.35;g=cr;b=smoothstep(.55,.7,w);a=gr;`,
-};
-const SURF = `uniform sampler2D tH;uniform float uB,uR;uniform vec3 uC,uC2;
-layout(location=1) out highp vec4 oN;layout(location=2) out highp vec4 oO;
-void main(){vec2 e=1./vec2(textureSize(tH,0));vec4 s=texture2D(tH,v);float h=s.r;
- #define T(x,y) textureLod(tH,v+vec2(x,y)*e,0.).r
- float dx=(T(1.,0.)-T(-1.,0.))*2.+(T(1.,1.)-T(-1.,1.))+(T(1.,-1.)-T(-1.,-1.)),dy=(T(0.,1.)-T(0.,-1.))*2.+(T(1.,1.)-T(1.,-1.))+(T(-1.,1.)-T(-1.,-1.));
- vec3 n=normalize(vec3(-vec2(dx,dy)*.125*uB,1.));
- float cav=0.;for(int i=2;i<7;i++)cav+=max(0.,textureLod(tH,v,float(i)).r-h);
- float ao=clamp(1.-cav*1.5,0.,1.);float peak=clamp((h-textureLod(tH,v,4.).r)*4.,0.,1.);
- float val=.62+.62*h+peak*.28;vec3 c=mix(uC,uC2,s.a*.75);c*=val*mix(1.,.3,s.g)*mix(.55,1.,ao);
- float r=uR+(.5-h)*.22-peak*.12+s.g*.1;`;
-const SURF_END = {
-  piedra: ` float ms=s.b*clamp((.62-h)*3.+.35,0.,1.)*uM;vec3 mc=mix(vec3(.035,.05,.018),vec3(.09,.105,.035),n1(v*90.,90.));c=mix(c,mc,ms);r=mix(r,.96,ms);
- gl_FragColor=vec4(c,1.);oN=vec4(n*.5+.5,1.);oO=vec4(ao,clamp(r,.08,1.),h,1.);}`,
-  hierro: ` c=mix(uC*val,vec3(.17,.062,.024)*(.6+.9*n1(v*50.,50.)),s.a);r=mix(uR-peak*.15,.88,s.a);
- gl_FragColor=vec4(c*mix(.5,1.,ao),1.);oN=vec4(n*.5+.5,1.);oO=vec4(ao,clamp(r,.12,1.),1.-s.a*.85,1.);}`,
-};
-
-export function makeTextures(renderer) {
+export function makeTextures(renderer, detail = 'alta') {
   const quad = new FullScreenQuad();
   const old = renderer.getRenderTarget();
   const out = {};
@@ -79,75 +28,18 @@ export function makeTextures(renderer) {
     junk.push(m);
   };
 
-  const make = (kind, n, o) => {
-    const hrt = new THREE.WebGLRenderTarget(n, n, {
-      type: THREE.HalfFloatType,
-      depthBuffer: false,
-      generateMipmaps: true,
-      minFilter: THREE.LinearMipmapLinearFilter,
-      wrapS: THREE.RepeatWrapping,
-      wrapT: THREE.RepeatWrapping,
-    });
-    run(
-      hrt,
-      PN + `void main(){float h=0.,g=0.,b=0.,a=0.;${HEIGHTS[kind]}gl_FragColor=vec4(h,g,b,a);}`,
-      { uS: { value: o.s } },
-    );
-    const rt = new THREE.WebGLRenderTarget(n, n, {
-      count: 3,
-      depthBuffer: false,
-      generateMipmaps: true,
-      minFilter: THREE.LinearMipmapLinearFilter,
-      wrapS: THREE.RepeatWrapping,
-      wrapT: THREE.RepeatWrapping,
-      anisotropy: 8,
-    });
-    rt.textures[0].colorSpace = THREE.SRGBColorSpace;
-    run(rt, PN + 'uniform float uM;' + SURF + SURF_END[kind === 'hierro' ? 'hierro' : 'piedra'], {
-      uS: { value: o.s },
-      tH: { value: hrt.texture },
-      uB: { value: (o.bump * n) / 512 },
-      uR: { value: o.rough },
-      uM: { value: o.moss || 0 },
-      uC: { value: new THREE.Vector3(...o.c) },
-      uC2: { value: new THREE.Vector3(...(o.c2 || o.c)) },
-    });
-    junk.push(hrt);
-    const [map, normalMap, orm] = rt.textures;
-    return { map, normalMap, roughnessMap: orm, aoMap: orm };
-  };
+  const surfaces = createSurfaces((rt, frag, uniforms) => {
+    const before = renderer.getRenderTarget();
+    run(rt, frag, uniforms);
+    renderer.setRenderTarget(before);
+    junk.splice(0).forEach((j) => j.dispose());
+  });
+  surfaces.use('norte', detail);
+  out.surfaces = surfaces;
 
-  out.slab = make('losa', 2048, {
-    s: 3,
-    c: [0.158, 0.15, 0.14],
-    c2: [0.108, 0.11, 0.114],
-    rough: 0.8,
-    bump: 26,
-    moss: 0.5,
-  });
-  out.stone = make('sillar', 1024, {
-    s: 11,
-    c: [0.185, 0.18, 0.172],
-    c2: [0.125, 0.13, 0.138],
-    rough: 0.86,
-    bump: 19,
-    moss: 0.75,
-  });
-  out.iron = make('hierro', 512, {
-    s: 23,
-    c: [0.115, 0.11, 0.108],
-    rough: 0.5,
-    bump: 9,
-  });
-  out.iron.metalnessMap = out.iron.roughnessMap;
-  out.wood = make('madera', 512, {
-    s: 31,
-    c: [0.085, 0.056, 0.036],
-    c2: [0.05, 0.036, 0.027],
-    rough: 0.85,
-    bump: 14,
-    moss: 0.3,
-  });
+  for (const k in surfaces.sets) {
+    out[k] = surfaces.sets[k].maps;
+  }
 
   // máscara del mundo (40×40 m): r=musgo g=humedad b=polvo a=hollín/sangre vieja. Rompe la repetición y cuenta la historia del suelo.
   const mk = new THREE.WebGLRenderTarget(1024, 1024, {
@@ -190,8 +82,7 @@ export function makeTextures(renderer) {
   );
   out.noise = nz.texture;
   renderer.setRenderTarget(old);
-  junk.forEach((j) => j.dispose());
-  quad.dispose();
+  junk.splice(0).forEach((j) => j.dispose());
   return out;
 }
 

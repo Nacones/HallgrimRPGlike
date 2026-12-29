@@ -493,6 +493,13 @@ function updateBossBar() {
 
 export function runFrame(now) {
   requestAnimationFrame(runFrame);
+  const limit = options.fpsMax === 'libre' ? 0 : +options.fpsMax;
+
+  // el margen evita saltarse un cuadro por una décima de milisegundo
+  if (limit && now - game.lastFrameAt < 1000 / limit - 1.5) {
+    return;
+  }
+
   const r = Math.min((now - game.lastFrameAt) / 1000, 0.5);
   game.lastFrameAt = now;
   fpsA += (1 / Math.max(r, 0.001) - fpsA) * 0.05;
@@ -510,6 +517,8 @@ export function runFrame(now) {
   game.cpuMs += (performance.now() - c0 - game.cpuMs) * 0.05;
 
   // ajuste en vivo: primero baja la resolución interna, luego el nivel; sube despacio cuando sobra
+  const goal = Math.min(60, limit || 60);
+
   if (game.started && document.hasFocus() && !ui.guideOpen) {
     acc += r;
     frames++;
@@ -520,12 +529,19 @@ export function runFrame(now) {
       const cpuBound = game.cpuMs > 13;
       acc = frames = 0;
 
-      if (f < 52 && !cpuBound) {
+      ui.fps?.(options.verFps ? f : 0);
+
+      if (options.escala !== 'auto') {
+        good = bad = 0;
+      } else if (f < goal * 0.87 && !cpuBound) {
         good = 0;
         const lo = game.quality === 'baja' ? 0.55 : 0.7;
 
         if (game.renderScale > lo) {
-          game.renderScale = Math.max(lo, game.renderScale - (f < 30 ? 0.3 : f < 40 ? 0.2 : 0.1));
+          game.renderScale = Math.max(
+            lo,
+            game.renderScale - (f < goal / 2 ? 0.3 : f < goal * 0.67 ? 0.2 : 0.1),
+          );
           post.setScale(game.renderScale);
         } else if (options.quality === 'auto' && game.quality !== 'baja' && ++bad >= 2) {
           bad = 0;
@@ -533,7 +549,7 @@ export function runFrame(now) {
           game.renderScale = 0.85;
           post.setScale(game.renderScale);
         }
-      } else if (f > 57) {
+      } else if (f > goal * 0.95) {
         bad = 0;
 
         if (game.renderScale < 1 && ++good >= 8) {

@@ -21,7 +21,7 @@ function material() {
 
   mat = new THREE.MeshStandardMaterial({
     color: 0x5e4124,
-    roughness: 0.34,
+    roughness: 0.5,
     metalness: 0,
     transparent: true,
     alphaTest: 0.2,
@@ -57,7 +57,7 @@ float mhh=mudH(vMw.xz);diffuseColor.rgb*=.55+.9*mhh;diffuseColor.a*=smoothstep(1
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
 {float e0=.05;float dx=mudH(vMw.xz+vec2(e0,0.))-mhh,dz=mudH(vMw.xz+vec2(0.,e0))-mhh;
-vec3 nW=normalize(vec3(-dx*3.2,1.,-dz*3.2));normal=normalize((viewMatrix*vec4(nW,0.)).xyz);}`,
+vec3 nW=normalize(vec3(-dx*1.5,1.,-dz*1.5));normal=normalize((viewMatrix*vec4(nW,0.)).xyz);}`,
       );
   };
   return mat;

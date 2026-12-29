@@ -2,6 +2,7 @@
 // Solo ocupa la franja pegada al muro y nada tiene colisión: ninguna mecánica cambia de sitio.
 import * as THREE from 'three';
 import { V3, vn, xf } from '../room-geometry.js';
+import { KINDS, STOCK } from './breakables.js';
 import { decorPiece } from './pieces.js';
 
 export const LAND = { 1: 'norte', 2: 'arena', 3: 'annwn' };
@@ -104,13 +105,6 @@ export function watchBag(bag) {
 // el muro es oscuro: la talla va un punto por encima para que se lea, y el follaje más
 const TONE = { norte: 1.45, arena: 1.75, annwn: 1.9 };
 const LEAF = { norte: 1.6, arena: 2.2, annwn: 2.7 };
-/** luz de realce, horneada: no cuesta nada al jugar */
-const ACCENT = {
-  norte: [0x9db4e8, 1.7],
-  arena: [0xffb468, 1.8],
-  annwn: [0xa4e8b0, 1.9],
-};
-
 const swingers = [];
 
 /** piezas colgadas que se mecen: [malla, fase, ritmo] */
@@ -276,11 +270,6 @@ export function dress(kit, busy, mats) {
 
         const top = (o.y ?? 0) + p.hi[1];
 
-        if (!p.flames.length && kit.lamps.length < MAXLAMPS - 4) {
-          const q = V3(0, 2.5, 1.9).applyMatrix4(wall(s, u, 0, 0));
-          kit.lamp(q.x, q.y, q.z, ACCENT[land][0], ACCENT[land][1], 5.5);
-        }
-
         if (!win && top < 2.7 && S.over.length && rnd() < 0.75) {
           const [q, z] = S.over[(rnd() * S.over.length) | 0];
 
@@ -331,12 +320,41 @@ export function dress(kit, busy, mats) {
     put(S.corner[0], xf(-hx + (land === 'arena' ? 1.7 : 1.1), 0, -hz + 0.35, 0));
   }
 
+  /** montón de cosas que se rompen, fuera de charcas, barro y puertas */
+  function heap(x, z) {
+    const wet = [...(d.barro || []), ...(d.limpia || [])];
+    const taken = (a, b) =>
+      pools.some((q) => Math.abs(a - q.x) < q.w / 2 + 0.5 && Math.abs(b - q.z) < q.h / 2 + 0.5) ||
+      wet.some((q) => ((a - q[0]) / q[2]) ** 2 + ((b - q[1]) / q[3]) ** 2 < 1.3) ||
+      kit.solids.some((c) => Math.hypot(c.x - a, c.z - b) < c.r + 0.55) ||
+      kit.fragile.some((q) => Math.hypot(q.x - a, q.z - b) < 0.62);
+    let n = 0;
+
+    for (let i = 0; i < 4; i++) {
+      const a = Math.min(kit.hx - 0.25, x + (i ? R(-0.9, 0.9) : 0));
+      const b = Math.min(kit.hz - 0.25, z + (i ? R(-0.9, 0.9) : 0));
+      const id = STOCK[land][(rnd() * STOCK[land].length) | 0];
+
+      // donde pelea un guardián no hay nada que estorbe el paso
+      if (!taken(a, b) && !(d.boss && KINDS[id].solid)) {
+        kit.breakable(id, a, b, R(0.85, 1.08));
+        n++;
+      }
+    }
+
+    return n > 0;
+  }
+
   // ---- del lado de la cámara todo es bajo: no tapa la pelea
   for (const e of [0, 1]) {
     const L = e ? hz : hx;
 
     for (let u = -L + R(1, 3); u < L - 0.8; u += R(3.2, 5.6)) {
       if (Math.abs(u) < 2.4) {
+        continue;
+      }
+
+      if (rnd() < 0.42 && heap(e ? hx - 1.25 : u, e ? u : hz - 1.25)) {
         continue;
       }
 
@@ -386,13 +404,80 @@ export function dress(kit, busy, mats) {
   }
 }
 
+/** Antorchas en los estribos que quedaron a oscuras. Toda la luz de la sala sale de algo que se ve. */
+export function lightWalls(kit, busy) {
+  const { d, emit } = kit;
+
+  if (d.open || d.vacio || d.desnuda || d.sinVelas) {
+    return;
+  }
+
+  // el pantano se queda más a oscuras que las otras dos tierras
+  const gap = d.act === 3 ? 7 : 5;
+  const box = new THREE.Box3();
+  const lit = emit.filter((e) => e.t === 'llama' && e.k > 0.2);
+
+  for (const s of ['n', 'w']) {
+    const L = (s === 'n' ? kit.hx : kit.hz) + 0.7;
+    const back = (s === 'n' ? kit.hz : kit.hx) + 0.7;
+    const door = d.exits.includes(s);
+
+    for (let u = -L + 2.4; u < L - 1; u += d.butt || 4.8) {
+      const x = s === 'n' ? u : -back + 0.6;
+      const z = s === 'n' ? -back + 0.6 : u;
+      const taken =
+        (door && Math.abs(u) < DOOR + 1.2) ||
+        (d.windows || []).some((q) => q.s === s && Math.abs(q.u - u) < q.w / 2 + 0.9) ||
+        lit.some((e) => Math.hypot(e.x - x, e.z - z) < gap) ||
+        kit.lamps.length >= MAXLAMPS;
+      box.min.set(x - 0.4, 2, z - 0.4);
+      box.max.set(x + 0.4, 3.2, z + 0.4);
+
+      if (!taken && !busy.some((q) => q.intersectsBox(box))) {
+        kit.torch(s, u, 2.5, 3.8);
+        lit.push({ x, z });
+      }
+    }
+  }
+}
+
 /** dónde la tierra se comió las losas de Annwn */
 export const earth = (d, x, z) =>
   vn(x * 0.21 + d.seed * 3.7, 0.5, z * 0.21 - d.seed) * 0.75 + vn(x * 0.7, d.seed, z * 0.7) * 0.35;
 
-export function swingHung(t) {
-  for (const [o, f, k, r] of swingers) {
-    o.rotation.x = r.x + Math.sin(t * 1.25 * k + f) * 0.035;
-    o.rotation.z = r.z + Math.sin(t * 0.93 * k + f * 2) * 0.025;
+/** péndulos amortiguados: los empuja una explosión o alguien que pasa volando cerca */
+export function swingHung(t, dt = 0, bodies = []) {
+  for (const w of swingers) {
+    const [o, f, k, r] = w;
+    const s = (w[4] ??= { x: 0, z: 0, vx: 0, vz: 0 });
+
+    if (dt > 0) {
+      for (const b of bodies) {
+        if (b.v > 7 && Math.hypot(o.position.x - b.x, o.position.z - b.z) < 2) {
+          s.vx += b.vz * dt * 0.5;
+          s.vz -= b.vx * dt * 0.5;
+        }
+      }
+
+      const h = Math.min(dt, 0.033);
+      s.vx += (-s.x * 9.5 * k - s.vx * 0.7) * h;
+      s.vz += (-s.z * 9.5 * k - s.vz * 0.7) * h;
+      s.x = Math.max(-0.8, Math.min(0.8, s.x + s.vx * h));
+      s.z = Math.max(-0.8, Math.min(0.8, s.z + s.vz * h));
+    }
+
+    o.rotation.x = r.x + s.x + Math.sin(t * 1.25 * k + f) * 0.035;
+    o.rotation.z = r.z + s.z + Math.sin(t * 0.93 * k + f * 2) * 0.025;
+  }
+}
+
+export function pushHung(x, z, f) {
+  for (const w of swingers) {
+    const o = w[0].position;
+    const l = Math.hypot(o.x - x, o.z - z);
+    const s = (w[4] ??= { x: 0, z: 0, vx: 0, vz: 0 });
+    const k = Math.max(0, 1 - l / 7) * f * 0.42;
+    s.vx += ((o.z - z) / (l + 0.5)) * k;
+    s.vz -= ((o.x - x) / (l + 0.5)) * k;
   }
 }

@@ -20,7 +20,7 @@ function sandMaterial() {
     return sand;
   }
 
-  sand = new THREE.MeshStandardMaterial({ color: 0xb98a52, roughness: 1, metalness: 0 });
+  sand = new THREE.MeshStandardMaterial({ color: 0x9a6f40, roughness: 1, metalness: 0 });
   sand.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vSand;')
@@ -30,8 +30,15 @@ function sandMaterial() {
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-float w1=sin(vSand.x*9.+sin(vSand.z*2.3)*1.7+vSand.y*14.),w2=fract(sin(dot(floor(vSand.xz*70.),vec2(12.9898,78.233)))*43758.5453);
-diffuseColor.rgb*=.86+.12*w1+.16*w2;`,
+float wa=vSand.x*13.+sin(vSand.z*2.3)*1.7+sin(vSand.x*1.3+vSand.z*3.1)*1.2+vSand.y*14.;float w1=sin(wa),w2=fract(sin(dot(floor(vSand.xz*70.),vec2(12.9898,78.233)))*43758.5453);
+// el borde se deshace en granos sobre la losa
+if(vSand.y<.02+.10*w2)discard;
+diffuseColor.rgb*=.80+.13*w1+.22*w2;`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+normal=normalize(normal+(viewMatrix*vec4(-cos(wa)*.34+(w2-.5)*.22,0.,-cos(wa)*.10,0.)).xyz);`,
       );
   };
   return sand;
@@ -353,6 +360,7 @@ function arena(k) {
         .translate(((a + c) / 2) * s, ((b + d) / 2) * s, 0);
       bag.add(sec ? 'colGlow' : 'glow', g, m.clone(), {
         tint: k.T.rune,
+        rune: true,
         grime: false,
         ...(sec ? { sec } : {}),
       });
@@ -420,7 +428,7 @@ export const EGYPT_ROOMS = {
       E.friso('w', -8.6, 0.6);
       E.escarabajo('n', 0, 5, 1.5);
       k.candles(3.2, 4.4, 8);
-      k.lamp(0, 4.6, 0, SOL, 3.4, 13);
+      k.sky(0, 0, 3.4, 13);
       k.stain(1, 2, 3, 4);
       k.stain(3, -5, -2, 4.4);
     },
@@ -463,8 +471,8 @@ export const EGYPT_ROOMS = {
       k.bones(4.8, 10.6, 9, 0.8);
       k.bones(-4.4, 0.6, 9, 0.8);
       k.skull(3.9, 0, 3.4);
-      k.lamp(0, 4.8, 17, SOL, 2.6, 11);
-      k.lamp(0, 4.8, -17.4, SOL, 3.2, 12);
+      k.sky(0, 17, 2.6, 11);
+      k.sky(0, -17.4, 3.2, 12);
 
       for (let i = 0; i < 6; i++) {
         k.stain(8 + (i % 3), -2 + ((i * 5) % 5), 14 - i * 5.4, 2.8);
@@ -530,7 +538,7 @@ export const EGYPT_ROOMS = {
       E.duna(12.6, 11.6, 3.4, 0.8);
       E.canopos(12.4, -11.6);
       k.coffin(-12.6, -9.4, 0.1, true);
-      k.lamp(0, 6, 0, SOL, 4, 16);
+      k.sky(0, 0, 4, 16);
       k.stain(0, 3, 5, 5);
       k.stain(9, -3, 2, 3);
     },
@@ -568,8 +576,8 @@ export const EGYPT_ROOMS = {
       E.chacal(-5.6, -16.4, Math.PI / 2, 0.75);
       k.bones(5, 6.8, 9, 0.8);
       k.bones(-4.8, -9, 10, 0.9);
-      k.lamp(0, 4.8, 18, SOL, 2.6, 11);
-      k.lamp(0, 5, -18, SOL, 3.4, 12);
+      k.sky(0, 18, 2.6, 11);
+      k.sky(0, -18, 3.4, 12);
 
       for (let i = 0; i < 6; i++) {
         k.stain(8 + (i % 4), -3 + ((i * 7) % 6), 13 - i * 5.4, 3);
@@ -731,7 +739,7 @@ export const EGYPT_ROOMS = {
       E.duna(8, 8.6, 2.6, 0.5);
       E.fuego(-9.6, -9.1);
       k.candles(3.4, 4, 9, { r: 0.5 });
-      k.lamp(0, 4.6, 0, SOL, 3.4, 13);
+      k.sky(0, 0, 3.4, 13);
     },
   },
 
@@ -778,7 +786,7 @@ export const EGYPT_ROOMS = {
         E.duna(x, z, r, r * 0.24);
       }
 
-      k.lamp(0, 7, 0, SOL, 4.8, 19);
+      k.sky(0, 0, 4.8, 19);
       k.stain(0, 0, 0, 7);
       k.stain(2, 7, 6, 4);
     },
@@ -822,8 +830,7 @@ export const EGYPT_ROOMS = {
       E.friso('n', -3.4, 3.4, 5.2);
       E.friso('w', -3, 3);
       E.fuego(-15, 9.4, 7);
-      k.lamp(0, 7, 0, 0x70e8d0, 4, 18);
-      k.lamp(-10, 4, -10, 0x50c8b4, 2.6, 12);
+      k.sky(0, 0, 4, 18);
       k.stain(8, 4, 3, 6);
       k.stain(9, -6, -4, 5);
       k.stain(8, 6, -8, 4);
@@ -899,7 +906,7 @@ export const EGYPT_ROOMS = {
       E.duna(12.4, 12.4, 3, 0.6);
       k.candles(-4.6, 9, 12, { r: 0.6 });
       k.candles(5, -7.4, 10);
-      k.lamp(0, 6, 0, SOL, 3.6, 15);
+      k.sky(0, 0, 3.6, 15);
       k.bones(6, 11, 10, 1);
       k.stain(9, 2, 3, 4);
       k.stain(10, -6, -2, 3.4);
@@ -944,8 +951,7 @@ export const EGYPT_ROOMS = {
         k.brazier(x, z, true, 0xb060ff, 7);
       }
 
-      k.lamp(0, 6.6, 0, 0xb880ff, 4.2, 18);
-      k.lamp(9, 4, 9, 0x9050e0, 2.6, 12);
+      k.sky(0, 0, 4.2, 18);
       k.bones(12, 2, 12, 1);
       k.bones(-12, -11, 12, 1);
       k.stain(9, 3, 4, 6);
@@ -986,8 +992,8 @@ export const EGYPT_ROOMS = {
       E.guardian(4.4, -21, 0, 1.4);
       E.duna(5.6, 20, 2.2, 0.5);
       k.bones(5, 8, 9, 0.8);
-      k.lamp(0, 4.8, 19, SOL, 2.6, 11);
-      k.lamp(0, 5, -19, SOL, 3.4, 12);
+      k.sky(0, 19, 2.6, 11);
+      k.sky(0, -19, 3.4, 12);
     },
   },
 
@@ -1050,7 +1056,7 @@ export const EGYPT_ROOMS = {
       E.fuego(14.4, -13.4, 8);
       E.duna(14, 12.6, 3.6, 0.8);
       E.canopos(12.6, -13.2);
-      k.lamp(0, 6.6, 0, SOL, 4.4, 17);
+      k.sky(0, 0, 4.4, 17);
       k.stain(0, 4, 5, 5);
       k.stain(9, -4, 2, 3.4);
     },
@@ -1087,7 +1093,7 @@ export const EGYPT_ROOMS = {
       E.escarabajo('n', 0, 5, 1.6);
       E.fuego(-8.8, -8.9);
       k.candles(3, 4, 10);
-      k.lamp(0, 4.6, 0, SOL, 3.4, 13);
+      k.sky(0, 0, 3.4, 13);
       k.stain(1, 2, 3, 4);
     },
   },
@@ -1127,9 +1133,7 @@ export const EGYPT_ROOMS = {
         k.brazier(x, z, true, 0xff6040, 6);
       }
 
-      k.lamp(0, 6, 0, 0xffa060, 2.6, 15);
-      k.lamp(-11, 4, -11, 0xc04030, 2, 11);
-      k.lamp(11, 4, -11, 0xc04030, 2, 11);
+      k.sky(0, 0, 2.6, 15);
       k.stain(0, 0, 0, 8);
       k.stain(9, 8, -6, 5);
     },
@@ -1193,8 +1197,6 @@ export const EGYPT_ROOMS = {
         k.lamp(-6.4 + t * 0.707, 5.2, -6.4 - t * 0.707, w ? 0xffb868 : 0xb080ff, w ? 14 : 10, 17);
       }
 
-      k.lamp(1.2, 6.5, 1.2, SOL, 3.8, 13);
-      k.lamp(11, 3.5, 11, 0xffa050, 4.5, 13);
       k.stain(0, 3, 3, 6);
       k.stain(2, 8, 4, 4);
     },

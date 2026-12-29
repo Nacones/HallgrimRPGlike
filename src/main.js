@@ -26,7 +26,7 @@ import './ui/styles/pages.css';
 import './ui/styles/equipment.css';
 import './ui/styles/front.css';
 
-const decor = loadDecor('norte');
+const decor = Promise.all([loadDecor('norte'), loadDecor('rompibles')]);
 
 await showProgress(0.93, 'Templando el acero…');
 

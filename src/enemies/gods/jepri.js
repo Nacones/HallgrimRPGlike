@@ -796,7 +796,7 @@ export class Jepri extends God {
     p.c = null;
     p.shade.removeFromParent();
     guide.unpoint('sombra' + p.n);
-    this.ctx.fx.burst('rocks', p.pos.clone().setY(1.4), UP, 1.4);
+    this.ctx.fx.burst('stone', p.pos.clone().setY(1.4), UP, 1.4);
     this.sfx('rocks', p.pos);
     p.quit();
   }

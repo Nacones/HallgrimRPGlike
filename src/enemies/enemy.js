@@ -3406,7 +3406,7 @@ class Enemy {
     this.set('dead');
     this.flash = 0.5;
     const P = V(this.pos.x, this.height * 0.6, this.pos.z);
-    const K = clamp((heavy ? 4.6 : 2.3) + knock * 0.28 + launch * 0.45, 1.5, 9);
+    const K = clamp((heavy ? 5.6 : 2.6) + knock * 0.34 + launch * 0.5, 1.7, 11);
 
     if (was !== 'rag' && (ctx?.ragdoll === false || !ragSlot())) {
       const back = D.dot(this.dir) <= 0;
@@ -3418,7 +3418,7 @@ class Enemy {
       });
       this.vel.addScaledVector(D, (heavy ? 4.5 : 2) * (big ? 0.35 : 1));
     } else {
-      const I = V(D.x * K, (heavy ? 1.6 : 0.5) + launch * 0.6, D.z * K);
+      const I = V(D.x * K, (heavy ? 2.2 : 0.7) + launch * 0.6, D.z * K);
 
       if (was === 'rag') {
         if (v.rd.settled) {

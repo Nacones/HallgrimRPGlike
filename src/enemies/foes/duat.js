@@ -482,7 +482,7 @@ class Djed {
 
     if (this.hp <= 0 && !this.dead) {
       this.dead = this.removed = true;
-      this.ctx.fx.burst('rocks', this.pos.clone().setY(1), null, 1.2);
+      this.ctx.fx.burst('stone', this.pos.clone().setY(1), null, 1.2);
       this.ctx.sfx('shatter', this.pos);
     }
 

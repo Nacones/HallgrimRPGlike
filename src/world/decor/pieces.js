@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 const BASE = `${import.meta.env?.BASE_URL ?? './'}decorado/`;
-const VERSION = '2';
+const VERSION = '3';
 const made = {};
 const loads = {};
 

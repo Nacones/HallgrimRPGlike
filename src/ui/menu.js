@@ -1,5 +1,5 @@
 // Menús: título, principal, elección de campeón, pausa, opciones, controles y muerte. Todo se maneja con teclado, mouse o control; cada opción tiene su tecla.
-import { ECOS } from '../core/config.js';
+import { CHOICES, ECOS } from '../core/config.js';
 import { keyLabel, keycap, padcap } from './glyphs.js';
 import { SETUP_STEPS } from '../core/gamepad.js';
 import { esfera, caida, PROLOGO } from './broken-clock.js';
@@ -43,16 +43,45 @@ export const OPTS = {
       'b',
     ],
   ],
-  Imagen: [
+  Gráficos: [
     [
       'quality',
       'Calidad gráfica',
-      'Automática mide tu equipo y ajusta la resolución sola.',
+      'Automática mide tu equipo y ajusta la resolución sola. Los demás ajustes en Automática siguen a este.',
       'q',
-      ['auto', 'baja', 'media', 'alta', 'ultra'],
+      CHOICES.quality,
     ],
-    ['brillo', 'Brillo', 'Súbelo si las sombras te comen los detalles.', 's'],
-    ['resplandor', 'Resplandor', 'Fuerza del halo de fuego, magia y grietas.', 's'],
+    [
+      'escala',
+      'Resolución interna',
+      'Lo que más pesa en la tarjeta gráfica. Bájala si va lento; por encima de 100 % se ve más fino.',
+      'q',
+      CHOICES.escala,
+    ],
+    [
+      'texturas',
+      'Texturas',
+      'Detalle de piedra, madera, metal y suelos. Gasta memoria de la tarjeta, no velocidad.',
+      'q',
+      CHOICES.texturas,
+    ],
+    ['sombras', 'Sombras', 'Nitidez de las sombras que se mueven.', 'q', CHOICES.sombras],
+    ['bordes', 'Suavizado de bordes', 'Quita los dientes de sierra.', 'q', CHOICES.bordes],
+    [
+      'oclusion',
+      'Sombra de contacto',
+      'Oscurece rincones y juntas, y asienta los cuerpos en el suelo.',
+      'q',
+      CHOICES.oclusion,
+    ],
+    [
+      'particulas',
+      'Partículas',
+      'Chispas, humo, sangre y esquirlas de los golpes.',
+      'q',
+      CHOICES.particulas,
+    ],
+    ['vida', 'Vida de las salas', 'Animales, hojas que caen y restos que ruedan al pisarlos.', 'b'],
     [
       'reflejos',
       'Reflejos en el agua',
@@ -65,6 +94,18 @@ export const OPTS = {
       'La luz atraviesa la bruma y los pilares dejan su sombra en el aire. En calidad alta y ultra.',
       'b',
     ],
+    [
+      'fpsMax',
+      'Límite de imágenes por segundo',
+      'Ponlo si el equipo se calienta o quieres un ritmo parejo.',
+      'q',
+      CHOICES.fpsMax,
+    ],
+    ['verFps', 'Mostrar imágenes por segundo', 'Un contador pequeño en la esquina.', 'b'],
+  ],
+  Imagen: [
+    ['brillo', 'Brillo', 'Súbelo si las sombras te comen los detalles.', 's'],
+    ['resplandor', 'Resplandor', 'Fuerza del halo de fuego, magia y grietas.', 's'],
     ['hud', 'Tamaño de la interfaz', 'Escala de vida, habilidades y textos de combate.', 's'],
   ],
   Sonido: [
@@ -82,7 +123,7 @@ export const OPTS = {
       'Botones en pantalla',
       'Automáticos según tu control, o los que prefieras ver.',
       'q',
-      ['auto', 'xbox', 'playstation'],
+      CHOICES.padIconos,
     ],
     [
       'configurar',
@@ -1063,6 +1104,7 @@ export function createMenu(root, U) {
           const nm = {
             auto: k === 'padIconos' ? 'Automáticos' : 'Automática',
             playstation: 'PlayStation',
+            libre: 'Sin límite',
           };
 
           paint = () => {

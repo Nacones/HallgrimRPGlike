@@ -364,8 +364,8 @@ export const ANNWN_ROOMS = {
       k.pool(6.6, -8.4, 3.8, 5.2, [0.03, 0.2, 0.19], 0x60e0c8, 1.4);
       k.bones(-3, 11.6, 8, 0.8);
       k.bones(5.2, 7.4, 6, 0.7);
-      k.lamp(0, 5, 9, LUNA, 3.6, 13);
-      k.lamp(0, 5, -9, LUNA, 3.4, 12);
+      k.sky(0, 9, 3.6, 13);
+      k.sky(0, -9, 3.4, 12);
       k.candles(-4.6, -12.6, 6);
     },
   },
@@ -430,9 +430,9 @@ export const ANNWN_ROOMS = {
       A.escudo(-7.4, -4.6);
       k.mushrooms(-8.4, -8.8, 9, [0.3, 1, 0.4], 0x70f090);
       k.mushrooms(8.6, 1.8, 8, [0.3, 1, 0.4], 0x70f090);
-      k.lamp(-6, 4.6, 7, LUNA, 3, 11);
-      k.lamp(2, 5, 0, LUNA, 3.6, 13);
-      k.lamp(-4, 4.6, -10, LUNA, 3.2, 11);
+      k.sky(-6, 7, 3, 11);
+      k.sky(2, 0, 3.6, 13);
+      k.sky(-4, -10, 3.2, 11);
       k.shaft(1.6, 3.4, { w: 0.9, w2: 2, c: LUNA, i: 2.2, k: 0.08 });
       k.shaft(-5.4, -8, { w: 0.8, w2: 1.7, c: LUNA, i: 2, k: 0.07 });
     },
@@ -498,9 +498,9 @@ export const ANNWN_ROOMS = {
       A.escudo(10.6, 6.8);
       A.tronco(-9.4, 6.6, 3, 0.8);
       k.mushrooms(12.8, 0.6, 9, [0.3, 1, 0.4], 0x70f090);
-      k.lamp(-8, 5, -6, LUNA, 3.2, 13);
-      k.lamp(8, 5, -6, LUNA, 3.2, 13);
-      k.lamp(0, 5, 1, LUNA, 3, 13);
+      k.sky(-8, -6, 3.2, 13);
+      k.sky(8, -6, 3.2, 13);
+      k.sky(0, 1, 3, 13);
       k.bones(6.2, -6, 9, 0.9);
     },
   },
@@ -567,9 +567,9 @@ export const ANNWN_ROOMS = {
       k.pennant(1.4, -10.6, 2, 2.6, 0);
       A.escudo(11.4, 8.8);
       A.escudo(-11.2, 9.4);
-      k.lamp(-8, 5, 4, LUNA, 3.2, 13);
-      k.lamp(8, 5, 4, LUNA, 3.2, 13);
-      k.lamp(0, 5, -7, LUNA, 3.4, 13);
+      k.sky(-8, 4, 3.2, 13);
+      k.sky(8, 4, 3.2, 13);
+      k.sky(0, -7, 3.4, 13);
       k.bones(3.4, 9.6, 8, 0.9);
     },
   },
@@ -612,7 +612,7 @@ export const ANNWN_ROOMS = {
       k.candles(3.4, 3.6, 8);
       k.candles(-3.2, 4.4, 7);
       k.torch('w', -4);
-      k.lamp(5, 3.4, 5, FUEGO, 2.6, 9);
+      k.candles(5, 5, 7);
       k.grass(7.4, 7.6, 20, 1.2, MUSGO);
     },
   },
@@ -674,10 +674,10 @@ export const ANNWN_ROOMS = {
       k.torch('w', 8);
       k.torch('n', -8.4);
       k.torch('n', 6.4);
-      k.lamp(-7, 5, 0, 0xd8d890, 3.4, 13);
-      k.lamp(7, 5, 0, 0xd8d890, 3.4, 13);
-      k.lamp(0, 5.6, -8, LUNA, 3.2, 13);
-      k.lamp(0, 5.6, 9, LUNA, 3, 13);
+      k.sky(-7, 0, 3.4, 13);
+      k.sky(7, 0, 3.4, 13);
+      k.sky(0, -8, 3.2, 13);
+      k.sky(0, 9, 3, 13);
       k.stain(4, 3, 7, 4);
     },
   },
@@ -725,9 +725,9 @@ export const ANNWN_ROOMS = {
       k.bones(4.6, 5.6, 9, 1);
       k.bones(-4.4, 4.8, 9, 1);
       k.torch('w', 0);
-      k.lamp(0, 6, 2, 0xffc060, 3, 15);
-      k.lamp(-9, 5, -6, LUNA, 2.8, 12);
-      k.lamp(9, 5, -6, LUNA, 2.8, 12);
+      k.sky(0, 2, 3, 15);
+      k.sky(-9, -6, 2.8, 12);
+      k.sky(9, -6, 2.8, 12);
       k.stain(3, 0, 4, 5);
     },
   },
@@ -774,9 +774,9 @@ export const ANNWN_ROOMS = {
       k.torch('n', 7);
       k.bones(-10.4, 10.4, 10, 1);
       k.bones(10.8, -8.4, 9, 1);
-      k.lamp(0, 6, 0, 0xc8f0a0, 3.4, 16);
-      k.lamp(-9, 5, -7, LUNA, 3, 13);
-      k.lamp(9, 5, 7, LUNA, 3, 13);
+      k.sky(0, 0, 3.4, 16);
+      k.sky(-9, -7, 3, 13);
+      k.sky(9, 7, 3, 13);
       k.stain(-3, 4, 6, 4);
     },
   },
@@ -827,9 +827,9 @@ export const ANNWN_ROOMS = {
 
       A.menhir(12.8, 0.6, 2.8, -1.4);
       A.tronco(-12.4, 4.6, 3, 1.4);
-      k.lamp(0, 6, 0, 0xa0e8f0, 3.4, 16);
-      k.lamp(-8, 4.6, -8, 0x70d8f0, 3, 11);
-      k.lamp(8, 4.6, 8, 0x70d8f0, 3, 11);
+      k.sky(0, 0, 3.4, 16);
+      k.sky(-8, -8, 3, 11);
+      k.sky(8, 8, 3, 11);
       k.mushrooms(-13, -4.6, 9, [0.3, 0.9, 1], 0x70e0f0);
       k.bones(3.6, 12.4, 8, 0.7);
     },
@@ -882,9 +882,9 @@ export const ANNWN_ROOMS = {
       k.candles(12.6, -6, 9);
       k.bones(-12, -7, 12, 1.1);
       k.bones(12, 6.6, 12, 1.1);
-      k.lamp(0, 7, 0, 0xffd890, 4, 18);
-      k.lamp(-10, 5, 10, LUNA, 2.6, 12);
-      k.lamp(10, 5, -10, LUNA, 2.6, 12);
+      k.sky(0, 0, 4, 18);
+      k.sky(-10, 10, 2.6, 12);
+      k.sky(10, -10, 2.6, 12);
       k.stain(0, 6, 8, 3);
       k.stain(-5, -5, 5, 3);
     },
@@ -932,9 +932,9 @@ export const ANNWN_ROOMS = {
       A.junco(-8, -14.4);
       k.bones(2.4, 9.4, 9, 0.8);
       k.bones(-1.6, -9.6, 9, 0.8);
-      k.lamp(0, 5, 11, LUNA, 3.2, 13);
-      k.lamp(0, 5, 0, LUNA, 3.2, 13);
-      k.lamp(0, 5, -11, LUNA, 3.4, 13);
+      k.sky(0, 11, 3.2, 13);
+      k.sky(0, 0, 3.2, 13);
+      k.sky(0, -11, 3.4, 13);
       k.shaft(-2, 6, { w: 0.9, w2: 2, c: LUNA, i: 2.2, k: 0.08 });
       k.shaft(2.4, -5, { w: 0.9, w2: 2, c: LUNA, i: 2.2, k: 0.08 });
     },
@@ -984,9 +984,9 @@ export const ANNWN_ROOMS = {
         k.grass(Math.sin(a) * 12.4, Math.cos(a) * 12.4, 20, 1.2, MUSGO);
       }
 
-      k.lamp(0, 6.4, 0, 0xb8f0a0, 3.8, 17);
-      k.lamp(-9, 5, 8, LUNA, 2.8, 12);
-      k.lamp(9, 5, -8, 0xffd090, 2.8, 12);
+      k.sky(0, 0, 3.8, 17);
+      k.sky(-9, 8, 2.8, 12);
+      k.sky(9, -8, 2.8, 12);
       k.shaft(0, 0, { w: 1.6, w2: 3.4, c: 0xd0f0a0, i: 2.4, k: 0.07 });
     },
   },
@@ -1042,7 +1042,7 @@ export const ANNWN_ROOMS = {
       k.barrel(-7.9, -0.8);
       k.candles(-3.4, 3.6, 8);
       k.lamp(0, 2.4, -0.8, FUEGO, 6, 11);
-      k.lamp(-5, 3.4, 5, FUEGO, 2.6, 9);
+      k.candles(-5, 5, 7);
       k.grass(-7.4, 7.6, 20, 1.2, MUSGO);
     },
   },
@@ -1088,9 +1088,9 @@ export const ANNWN_ROOMS = {
       k.torch('n', -9);
       k.torch('n', 9);
       k.torch('w', 0);
-      k.lamp(0, 7, 0, 0xc8a8d8, 3.6, 18);
-      k.lamp(-9, 5, -8, 0xff7050, 2.8, 12);
-      k.lamp(9, 5, 8, LUNA, 2.8, 12);
+      k.sky(0, 0, 3.6, 18);
+      k.sky(-9, -8, 2.8, 12);
+      k.sky(9, 8, 2.8, 12);
       k.stain(-5, 3, 6, 4);
       k.stain(6, -4, 6, 4);
       k.stain(0, 8, 5, 3);
@@ -1124,11 +1124,11 @@ export const ANNWN_ROOMS = {
     altas: [],
     floor() {},
     build(k) {
-      k.lamp(0, 7, 0, 0xd8d080, 5.5, 20);
-      k.lamp(-9, 5, 6, 0xb0e0a0, 3.6, 15);
-      k.lamp(9, 5, -6, 0xb0e0a0, 3.6, 15);
-      k.lamp(-8, 6, -8, 0xffc070, 6, 18);
-      k.lamp(8, 5, 8, 0x90c0a0, 3, 14);
+      k.sky(0, 0, 5.5, 20);
+      k.sky(-9, 6, 3.6, 15);
+      k.sky(9, -6, 3.6, 15);
+      k.sky(-8, -8, 6, 18);
+      k.sky(8, 8, 3, 14);
     },
   },
 };

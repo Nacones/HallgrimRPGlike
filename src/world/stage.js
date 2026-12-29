@@ -11,10 +11,12 @@ import { canvas } from './room-textures.js';
 import { decorPiece } from './decor/pieces.js';
 import { createAmbience } from './decor/ambience.js';
 import { paintFloor, paintMedallion } from './decor/floor-art.js';
-import { dress, earth, watchBag } from './decor/dressing.js';
+import { KINDS } from './decor/breakables.js';
+import { LAND, dress, earth, lightWalls, watchBag } from './decor/dressing.js';
 
 const TAU = Math.PI * 2;
 const FIRE = 0xff8238;
+const ORO = [9, 6, 2.1];
 const WAX = 0xffa552;
 const G = (lift, mid, gain, sat) => ({
   lift: V3(...lift),
@@ -550,7 +552,8 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
   let cur = null;
   const mats = room.mats;
   const live = stageFx(room);
-  const ambience = createAmbience(scene, room.S);
+  const ambience = createAmbience(scene, room.S, room.tex);
+  room.onStrike = (pos, r, dir, pow) => ambience.breakables.strike(pos.x, pos.z, r, pow, dir);
   room.onReact = (pos, k) => ambience.blast(pos.x, pos.z, 1.8 + k * 1.6, 2 + k * 2.4);
   const ringG = new THREE.RingGeometry(0.82, 1, 48).rotateX(-Math.PI / 2);
   const dec = { ring: ringTex(), band: bandTex(), sun: sunTex(), atlas: room.decalMap };
@@ -591,6 +594,28 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
       };
     }
 
+    // lo que brilla de verdad en la sala: sirve para comprobar que cada luz tiene de dónde salir
+    const emit = [];
+
+    {
+      const { add } = bag;
+
+      bag.add = (key, g, m, o = {}) => {
+        if ((key === 'glow' || key === 'colGlow') && m) {
+          const t = [].concat(o.tint ?? 1);
+          const e = m.elements;
+          emit.push({ x: e[12], y: e[13], z: e[14], k: Math.max(...t), t: 'brillo' });
+        }
+
+        // en la arena los signos son oro incrustado: no brillan solos, devuelven la luz de la sala
+        if (T.egypt && o.rune) {
+          return add(key === 'glow' ? 'iron' : 'colIron', g, m, { ...o, tint: ORO });
+        }
+
+        return add(key, g, m, o);
+      };
+    }
+
     const col = [];
     const sites = [];
     const fl = [];
@@ -614,6 +639,8 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
     const wins = d.windows || [];
     const kit = {
       bag,
+      fragile: [],
+      solids: col,
       d,
       T,
       T3: THREE,
@@ -692,6 +719,7 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
         );
       },
       flame: (x, y, z, w, h, ph = R(0, 20)) => {
+        emit.push({ x, y: y + h / 2, z, k: h, t: 'llama' });
         const g = new THREE.PlaneGeometry(1, 1);
         g.translate(0, 0.5, 0);
         const c = [];
@@ -921,7 +949,7 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
               .makeTranslation(x, 1.45, z)
               .multiply(new THREE.Matrix4().makeRotationY((k * Math.PI) / 2))
               .multiply(new THREE.Matrix4().makeTranslation(0, 0, r * 0.81)),
-            { tint: T.rune, grime: false, sec },
+            { tint: T.rune, rune: true, grime: false, sec },
           );
         }
 
@@ -940,12 +968,6 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
               grime: false,
               tile: 1.7,
             });
-          }
-
-          const q = V3(0, 2.4, 2).applyMatrix4(xf(x, 0, z, ry));
-
-          if (lamps.length < 36) {
-            kit.lamp(q.x, q.y, q.z, 0x9db4e8, 1.9, 5.5);
           }
 
           if (solid) {
@@ -1311,7 +1333,25 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
           );
         }
       },
+      /** algo que se rompe a golpes; mientras está entero la madera cierra el paso */
+      breakable(id, x, z, s = 1, y = 0, ry = R(0, TAU)) {
+        const k = KINDS[id];
+        kit.fragile.push({
+          id,
+          x,
+          y,
+          z,
+          s,
+          ry,
+          col: k.solid && !y ? kit.col(x, z, k.r * s, { h: s, frag: true }) : null,
+        });
+      },
       crate(x, z, s = 0.8, a = R(0, 1), y = 0) {
+        if (decorPiece('cajon@0')) {
+          kit.breakable('cajon', x, z, s / 0.74, y, a);
+          return;
+        }
+
         bag.add('wood', block(s, s, s, { b: 0.03, amp: 0.015 }), xf(x, y + s / 2, z, a), {
           tint: R(1, 1.4),
         });
@@ -1332,6 +1372,11 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
         }
       },
       barrel(x, z, s = 1) {
+        if (decorPiece('barril@0')) {
+          kit.breakable('barril', x, z, s);
+          return;
+        }
+
         bag.add(
           'wood',
           new THREE.LatheGeometry(
@@ -1363,6 +1408,11 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
         kit.col(x, z, 0.42 * s, { h: s });
       },
       urn(x, z, s = 1, t = [1.2, 0.95, 0.75]) {
+        if (decorPiece('anfora@0')) {
+          kit.breakable(T.egypt ? 'anfora' : 'vasija', x, z, s * 1.15);
+          return;
+        }
+
         bag.add(
           'wall',
           new THREE.LatheGeometry(
@@ -1523,6 +1573,21 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
           }
         }
       },
+      /** hueco en el techo: rayo de luna o de sol con su mancha en el suelo, y lo que esa mancha devuelve a la sala */
+      sky(x, z, i = 3, r = 13) {
+        const w = r * 0.13;
+        kit.shaft(x, z, {
+          from: [-4.2, 10.5, -3.6],
+          w: w * 0.55,
+          w2: w,
+          c: T.moon,
+          i: i * 0.55,
+          k: 0.05,
+          gobo: { t: 3, s: 0.55 },
+        });
+        kit.lamp(x, 1.3, z, T.moon, i * 0.6, r);
+        emit.push({ x, y: 0, z, k: 1, t: 'cielo' });
+      },
       /** haz + dibujo proyectado en el suelo */
       shaft(
         x,
@@ -1591,6 +1656,43 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
           y += h;
         }
 
+        // relleno por detrás de los sillares: junto a puertas y ventanas quedaban huecos por los que se veía la nada
+        const holes = W.map((q) => [
+          q.u - q.w / 2 - 0.2,
+          q.u + q.w / 2 + 0.2,
+          q.y - 0.2,
+          q.y + q.h + 0.35,
+        ]);
+
+        if (door) {
+          holes.push([-DW - 0.1, DW + 0.1, -1, 3.45]);
+        }
+
+        const cuts = [-Lw - 0.6, Lw + 0.6, ...holes.flatMap((q) => [q[0], q[1]])].sort(
+          (a, b) => a - b,
+        );
+
+        for (let i = 0; i < cuts.length - 1; i++) {
+          const [a, b] = [cuts[i], cuts[i + 1]];
+          const hole = holes.find((q) => q[0] < (a + b) / 2 && q[1] > (a + b) / 2);
+
+          for (const [y0, y1] of hole
+            ? [
+                [-0.3, hole[2]],
+                [hole[3], H - 0.1],
+              ]
+            : [[-0.3, H - 0.1]]) {
+            if (b - a > 0.05 && y1 - y0 > 0.05) {
+              bag.add(
+                'wall',
+                new THREE.BoxGeometry(b - a, y1 - y0, 0.5),
+                wallAt(s, (a + b) / 2, (y0 + y1) / 2, 0.42),
+                { tint: 0.72 },
+              );
+            }
+          }
+        }
+
         const free = (u) =>
           !(door && Math.abs(u) < DW + 1) && !W.some((q) => Math.abs(u - q.u) < q.w / 2 + 0.75);
 
@@ -1639,6 +1741,7 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
             );
             bag.add('glow', new THREE.BoxGeometry(0.05, 0.8, 0.04), wallAt(s, u, 1.9, -0.4), {
               tint: T.rune,
+              rune: true,
               grime: false,
             });
           }
@@ -1761,7 +1864,7 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
               'glow',
               new THREE.BoxGeometry(0.07, 0.3, 0.05),
               wallAt(s, k * 0.5, 3.8, -0.52, 0, 0, k * 0.12),
-              { tint: T.rune.map((v) => v * 1.8), grime: false },
+              { tint: T.rune.map((v) => v * 1.8), rune: true, grime: false },
             );
           }
 
@@ -1888,6 +1991,8 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
     d.build?.(kit);
     busy.stop();
     dress(kit, busy.boxes, mats);
+    kit.emit = emit;
+    lightWalls(kit, busy.boxes);
 
     if (d.cut) {
       for (let i = polys.length; i--;) {
@@ -1957,8 +2062,17 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
       sites,
       gates,
       extra,
+      emit,
+      fragile: kit.fragile,
       decals,
-      light: { ext: Math.max(hx, hz) * 2 + 2, hx, hz, lamps, gobos, cols: col },
+      light: {
+        ext: Math.max(hx, hz) * 2 + 2,
+        hx,
+        hz,
+        lamps,
+        gobos,
+        cols: col.filter((c) => !c.frag),
+      },
       mask: maskTex(T, d.seed),
       pools: L.pools,
     };
@@ -1967,11 +2081,12 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
   function show(d) {
     const t0 = performance.now();
     leave();
+    room.useLand(LAND[d.act ?? 1]);
     const s = (cur = build(d));
     s.ms = performance.now() - t0;
     scene.add(s.group);
     s.group.updateMatrixWorld(true);
-    ambience.enter(d, s.light.lamps, s.col);
+
     const floors = [];
     const statics = [];
     s.group.traverse((o) => {
@@ -2010,6 +2125,8 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
       moonI: s.T.moonI,
       light: s.light,
     });
+    // con la lista viva de la sala: al romperse algo deja de cerrar el paso
+    ambience.enter(d, s.light.lamps, room.colliders, s.fragile);
     return s;
   }
 
@@ -2052,9 +2169,11 @@ export function createStage({ scene, room, renderer, CFG, ctx }) {
     },
     /** golpe fuerte en un punto: los restos saltan y los cuervos levantan vuelo */
     blast: (x, z, r = 2.4, f = 4) => ambience.blast(x, z, r, f),
+    strike: (p, r, dir, f) => ambience.breakables.strike(p.x, p.z, r, f, dir),
     ambience,
     toArena() {
       leave();
+      room.useLand('norte');
       ambience.enter(null);
       CFG.hx = CFG.hz = CFG.bounds = ctx.bounds = 19.3;
       CFG.cut = 0;

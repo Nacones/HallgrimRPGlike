@@ -126,6 +126,10 @@ export function updateProjectiles(step) {
         }
       }
 
+      if (col?.frag) {
+        room.hitProps?.(s.pos, 0.5, s.dir, 4);
+      }
+
       if (wall && !(s.shield && s.ret)) {
         if (s.shield) {
           if (s.b > 0) {

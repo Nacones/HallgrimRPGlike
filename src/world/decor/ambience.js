@@ -1,7 +1,8 @@
 // Une la vida de cada sala: animales, restos con física, hojas que caen, arena que se cuela por el techo y piezas colgadas.
 import * as THREE from 'three';
 import { LU } from '../baked-light.js';
-import { hung, swingHung } from './dressing.js';
+import { hung, pushHung, swingHung } from './dressing.js';
+import { createBreakables } from './breakables.js';
 import { createDebris } from './debris.js';
 import { createWildlife } from './wildlife.js';
 
@@ -119,15 +120,28 @@ function createTrickles(scene, S) {
   };
 }
 
-export function createAmbience(scene, S) {
+export function createAmbience(scene, S, tex) {
   const wildlife = createWildlife(scene);
   const debris = createDebris(scene);
+  const breakables = createBreakables(scene, tex);
+  let gust = 0;
+
+  /** ráfaga: hojas, telas y cadenas se apartan del golpe */
+  function blow(x, z, f) {
+    const b = S.uBl.value;
+    b[gust++ % b.length].set(x, z, S.uT.value, Math.min(1.4, f * 0.16));
+    pushHung(x, z, f);
+  }
+
   const fall = createFall(scene, S.uT);
   const trickles = createTrickles(scene, S);
   const old = new Map();
   const bodies = [];
   /** quién puede patear restos: lo pone el juego al arrancar */
   let who = () => [];
+  /** el jugador puede apagar la vida de las salas en Opciones */
+  let alive = true;
+  let last = null;
 
   return {
     set who(f) {
@@ -135,8 +149,17 @@ export function createAmbience(scene, S) {
     },
     set sfx(f) {
       debris.sfx = f;
+      breakables.sfx = f;
     },
-    enter(d, lamps, colliders) {
+    breakables,
+    enter(d, lamps, colliders, fragile) {
+      last = d && [d, lamps, colliders, fragile];
+      breakables.enter(d, fragile, colliders);
+
+      if (!alive) {
+        d = null;
+      }
+
       const land =
         d && !d.open && !d.vacio ? { 1: 'norte', 2: 'arena', 3: 'annwn' }[d.act ?? 1] : null;
       wildlife.enter(d, lamps);
@@ -145,12 +168,28 @@ export function createAmbience(scene, S) {
       trickles.enter(land, d);
       old.clear();
 
-      if (!d) {
+      if (!last) {
         hung.length = 0;
+      }
+    },
+    setAlive(v) {
+      if (v !== alive) {
+        alive = v;
+
+        if (last) {
+          wildlife.enter(v ? last[0] : null, last[1]);
+          debris.enter(v ? last[0] : null, last[2]);
+        }
       }
     },
     blast(x, z, r, f) {
       debris.blast(x, z, r, f);
+
+      if (f >= 3) {
+        breakables.strike(x, z, r * 0.8, f);
+        blow(x, z, f);
+      }
+
       wildlife.scare(x, z, r * 3);
     },
     /** todo a la vista un momento, para que la gráfica lo compile en la carga */
@@ -174,8 +213,8 @@ export function createAmbience(scene, S) {
           const vz = (e.pos.z - o.z) / dt;
           const v = Math.hypot(vx, vz);
 
-          if (v < 30) {
-            bodies.push({ x: e.pos.x, z: e.pos.z, r: 0.42, vx, vz, v });
+          if (v < 40) {
+            bodies.push({ x: e.pos.x, z: e.pos.z, r: e.radius || 0.42, vx, vz, v });
           }
 
           o.x = e.pos.x;
@@ -184,10 +223,11 @@ export function createAmbience(scene, S) {
         }
 
         debris.update(dt, bodies);
+        breakables.update(dt, bodies);
       }
 
       wildlife.update(t, dt, hero);
-      swingHung(t);
+      swingHung(t, dt, bodies);
     },
   };
 }

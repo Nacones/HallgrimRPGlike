@@ -1526,7 +1526,7 @@ export const ROOMS = {
       k.candles(1.2, 4.2, 5);
       k.candles(-9, -10.8, 9, { r: 0.6 });
       k.candles(9, -10.8, 9, { r: 0.6 });
-      k.lamp(0, 5, 0, 0xe0c890, 4, 14);
+      k.sky(0, 0, 4, 14);
       k.shaft(0, 0, {
         from: [-2, 11, -3],
         w: 1.6,
@@ -2010,10 +2010,9 @@ export const ROOMS = {
 
       for (let i = 0; i < 4; i++) {
         const [x, z] = at((i - 1.5) * 3.1, 0);
-        k.lamp(x, 2.6, z, 0xff9a4a, 4.2, 7);
+        k.candles(x, z, 6, { r: 0.3, i: 3.4 });
       }
 
-      k.lamp(11, 3.5, 11, 0xff8a44, 4, 13);
       k.candles(10.6, 10.6, 12, { r: 0.8, i: 1.6 });
       k.candles(10.8, 1, 7);
       k.candles(1, 10.8, 7);
@@ -2096,7 +2095,6 @@ export const ROOMS = {
       }
 
       k.lamp(1.2, 6.5, 1.2, 0xb9a6ff, 3.4, 12);
-      k.lamp(11, 3.5, 11, 0xff8a44, 4.5, 13);
 
       for (const [x, z] of [
         [8.6, -8.8],

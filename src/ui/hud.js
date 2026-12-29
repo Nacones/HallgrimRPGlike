@@ -9,6 +9,7 @@
 // La UI gestiona Tab (main NO debe escucharla), G (guía), Esc (cerrar) y Enter. Las teclas 1-5,
 // 6/7/8 y 0 son de main: al cambiar de clase, main llama a ui.setClass(id).
 
+import { CHOICES } from '../core/config.js';
 import { createCine } from './cinematic.js';
 import { createEncounter } from './encounter.js';
 import { keyLabel } from './glyphs.js';
@@ -36,6 +37,15 @@ const DEF = {
   volume: 0.7,
   musicVol: 0.5,
   quality: 'auto',
+  escala: 'auto',
+  texturas: 'auto',
+  sombras: 'auto',
+  bordes: 'auto',
+  oclusion: 'auto',
+  particulas: 'auto',
+  vida: true,
+  fpsMax: 'libre',
+  verFps: false,
   spawnElement: 'random',
   camDin: true,
   destellos: false,
@@ -856,8 +866,7 @@ export function createUI(opts = {}, cb = {}) {
   const valid = (k, v) =>
     typeof v === typeof DEF[k] &&
     (typeof v !== 'number' || (v >= 0 && v <= 1)) &&
-    (k !== 'padIconos' || ['auto', 'xbox', 'playstation'].includes(v)) &&
-    (k !== 'quality' || ['auto', 'baja', 'media', 'alta', 'ultra'].includes(v)) &&
+    (!CHOICES[k] || CHOICES[k].includes(v)) &&
     (k !== 'spawnElement' || v === 'random' || !!EL[v]);
   const restored = [];
 
@@ -897,6 +906,7 @@ export function createUI(opts = {}, cb = {}) {
   hudScale(state.hud ?? 0.5);
   makeTextures();
   pintarGrietas();
+  let fpsEl = null;
   const root = h('div', 'hg', document.body);
 
   // ---------- barras de enemigos (un canvas, sprites precalculados, sin sombras) ----------
@@ -2462,6 +2472,16 @@ export function createUI(opts = {}, cb = {}) {
     /** placa del héroe: { lvl, xp, stage, face } en una partida; null fuera de ella */
     plate: plate.update,
     levelUp: plate.levelUp,
+    /** contador de imágenes por segundo; 0 lo quita */
+    fps(n) {
+      if (!n && !fpsEl) {
+        return;
+      }
+
+      fpsEl ??= h('div', 'hg-fps', document.body);
+      fpsEl.hidden = !n;
+      fpsEl.textContent = Math.round(n);
+    },
     setInfo(t) {
       if (gpuLine.textContent !== t) {
         gpuLine.textContent = t;
