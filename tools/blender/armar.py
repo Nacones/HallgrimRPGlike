@@ -41,15 +41,19 @@ def montar(hid):
     for c in cad_pelo:
         cadenas.append({**c, "hueco": "pelo"})
         k += len(c["pts"]) - 1
+    telas = []
     for p in P:
-        if hasattr(p, "cad"):
+        if hasattr(p, "rejilla"):
+            p.gid = len(telas)
+            telas.append(p.rejilla)
+        elif hasattr(p, "cad"):
             inicio[id(p)] = k
             cadenas += p.cad
             k += sum(len(c["pts"]) - 1 for c in p.cad)
     total = k
     U = dict(par=[], fuente=[], luv=[], pieza=[], prio=[])
     V, F, G, MI, mats, n = [], [], [], [], [], 0
-    A = {q: [] for q in ("C", "puv", "W", "em", "srf", "suave", "pli", "capa", "tela")}
+    A = {q: [] for q in ("C", "puv", "W", "em", "srf", "suave", "pli", "capa", "tela", "cl")}
     lug = []
     for ip, p in enumerate(P):
         m, f0 = len(p.V), len(F)
@@ -58,8 +62,12 @@ def montar(hid):
         ref = getattr(p, "ref", None)
         if ref is None:
             ref = C.X[C.k.query(p.V)[1]] if p.hueco == "manos" else p.V
-        W[:, :nb] = atuendo.gemelo(ref, p.W, C.J)
-        if hasattr(p, "cad"):
+        W[:, :nb] = atuendo.gemelo(ref, getattr(p, "Wc", p.W), C.J)
+        if hasattr(p, "rejilla"):
+            A["cl"].append(np.c_[p.uv[:, :2], np.full(m, (p.gid + 1) / 255), p.suelta])
+        else:
+            A["cl"].append(np.zeros((m, 4)))
+        if hasattr(p, "cad") and not hasattr(p, "rejilla"):
             W[:, inicio[id(p)] : inicio[id(p)] + p.M.shape[1]] = p.M
         U["par"] += list(p.par)
         U["fuente"] += [q + f0 if q >= 0 else -1 for q in p.fuente] + [-1] * (len(p.F) - len(p.fuente))
@@ -94,6 +102,7 @@ def montar(hid):
         n += m
     V, lug = np.vstack(V), np.vstack(lug)
     D = {q: np.concatenate(v) for q, v in A.items()}
+    D.update(telas=telas)
     D.update(V=V, uv=U, C3=C, mech=mech, cadenas=cadenas, nb=nb, total=total, P=P, cad_pelo=cad_pelo)
     o = base.malla(hid, V + lug, F, base.limpiar("Hallgrim " + hid))
     me = o.data
@@ -119,9 +128,10 @@ def cuatro(W):
     return np.where(w > 0, o, 0).astype("u1"), np.clip(w, 0, 255).astype("u1")
 
 
-def soldar(V, N, T, W, ex, L, mascara):
+def soldar(V, N, T, W, ex, L, mascara, cl=None):
     """une esquinas iguales y devuelve los búferes de una malla"""
-    clave = np.c_[np.round(V * 1e5), np.round(N * 127), np.round(T * 65535), ex].astype(np.int64)
+    cl = np.zeros((len(V), 4)) if cl is None else cl
+    clave = np.c_[np.round(V * 1e5), np.round(N * 127), np.round(T * 65535), ex, np.round(cl * 65535)].astype(np.int64)
     _, ini, inv = np.unique(clave, axis=0, return_index=True, return_inverse=True)
     inv = inv.ravel().reshape(-1, 3)
     # orden que aprovecha la caché de la GPU: por primera aparición
@@ -133,7 +143,7 @@ def soldar(V, N, T, W, ex, L, mascara):
     sel = np.empty(len(ini), int)
     sel[orden] = ini
     si, sw = cuatro(W[sel])
-    return dict(V=V[sel], N=N[sel], T=T[sel], si=si, sw=sw, ex=ex[sel].astype("u1"), F=inv, m=mascara)
+    return dict(V=V[sel], N=N[sel], T=T[sel], si=si, sw=sw, ex=ex[sel].astype("u1"), F=inv, m=mascara, cl=cl[sel])
 
 
 def malla_ropa(o, G, D, uv, grupos=GRUPOS):
@@ -157,7 +167,7 @@ def malla_ropa(o, G, D, uv, grupos=GRUPOS):
         L = tl[t].ravel()
         v = lv[L]
         ex = np.stack([D["srf"][v], np.clip(D["em"][v] * 255, 0, 255), D["capa"][v], D["tela"][v]], 1).round().astype(int)
-        out[g] = soldar(D["V"][v], ln[L], np.stack([uv[L][:, 0], 1 - uv[L][:, 1]], 1), D["W"][v], ex, L, np.zeros(int(t.sum()), "u1"))
+        out[g] = soldar(D["V"][v], ln[L], np.stack([uv[L][:, 0], 1 - uv[L][:, 1]], 1), D["W"][v], ex, L, np.zeros(int(t.sum()), "u1"), D["cl"][v])
     return out
 
 
@@ -311,6 +321,7 @@ def empacar(mallas):
             p=poner(q), nor=poner(nn), uv=poner(np.clip(np.round(m["T"] * 65535), 0, 65535).astype("<u2")),
             si=poner(m["si"]), sw=poner(m["sw"]), ex=poner(ex), i=poner(m["F"].astype("<u4" if ancho else "<u2")),
             m=poner(m["m"]) if m["m"].any() else -1,
+            cl=poner(np.round(np.clip(m["cl"], 0, 1) * 65535).astype("<u2")) if m.get("cl") is not None and m["cl"].any() else -1,
         )
     return blob, meshes
 
@@ -328,7 +339,11 @@ def guardar(hid, mallas, D, ruta):
     C = D["C3"]
     blob, meshes = empacar(mallas)
     cad = [{**c, "pts": np.round(np.array(c["pts"]), 5).tolist()} for c in D["cadenas"]]
-    cab = dict(v=1, id=hid, rest={k: v.round(5).tolist() for k, v in C.J.items()}, ojos=C.ojos.round(5).tolist(), chains=cad, patas=patas(C), espalda=espalda(C), meshes=meshes)
+    tel = []
+    for t in D.get("telas", []):
+        si, sw = cuatro(t["W"])
+        tel.append({**{k: v for k, v in t.items() if k not in ("W", "pts")}, "pts": np.round(t["pts"], 4).reshape(-1).tolist(), "si": si.ravel().tolist(), "sw": sw.ravel().tolist()})
+    cab = dict(telas=tel, v=1, id=hid, rest={k: v.round(5).tolist() for k, v in C.J.items()}, ojos=C.ojos.round(5).tolist(), chains=cad, patas=patas(C), espalda=espalda(C), meshes=meshes)
     a, b = escribir(cab, blob, ruta)
     return {g: (m["n"], m["t"]) for g, m in meshes.items()}, a, b
 

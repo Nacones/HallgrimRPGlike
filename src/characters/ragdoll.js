@@ -11,6 +11,7 @@
 //  · mano sin arma = péndulo ligero de 10 cm con tope de 60 grados; con arma, la muñeca limita inclinación y giro del arma.
 //  · rd.push(impulse,point) empuja un cuerpo (lo despierta). rd.sever('uaR'|'head'|'spine'|...) suelta esa parte. rd.stop() termina.
 import * as THREE from 'three';
+import { CFG } from '../core/config.js';
 import { PARENT, OFF, BONES, twistForearm } from './rig.js';
 
 const N = 21;
@@ -1248,7 +1249,10 @@ export class Ragdoll {
   }
   _walls() {
     const { x, r, on, colliders: C } = this;
-    const B = this.bounds + 0.6;
+    // hasta el pie del muro: un brazo puede apoyarse en el pretil, el cuerpo no lo cruza
+    const Bx = Math.min(this.bounds, CFG.hx) + 0.3;
+    const Bz = Math.min(this.bounds, CFG.hz) + 0.3;
+    const cut = CFG.cut ? CFG.cut + 0.3 : 0;
     const cx = x[6];
     const cz = x[8];
 
@@ -1258,7 +1262,8 @@ export class Ragdoll {
       }
 
       const k = i * 3;
-      const m = B - r[i];
+      const m = Bx - r[i];
+      const mz = Bz - r[i];
 
       if (x[k] > m) {
         x[k] = m;
@@ -1266,10 +1271,19 @@ export class Ragdoll {
         x[k] = -m;
       }
 
-      if (x[k + 2] > m) {
-        x[k + 2] = m;
-      } else if (x[k + 2] < -m) {
-        x[k + 2] = -m;
+      if (x[k + 2] > mz) {
+        x[k + 2] = mz;
+      } else if (x[k + 2] < -mz) {
+        x[k + 2] = -mz;
+      }
+
+      if (cut) {
+        const d = -(x[k] + x[k + 2]) * Math.SQRT1_2 - cut + r[i];
+
+        if (d > 0) {
+          x[k] += d * Math.SQRT1_2;
+          x[k + 2] += d * Math.SQRT1_2;
+        }
       }
     }
 

@@ -1,4 +1,5 @@
 // PELEADOR generico: malla esculpida + armas + tela por cadenas + clips + ragdoll. Una clase = un `def` (heroes/<id>.js).
+import { Fabric, clothDepthMaterial, CLOTH_PARS, CLOTH_POSITION } from './fabric.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
@@ -1144,10 +1145,13 @@ export function createFighter(scene, def, model, opt = {}) {
   const skinM = mkChampion({ rim: 0.45, normalScale: 0.9, lid: def.lid });
   const legs = Array.from({ length: 8 }, () => new THREE.Vector4());
   const torso = Array.from({ length: 3 }, () => new THREE.Vector4());
+  // faldas, túnicas y capas de todos los trajes que lleve puestos
+  const fabric = new Fabric(rig, model.legs, model.back);
   const gearM = mkChampion({
     rim: 0.55,
     legs: model.legs ? legs : null,
     torso,
+    cloth: fabric.add(model),
   });
   const weaponM = mkChampion({ rim: 0.4 });
   const offhandM = model.escudo || model.armaL ? mkChampion({ rim: 0.4 }) : null;
@@ -1173,6 +1177,7 @@ export function createFighter(scene, def, model, opt = {}) {
   };
   const skinMesh = skinned(model.body, skinM);
   const gearMesh = skinned(model.gear, gearM);
+  gearMesh.customDepthMaterial = clothDepthMaterial(fabric.add(model));
 
   if (HD) {
     for (const s of 'RL') {
@@ -1456,6 +1461,8 @@ export function createFighter(scene, def, model, opt = {}) {
 
   const CHARGE = /^heavy_charge$/;
   const still = { idle: IDL };
+  let riding = 0;
+  let ride = 0;
 
   anim.additive = (O, dt) => {
     life.apply(O, dt, anim, loco);
@@ -1479,6 +1486,31 @@ export function createFighter(scene, def, model, opt = {}) {
     }
 
     def.additive?.(O, dt, f);
+
+    // montado: las piernas abrazan el lomo; de cintura para arriba, lo que mande el gesto
+    ride += (riding - ride) * (1 - Math.exp(-dt * 14));
+
+    if (ride > 0.01) {
+      const put = (k, i, x) => {
+        O[OFF[k] + i] += (x - O[OFF[k] + i]) * ride;
+      };
+
+      for (const [s, g] of [
+        ['R', -1],
+        ['L', 1],
+      ]) {
+        put('f' + s, 0, g * 0.43);
+        put('f' + s, 1, 0.3);
+        put('f' + s, 2, 0.1);
+        put('a' + s, 0, 0.15);
+        put('a' + s, 1, g * 0.3);
+      }
+
+      put('hip', 0, 0);
+      put('hip', 1, 0);
+      put('hip', 2, 0);
+    }
+
     {
       const c = anim.cur;
       still.yaw = root.rotation.y;
@@ -1714,7 +1746,12 @@ export function createFighter(scene, def, model, opt = {}) {
   function layerOf(m) {
     if (!layers.has(m)) {
       const cl = new Cloth(rig, m.chains, def.clothKinds, m.legs);
-      const mat = mkChampion({ rim: 0.55, legs: m.legs ? legs : null, torso });
+      const mat = mkChampion({
+        rim: 0.55,
+        legs: m.legs ? legs : null,
+        torso,
+        cloth: fabric.add(m),
+      });
       mat.userData.u.uBack = gearM.userData.u.uBack;
       mat.userData.u.uFwd = gearM.userData.u.uFwd;
       const mesh = skinned(
@@ -1725,6 +1762,7 @@ export function createFighter(scene, def, model, opt = {}) {
           [...rig.skeleton.boneInverses, ...cl.inverses],
         ),
       );
+      mesh.customDepthMaterial = clothDepthMaterial(fabric.add(m));
       layers.set(m, { model: m, cloth: cl, mat, mesh, tex: null });
     }
 
@@ -1810,6 +1848,8 @@ export function createFighter(scene, def, model, opt = {}) {
       l.mesh.visible = lent.has(l.model);
       l.cloth.wear((s) => s !== 'pelo' && worn.has(s) && borrowed[s] === l.model);
     }
+
+    fabric.wear((m, s) => worn.has(s) && (borrowed[s] ?? model) === m);
 
     paintLayers();
   };
@@ -2016,6 +2056,7 @@ export function createFighter(scene, def, model, opt = {}) {
     anim,
     loco,
     cloth,
+    fabric,
     CLIPS: clips,
     weapon: wp,
     env,
@@ -2150,11 +2191,13 @@ export function createFighter(scene, def, model, opt = {}) {
 
       if (cloth) {
         if (Math.hypot(root.position.x - lx, root.position.z - lz) > 2) {
+          fabric.reset();
           cloth.reset();
           layers.forEach((l) => l.cloth.reset());
         }
 
         cloth.update(dt);
+        fabric.update(dt);
         layers.forEach((l) => l.mesh.visible && l.cloth.update(dt));
 
         if (model.legs) {
@@ -2279,6 +2322,10 @@ export function createFighter(scene, def, model, opt = {}) {
       flC.set(col ?? 0xffffff);
       fl = clamp(a, 0, 1);
     },
+    /** a horcajadas sobre algo (1) o de pie (0) */
+    mount(k) {
+      riding = k;
+    },
     setDissolve(x) {
       for (const m of mats) {
         m.userData.u.uDis.value = x;
@@ -2291,6 +2338,7 @@ export function createFighter(scene, def, model, opt = {}) {
 
       if (b && !root.visible) {
         cloth.reset();
+        fabric.reset();
         rd.resetSample();
       }
 
@@ -2330,6 +2378,7 @@ export function createFighter(scene, def, model, opt = {}) {
       rd.resetSample();
       mass.reset();
       cloth?.reset();
+      fabric.reset();
       return f;
     },
     // ---- trapo
@@ -2388,6 +2437,7 @@ export function createFighter(scene, def, model, opt = {}) {
       }
 
       cloth?.reset();
+      fabric.reset();
     },
     /** estatua translucida de la pose actual. userData.setOpacity(x) la desvanece; userData.dispose() */
     ghost(color = emC) {
@@ -2412,6 +2462,7 @@ export function createFighter(scene, def, model, opt = {}) {
       const g = new THREE.Group();
       const sk = [];
       const own = new Map();
+      const frozen = [];
 
       for (const m of body) {
         if (!m.visible) {
@@ -2429,7 +2480,24 @@ export function createFighter(scene, def, model, opt = {}) {
           sk.push(s);
         }
 
-        const c = new THREE.SkinnedMesh(m.geometry, mat);
+        let paint = mat;
+        const u = m.customDepthMaterial && m.material.userData.cloth;
+
+        if (u) {
+          // la tela se queda como estaba en ese instante
+          const t = u.uCl.value.clone();
+          t.image = { ...t.image, data: t.image.data.slice() };
+          t.needsUpdate = true;
+          paint = mat.clone();
+          paint.uniforms = { ...mat.uniforms, uCl: { value: t }, uClG: u.uClG, uClS: u.uClS };
+          paint.vertexShader = GHV.replace('void main(){', CLOTH_PARS + 'void main(){').replace(
+            '#include <skinning_vertex>',
+            '#include <skinning_vertex>\nclRun();' + CLOTH_POSITION,
+          );
+          frozen.push(paint, t);
+        }
+
+        const c = new THREE.SkinnedMesh(m.geometry, paint);
         c.frustumCulled = false;
         c.bindMode = THREE.DetachedBindMode;
         c.bind(s, new THREE.Matrix4());
@@ -2468,6 +2536,7 @@ export function createFighter(scene, def, model, opt = {}) {
         dispose() {
           g.removeFromParent();
           mat.dispose();
+          frozen.forEach((x) => x.dispose());
 
           for (const s of sk) {
             s.dispose();

@@ -133,13 +133,12 @@ export function spawnGroup(type, n = 1, el) {
     let x;
     let z;
     let k = 0;
-    const b = CFG.bounds - 1;
 
     do {
       const a = randomBetween(0, TAU);
       const r = randomBetween(4.5, 11 + n * 0.15);
-      x = clamp(player.pos.x + Math.sin(a) * r, -b, b);
-      z = clamp(player.pos.z + Math.cos(a) * r, -b, b);
+      x = clamp(player.pos.x + Math.sin(a) * r, 1 - CFG.hx, CFG.hx - 1);
+      z = clamp(player.pos.z + Math.cos(a) * r, 1 - CFG.hz, CFG.hz - 1);
     } while (
       ++k < 40 &&
       (Math.hypot(x - player.pos.x, z - player.pos.z) < 3.5 ||

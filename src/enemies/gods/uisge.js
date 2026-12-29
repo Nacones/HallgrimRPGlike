@@ -1,6 +1,7 @@
 // Each-Uisge, el Caballo del Lago. Nunca se queda quieto: embiste, cocea y se mete en una poza para salir por otra.
 // Su piel se pega a quien lo toca, y la brida es lo único que lo obliga a obedecer.
-import { player } from '../../core/state.js';
+import { game, player } from '../../core/state.js';
+import { hitStop } from '../../core/feedback.js';
 import { loadAnomaly } from '../anomaly-model.js';
 import { guide } from '../shared/guide.js';
 import { God, TAU, V, clamp, flat, pick, rnd, sgn, wrap } from './god.js';
@@ -548,7 +549,7 @@ export class Uisge extends God {
 
     this.fast = 0.9;
   }
-  /** su piel se pega: te lleva al galope hacia el agua hasta que te sueltas */
+  /** su piel se pega: galopa contigo encima. Cada combinación acertada es un golpe en el lomo, y sale la siguiente */
   *gate2() {
     this.ward = this.free = true;
     yield* this.gallop(
@@ -556,87 +557,177 @@ export class Uisge extends God {
       14,
     );
     this.sfx('jaws', this.pos, { pitch: 0.6 });
-    const order = 'Pulsa las teclas que salen, en orden, antes de llegar al agua';
-    yield* this.brief('uisge-lomo', 'Pegado a su lomo', order, 'Tres veces intentará ahogarte');
+    const order = 'Pulsa las teclas que salen, en orden, y golpéalo desde su lomo';
+    yield* this.brief(
+      'uisge-lomo',
+      'Pegado a su lomo',
+      order,
+      'Si se acaba el tiempo, te hunde en la poza',
+    );
     const novice = guide.known('uisge-lomo') < 1;
-    let free = 0;
+    const NEED = 4;
+    const ROUNDS = 6;
     const R = 8.2;
+    const ride = { dip: 0, buck: 0, v: 11 };
+    let hits = 0;
+    player.cine = { p: player.pos.clone(), ry: player.ry, run: 0 };
+    const from = player.pos.clone();
+    const go = this.run(
+      (function* (g) {
+        let u = Math.atan2(g.pos.x, g.pos.z);
+        let t = 0;
+        const o = g.pos.clone();
+        const seat = V();
 
-    for (let i = 0; i < 3; i++) {
-      this.ask(order, `Te soltaste ${free} de ${i} veces`);
-      const end = pick(POOLS.filter((q) => q !== this.lastPool));
-      this.lastPool = end;
-      const T = (novice ? 6 : 4.8) - i * 0.4;
-      const a1 = Math.atan2(end.x, end.z);
-      const a0 = a1 - 4.4;
-      const go = this.run(
-        (function* (g) {
-          let t = 0;
-          const o = g.pos.clone();
+        while (true) {
+          t += g.dt;
+          u += (ride.v / R) * g.dt;
+          const near = Math.min(1, t / 0.8);
+          const q = g.pos.clone();
+          g.pos.lerpVectors(
+            o,
+            V(Math.sin(u) * R, 0, Math.cos(u) * R),
+            near * near * (3 - 2 * near),
+          );
 
-          while (t < T + 1) {
-            t += g.dt;
-            const k = Math.min(1, t / T);
-            const u = a0 + (a1 - a0) * k;
-            const r = R + (Math.hypot(end.x, end.z) - R) * clamp((k - 0.8) / 0.2, 0, 1);
-            const p = V(Math.sin(u) * r, 0, Math.cos(u) * r);
-            const near = Math.min(1, t / 0.7);
-            const q = g.pos.clone();
-            g.pos.lerpVectors(o, p, near * near * (3 - 2 * near));
-
-            if (flat(q, g.pos) > 0.01) {
-              g.ry = Math.atan2(g.pos.x - q.x, g.pos.z - q.z);
-            }
-
-            if (player.cine) {
-              // subido al lomo, con el vaivén del galope
-              player.cine.p.set(g.pos.x, 2.42 * (S / 1.62) + Math.sin(g.t * 13) * 0.07, g.pos.z);
-              player.cine.ry = g.ry;
-            }
-
-            yield;
+          if (flat(q, g.pos) > 0.01) {
+            const to = Math.atan2(g.pos.x - q.x, g.pos.z - q.z);
+            g.ry += wrap(to - g.ry) * Math.min(1, g.dt * 9);
           }
-        })(this),
-        'monta',
+
+          g.air = -ride.dip;
+          const C = player.cine;
+
+          if (C) {
+            // sentado en el lomo de verdad: sigue al hueso, no a una altura fija
+            g.st.saddle(seat);
+            const k = Math.min(1, t / 0.45);
+            C.p.lerpVectors(from, seat, k).y += Math.sin(k * Math.PI) * 1.3;
+            C.ry = g.ry;
+          }
+
+          yield;
+        }
+      })(this),
+      'monta',
+    );
+    game.hero.mount?.(1);
+    yield 0.7;
+
+    for (let i = 0; i < ROUNDS && hits < NEED; i++) {
+      this.ask(order, `Golpes: ${hits} de ${NEED}`);
+      ride.v = 11 + i * 0.7;
+      const ok = yield* this.keys(
+        (novice ? 3 : 4) + Math.min(2, i >> 1),
+        (novice ? 5.4 : 4.4) - i * 0.18,
+        true,
       );
-      const ok = yield* this.keys(novice ? 4 : 5, T);
-      go.done = true;
-      player.pos.y = 0;
+
+      if (!player.alive) {
+        break;
+      }
 
       if (ok) {
-        free++;
-        this.sfx('guard_break', this.pos);
-        this.neigh();
-        this.A.play([
-          [0.12, P.alza, 'out'],
-          [0.6, P.alza],
-          [0.8, P.cae, 'in'],
-          [1.2, {}],
-        ]);
-        player.pos.set(this.pos.x, 0, this.pos.z);
-        player.push.add(this.pos.clone().normalize().multiplyScalar(-9));
-        player.iframes = Math.max(player.iframes || 0, 0.8);
-        yield 1;
+        hits++;
+        yield* this.lomazo(ride);
       } else {
-        this.splash(this.pos, 1.3);
-        player.pos.set(this.pos.x, 0, this.pos.z);
-        player.push.add(this.pos.clone().normalize().multiplyScalar(-12));
-        this.smite(novice ? 0.16 : 0.32);
-        yield 0.9;
+        yield* this.chapuzon(ride, novice);
       }
     }
 
+    go.done = true;
+    game.hero.mount?.(0);
+    this.air = 0;
+    const land = this.keep(this.pos.clone().multiplyScalar(0.55), 1).setY(0);
+    const won = hits >= NEED;
+
+    if (won) {
+      this.neigh();
+      this.A.play([
+        [0.12, P.alza, 'out'],
+        [0.7, P.alza],
+        [0.9, P.cae, 'in'],
+        [1.3, {}],
+      ]);
+    }
+
+    // baja de un salto, con el caballo ya vencido
+    if (player.cine) {
+      const a = player.cine.p.clone();
+      let t = 0;
+
+      while (t < 0.5) {
+        t += this.dt;
+        const k = Math.min(1, t / 0.5);
+        player.cine.p.lerpVectors(a, land, k).y += Math.sin(k * Math.PI) * 0.9;
+        yield;
+      }
+    }
+
+    this.freePlayer();
+    player.pos.copy(land);
+    player.iframes = Math.max(player.iframes || 0, 0.8);
     this.ward = this.free = false;
 
-    if (free >= 2) {
+    if (won) {
       this.win('Se quedó sin aire antes que tú: ¡golpéalo!');
       yield* this.open(7);
     } else {
-      this.verdict(false, `Te soltaste ${free} de 3 veces; hacían falta 2`);
+      this.verdict(false, `Le diste ${hits} golpes; hacían falta ${NEED}`);
       yield 0.8;
     }
 
     this.fast = 0.8;
+  }
+  /** golpe desde el lomo: no te bajas, él lo acusa y sigue galopando */
+  *lomazo(ride) {
+    const h = game.hero;
+    h.play?.('heavy', { speed: 1.7, fade: 0.06 });
+    yield 0.26;
+    const p = this.st.at('cuello0', V());
+    this.ward = false;
+    this.hit({ dmg: this.maxHp * 0.03, heavy: true, stagger: 1 });
+    this.ward = true;
+    hitStop(0.07);
+    this.sfx('hit_heavy', p, { pitch: 0.8 });
+    this.sfx('guard_break', p, { vol: 0.6 });
+    this.ctx.fx.burst('blood', p, null, 1.6);
+    this.ctx.fx.burst('sparks', p, null, 1.4);
+    this.ctx.fx.nova(this.pos.clone().setY(0.05), { element: 'luz', r: 3.6, dur: 0.35 });
+    this.ctx.shake(0.45);
+    this.neigh(0.8);
+    this.A.play([
+      [0.1, { ...P.golpe, rear: 0.12 }, 'out'],
+      [0.3, { ...P.golpe, rear: 0.12 }],
+      [0.6, {}],
+    ]);
+    ride.v *= 0.8;
+    yield 0.42;
+  }
+  /** falló la combinación: te mete en el agua, pero sigues agarrado */
+  *chapuzon(ride, novice) {
+    this.neigh();
+    this.splash(this.pos, 1.3);
+    let t = 0;
+
+    while (t < 0.8) {
+      t += this.dt;
+      ride.dip = Math.sin(Math.min(1, t / 0.8) * Math.PI) * 2.2;
+      yield;
+    }
+
+    ride.dip = 0;
+    this.splash(this.pos, 1.1);
+    // en plena escena no se recibe daño: se cuenta fuera de ella
+    const scene = player.cine;
+    player.cine = null;
+    this.smite(novice ? 0.14 : 0.26);
+
+    if (player.alive) {
+      player.cine = scene;
+    }
+
+    yield 0.3;
   }
   hit(h = {}) {
     if (this.counter === 'espera' && h.stagger !== 0) {
@@ -667,6 +758,8 @@ export class Uisge extends God {
   }
   onStop() {
     this.ward = this.free = false;
+    this.air = this.state === 'spawn' ? this.air : 0;
+    game.hero?.mount?.(0);
     this.counter = null;
     this.glowB = 0;
     guide.unpoint('sale');

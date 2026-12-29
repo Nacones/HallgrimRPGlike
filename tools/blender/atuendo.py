@@ -439,11 +439,31 @@ def tela(nombre, f, cols, filas, cadenas, pts, padre, tipo, hueco, cierra=False,
             np.add.at(M, (np.arange(n), i * (pts - 1) + j), wi * wj)
     p.M, p.cad, p.hueco, p.angulo = M, cad, hueco, 180
     p.W = np.zeros((n, len(HUESOS)))
+    if tipo in ("skirt", "robe", "cape"):
+        # faldas, túnicas y capas: el juego simula una rejilla gruesa y esta malla la sigue con todos sus pliegues
+        largo = float(np.linalg.norm(np.array(cad[0]["pts"][-1]) - cad[0]["pts"][0]))
+        nc = cols_rejilla(g, cierra, 0.095)
+        nf_ = max(4, int(round(largo / 0.095)) + 1)
+        R = [[[float(np.asarray(q)) for q in g(np.array(i / (nc if cierra else nc - 1)), np.array(j / (nf_ - 1)))] for i in range(nc)] for j in range(nf_)]
+        p.rejilla = dict(n=nombre, kind=tipo, hueco=hueco, cierra=bool(cierra), cols=nc, filas=nf_, largo=largo, padre=padre, nivel=0, pts=np.array(R))
+        k = 1 - sm(0.015, 0.11, uv[:, 1] * largo)
+        p.suelta = 1 - k
+        p.Wc = np.zeros((n, len(HUESOS)))
+        p.Wc[:, HUESOS.index(padre)] = 1
+        p.rejilla["W"] = np.tile(np.eye(len(HUESOS))[HUESOS.index(padre)], (nc * 2, 1))
     if rig:  # la cintura va cosida al cuerpo
         k = (1 - sm(0, rig, uv[:, 1]))[:, None]
         p.M = M * (1 - k)
         p.W[:, HUESOS.index(padre)] = k[:, 0]
     return p
+
+
+def cols_rejilla(g, cierra, paso):
+    """columnas de la rejilla para que cada celda mida más o menos `paso` a media altura"""
+    u = np.linspace(0, 1, 60)
+    P = np.stack([np.broadcast_to(q, u.shape) for q in g(u, np.full(60, 0.7))], -1)
+    L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
+    return int(np.clip(round(L / paso), 10, 20)) if cierra else int(np.clip(round(L / paso) + 1, 3, 11))
 
 
 def talle(C, V):
@@ -464,6 +484,8 @@ def talle(C, V):
 def nivel(p, n):
     """qué tela va por fuera: 0 la de abajo, 1 la de encima, 2 la capa"""
     p.nivel = n
+    if hasattr(p, "rejilla"):
+        p.rejilla["nivel"] = n
     for c in p.cad:
         c["nivel"] = n
     return p
@@ -525,6 +547,8 @@ def falda(C, nombre, y0, y1, hueco, a0=np.pi, arco=TAU, vuelo=0.10, sale=0.012, 
     # la cinturilla está cosida al talle: se dobla y gira con él, y suelta poco a poco
     k = (1 - sm(0.03, 0.26, p.uv[:, 1]))[:, None]
     p.M, p.W = p.M * (1 - k), talle(C, p.V) * k
+    p.Wc = talle(C, p.V)
+    p.rejilla["W"] = talle(C, p.rejilla["pts"][:2].reshape(-1, 3))
     if cierra:  # la piel de la cadera nunca se ve bajo la cinturilla
         p.cubre = (C.brazo < 0.1) & (np.abs(C.X[:, 0]) < 0.32) & (C.X[:, 1] < y0 - 0.012) & (C.X[:, 1] > y0 - (0.36 if y1 < 0.3 else 0.16))
     return p
@@ -1166,6 +1190,9 @@ def brujo(C):
     P += poner("pies", greba(C, "mosaico", heroes.TURQUESA))
     P += con_ribete(C, "manos", C.cascara(C.c_brazo(1.35, 1.98), 0.006, 3, tenso=15).de("cuero", (0.25, 0.035, 0.025), dibujo=("greca", 1.0, 1.4, 4)), 0.004, "oro", heroes.ORO)
     P += poner("manto", capa(C, "c", 0.14, ancho=0.42, vuelo=0.15, alto=0.01, extra=[p for p in P if hasattr(p, "cad")]).de("tela", (0.045, 0.05, 0.07), dibujo="cenefa_mexica"))
+    import conjuntos
+
+    P += conjuntos.mascara(C, "mosaico")
     return P
 
 

@@ -1,4 +1,5 @@
 // ÓSK, el Astrónomo Ciego (jefe). Su velo estelar se rompe pisando los sellos del suelo en el orden que muestran las estrellas sobre su cabeza.
+import { keepInside } from '../../core/area.js';
 import { BOSSES } from '../../data/bosses-data.js';
 import { K, V3, rnd } from '../shared/foe-kit.js';
 
@@ -215,15 +216,13 @@ const clips = {
 
 const far = (e, ctx) => {
   const p = ctx.player.pos;
-  const B = (ctx.bounds || 19) - 3;
   let b = null;
   let s = -1;
 
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * TAU + rnd(0, 0.5);
     const r = rnd(8, 11);
-    const x = Math.max(-B, Math.min(B, p.x + Math.sin(a) * r));
-    const z = Math.max(-B, Math.min(B, p.z + Math.cos(a) * r));
+    const { x, z } = keepInside({ x: p.x + Math.sin(a) * r, z: p.z + Math.cos(a) * r }, 1.5);
     const d = Math.hypot(x - p.x, z - p.z);
 
     if (d > s) {
@@ -395,9 +394,7 @@ export default {
               c = V3(c.x + Math.sin(a) * 2.7, 0, c.z + Math.cos(a) * 2.7);
             }
 
-            const B = (ctx.bounds || 19) - 0.8;
-            c.x = Math.max(-B, Math.min(B, c.x));
-            c.z = Math.max(-B, Math.min(B, c.z));
+            keepInside(c, 0.8);
             const p = c.clone();
             e.fall(p, {
               delay: 0.95,

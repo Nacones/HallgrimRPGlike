@@ -4,7 +4,7 @@ Cada entrada devuelve (prendas, adornos): las prendas nacen del cuerpo; los ador
 
 import heroes
 import numpy as np
-from atuendo import TAU, bota, bufanda, capa, con_ribete, cordones, correas, diadema, falda, greba, mechones, plumas, poner, ribete, ruido, sandalia, sm
+from atuendo import HUESOS, TAU, bota, bufanda, capa, con_ribete, cordones, correas, diadema, falda, greba, mechones, plumas, poner, ribete, ruido, sandalia, sm
 from heroes import ACERO, BRONCE, HIERRO_OSCURO, HUESO, JADE, LAPIS, OBSIDIANA, ORO, ORO_VIEJO, TURQUESA, escultura, laminas, ovalo
 from piezas import Pieza, anillo, barril, curva, disco, esfera, extruir, hoja, media_luna, pluma, torno, tubo, unit, vec
 
@@ -28,6 +28,27 @@ def de_base(H, hid, cual, pinta=None):
 
 def cabeza(p):
     return p.hueso == "head"
+
+
+def mascara(C, nombre, sube=0.0, fuera=0.0, giro=0.0, escala=1.0):
+    """máscara esculpida (mascaras.py) puesta en la cara de este cuerpo"""
+    import mascaras
+
+    cen = C.ojos[:, :3].mean(0)
+    # los ojos esculpidos están a 33 mm del centro: se ajusta el ancho a los de esta cara
+    k = escala * np.clip(np.abs(C.ojos[:, 0]).mean() / 0.0335, 0.96, 1.04)
+    out = []
+    for v, f, col, mat in mascaras.partes(nombre):
+        uv = np.c_[v[:, 0] / 0.2 + 0.5, v[:, 1] / 0.3 + 0.5]
+        p = Pieza(v.copy(), f, uv).escalar(k)
+        if giro:
+            p.girar((1, 0, 0), giro)
+        p.mover(cen[0], cen[1] + sube, cen[2] - 0.002 + fuera).de(mat, (1, 1, 1), em=0.9 if mat == "brillo" else 0.0)
+        p.col = col
+        p.W = np.zeros((len(v), len(HUESOS)))
+        p.W[:, HUESOS.index("head")] = 1
+        out.append(p)
+    return poner("cabeza", *out)
 
 
 def cinto(p):
@@ -125,17 +146,12 @@ def guerrero_3(C, H):
     P += poner("pies", C.cascara(np.where(np.abs(X[:, 0]) < 0.36, 0.085 - np.abs(X[:, 1] - 0.36), -1), 0.014, 3, 0, 4, lobo).de("pelo_lobo", (0.14, 0.12, 0.10)))
     P += poner("pies", mechones(C, P[-1], 420, 0.07, 0.026, "pelo_lobo", pelaje, None, 3, filas=4))
     P += brazales(C, "cuero", (0.19, 0.09, 0.05), 1.05, 2.0, ("nudo_ancho", 1.0, 1.4, 6))
-    P += capucha(C, "pelo_lobo", (0.14, 0.12, 0.10), pelo=260)
+    P += capucha(C, "pelo_lobo", (0.14, 0.12, 0.10), pelo=160)
+    M = mascara(C, "lobo")
+    cz, cy = C.ojos[0, 2], C.ojos[0, 1]
+    P += M
+    P += poner("cabeza", mechones(C, M[0], 420, 0.075, 0.026, "pelo_lobo", pelaje, lambda c: (c[:, 2] < cz + 0.02) * (c[:, 1] < cy + 0.17) * (0.4 + (c[:, 1] < cy + 0.06)), 11, filas=4))
     A = de_base(H, "guerrero", lambda p: cinto(p) or p.hueso == "hips" or p.hueso == "chest" or p.hueso in ("uaL", "uaR"))
-    L = escultura("lobo").girar((1, 0, 0), 0.22).escalar([1.62, 1.42, 1.28]).mover(0, 1.915, -0.005)
-    A.append(L.de("pelo_lobo", (0.26, 0.23, 0.20), "head"))
-    for s in (1, -1):
-        A.append(esfera((s * 0.052, 1.965, 0.105), (0.0085, 0.0085, 0.008), 10, 7).de("brillo", (0.75, 0.30, 0.05), "head", em=0.8))
-        # colmillos que enmarcan la frente
-        for k in range(4):
-            a = 0.18 + k * 0.26
-            o = vec(s * np.sin(a) * 0.098, 1.868, 0.02 + np.cos(a) * 0.118)
-            A.append(tubo(curva([o, o + vec(0, -0.018, 0.004), o + vec(0, -0.036 + 0.004 * k, 0.0)], 6), np.linspace(0.0062, 0.0010, 6), 7).de("hueso", HUESO, "head"))
     for i in range(9):  # collar de garras
         a = (i - 4) * 0.17
         o = vec(np.sin(a) * 0.125, 1.44 + 0.05 * abs(np.sin(a)) * 2, 0.135 + 0.03 * np.cos(a))
@@ -235,18 +251,7 @@ def sacerdote_2(C, H):
     P += brazales(C, "oro", ORO, 1.12, 1.95, "bandas", 0.008)
     P += poner("manto", capa(C, "c", 0.12, ancho=0.42, vuelo=0.20, sale=0.036, alto=0.012, extra=vestida(P)).de("lino", noche, dibujo="cenefa_egipcia"))
     A = de_base(H, "sacerdote", lambda p: p.mat == "nemes" or cinto(p) or p.hueso in ("hips", "chest"), lambda p: {"nemes": ("nemes", (0.20, 0.16, 0.10)), "lino": ("lino", noche)}.get(p.mat))
-    # chacal: máscara negra de hocico largo y orejas altas
-    e = vec(0, 1.800, 0.138)
-    m = escultura("zorro").escalar([1.12, 1.08, 1.05])
-    z0 = np.percentile(m.V[:, 2], 70)
-    m.V[:, 2] = np.where(m.V[:, 2] > z0, z0 + (m.V[:, 2] - z0) * 1.55, m.V[:, 2])
-    A.append(m.mover(*e).de("laca", NEGRO, "head"))
-    for s in (1, -1):
-        A.append(tubo(curva([e + vec(s * 0.018, 0.012, 0.052), e + vec(s * 0.040, 0.016, 0.040), e + vec(s * 0.064, 0.010, 0.010), e + vec(s * 0.080, -0.014, -0.022)], 10), np.linspace(0.0030, 0.0020, 10), 6).de("oro", ORO, "head"))
-        A.append(esfera(e + vec(s * 0.034, 0.004, 0.040), (0.0105, 0.0065, 0.006), 12, 7).de("brillo", (0.95, 0.55, 0.10), "head", em=0.9))
-        b = e + vec(s * 0.052, 0.085, -0.030)
-        for w, col, mm, dz in ((0.034, NEGRO, "laca", 0.0), (0.020, ORO, "oro", 0.006)):
-            A.append(hoja(b + vec(0, 0, dz), (s * 0.16, 1.0, -0.10), (s * 0.12, 0.1, 1), 0.205 - 0.05 * (dz > 0), w * 1.7).de(mm, col, "head"))
+    P += mascara(C, "chacal")
     A.append(torno([(0.050, -0.006), (0.056, 0.0), (0.050, 0.006)], 28).girar((1, 0, 0), np.pi / 2).mover(0, 1.915, 0.075).de("oro", ORO, "head", dibujo="rayos"))
     A.append(esfera((0, 1.915, 0.075), (0.030, 0.030, 0.010), 20, 10).de("brillo", (0.95, 0.42, 0.08), "head", em=0.7))
     return P, A
@@ -296,18 +301,10 @@ def brujo_2(C, H):
     P += poner("manto", capa(C, "c", 0.30, ancho=0.40, vuelo=0.15, alto=0.01, extra=vestida(P)).de("pelo_lobo", piel_, dibujo="jaguar"))
     P += capucha(C, "pelo_lobo", piel_, "jaguar")
     A = de_base(H, "brujo", lambda p: p.hueso in ("chest", "hips") or cinto(p) or p.hueso in ("laL", "laR"))
-    # cabeza de jaguar a modo de yelmo: el rostro asoma bajo las fauces
-    L = escultura("lobo").escalar([1.66, 1.45, 1.10]).mover(0, 1.990, -0.005)
-    L.uv = np.c_[L.V[:, 0] * 6 + 0.5, L.V[:, 2] * 6 + L.V[:, 1] * 3]
-    A.append(L.de("pelo_lobo", piel_, "head", dibujo="jaguar"))
+    # yelmo de jaguar: el rostro asoma en las fauces
+    P += mascara(C, "jaguar")
     for s in (1, -1):
-        A.append(esfera((s * 0.052, 2.033, 0.090), (0.0105, 0.0095, 0.009), 12, 8).de("jade", JADE, "head"))
-        A.append(esfera((s * 0.054, 2.034, 0.098), (0.0045, 0.0055, 0.004), 10, 6).de("brillo", (0.55, 0.12, 0.95), "head", em=1.0))
         A.append(disco(0.032, 0.018, 26).girar((0, 0, 1), -s * np.pi / 2).mover(s * 0.108, 1.80, 0.045).de("oro", ORO, "head", dibujo="rayos"))
-        for k in range(3):
-            a = 0.22 + k * 0.30
-            o = vec(s * np.sin(a) * 0.100, 1.940, 0.015 + np.cos(a) * 0.122)
-            A.append(tubo(curva([o, o + vec(0, -0.022, 0.004), o + vec(0, -0.046 + 0.010 * k, 0.0)], 6), np.linspace(0.0075, 0.0012, 6), 7).de("hueso", (0.80, 0.74, 0.60), "head"))
     for n, l, w, col, dz in ((13, 0.34, 0.036, (0.015, 0.20, 0.085), -0.060), (11, 0.20, 0.034, (0.42, 0.03, 0.022), -0.040), (9, 0.11, 0.03, (0.72, 0.62, 0.42), -0.022)):
         for i in range(n):
             a = (i / (n - 1) - 0.5) * 2.1
@@ -339,6 +336,7 @@ def brujo_3(C, H):
     P += poner("pies", greba(C, "hueso", (0.72, 0.66, 0.52)))
     P += con_ribete(C, "manos", C.cascara(C.c_brazo(1.12, 1.98), 0.006, 3, tenso=15).de("cuero", osc), 0.004, "hueso", HUESO)
     P += poner("manto", capa(C, "c", 0.10, ancho=0.42, vuelo=0.17, alto=0.01, extra=vestida(P), corte=lambda u: 0.14 + 0.09 * np.abs(np.sin(u * 17)) + 0.03 * np.sin(u * 55)).de("tela", osc))
+    P += mascara(C, "mictlan")
     A = de_base(H, "brujo", lambda p: (cabeza(p) and p.mat != "pluma") or cinto(p) or (p.hueso == "hips" and p.mat == "hueso"), lambda p: {"mosaico": ("hueso", (0.78, 0.72, 0.58)), "oro": ("hueso", (0.66, 0.58, 0.42)), "turquesa": ("obsidiana", OBSIDIANA), "jade": ("obsidiana", OBSIDIANA), "cuero": ("cuero", NEGRO)}.get(p.mat))
     for n, l, w, col, dz, ab in ((23, 0.40, 0.036, NEGRO, -0.035, 1.62), (19, 0.25, 0.034, (0.74, 0.70, 0.62), -0.015, 1.52), (15, 0.13, 0.032, (0.30, 0.02, 0.02), 0.006, 1.36)):
         for i in range(n):
@@ -394,22 +392,7 @@ def picaro_2(C, H):
             p.col = (0.04, 0.03, 0.035)
     A += sode(laca, (0.05, 0.035, 0.035))
     A.append(barril((0, 0, 0), 1.004, 1.050, 0.176, 0.140, None, 44, 4, 0.012).de("tela", (0.05, 0.035, 0.04), "cuerpo"))
-    # máscara de oni
-    e = vec(0, 1.735, 0.098)
-    m = escultura("zorro").escalar([1.10, 0.94, 0.62]).mover(*e)
-    y0 = np.percentile(m.V[:, 1], 80)
-    m.V[:, 1] = np.where(m.V[:, 1] > y0, y0 + (m.V[:, 1] - y0) * 0.16, m.V[:, 1])
-    A.append(m.de("laca", (0.42, 0.028, 0.018), "head"))
-    for s in (1, -1):
-        b = e + vec(s * 0.046, 0.070, 0.004)
-        A.append(tubo(curva([b, b + vec(s * 0.030, 0.045, 0.016), b + vec(s * 0.042, 0.105, 0.004), b + vec(s * 0.026, 0.165, -0.024)], 14), np.linspace(0.0165, 0.0022, 14), 10).de("hueso", (0.62, 0.54, 0.40), "head"))
-        A.append(anillo(0.0165, 0.0042, 18, 7).mover(*(b + vec(s * 0.003, 0.006, 0.002))).de("oro", ORO, "head"))
-        A.append(tubo(curva([e + vec(s * 0.012, 0.030, 0.046), e + vec(s * 0.036, 0.044, 0.036), e + vec(s * 0.066, 0.036, 0.006)], 8), np.linspace(0.0095, 0.0040, 8), 7).de("laca", (0.30, 0.018, 0.012), "head"))
-        A.append(esfera(e + vec(s * 0.034, 0.008, 0.033), (0.0115, 0.0070, 0.006), 12, 7).de("brillo", (0.95, 0.62, 0.10), "head", em=1.0))
-        for k, (x, h, up_) in enumerate(((0.024, 0.032, 1), (0.038, 0.020, -1))):
-            o = e + vec(s * x, -0.050, 0.044 - 0.006 * k)
-            A.append(tubo(curva([o, o + vec(s * 0.003, up_ * h * 0.6, 0.006), o + vec(s * 0.001, up_ * h, 0.002)], 6), np.linspace(0.0055, 0.0009, 6), 7).de("oro", ORO, "head"))
-    A.append(extruir([(-0.036, -0.007), (0, -0.011), (0.036, -0.007), (0.036, 0.006), (0, 0.003), (-0.036, 0.006)], 0.010, 0.003).mover(0, e[1] - 0.050, e[2] + 0.036).de("laca", NEGRO, "head"))
+    P += mascara(C, "oni")
     return P, A
 
 
@@ -428,17 +411,7 @@ def picaro_3(C, H):
     P += poner("pies", greba(C, "madera", (0.14, 0.08, 0.05), "bandas"))
     P += brazales(C, "tela", (0.055, 0.045, 0.085), 1.05, 2.02, None, 0.006, ("tela", (0.40, 0.03, 0.03)))
     A = de_base(H, "picaro", lambda p: p.mat in ("soga", "papel"))
-    e = vec(0, 1.735, 0.098)
-    m = escultura("zorro").escalar([1.08, 0.94, 0.58]).mover(*e)
-    y0 = np.percentile(m.V[:, 1], 80)
-    m.V[:, 1] = np.where(m.V[:, 1] > y0, y0 + (m.V[:, 1] - y0) * 0.14, m.V[:, 1])
-    A.append(m.de("laca", (0.40, 0.030, 0.020), "head"))
-    A.append(tubo(curva([e + vec(0, -0.004, 0.030), e + vec(0, -0.004, 0.085), e + vec(0, 0.004, 0.150), e + vec(0, 0.010, 0.186)], 12), np.r_[0.0185, 0.0165, np.linspace(0.0155, 0.0125, 8), 0.0095, 0.004], 12).de("laca", (0.42, 0.032, 0.020), "head"))
-    for s in (1, -1):
-        for k in range(6):  # cejas y barba blancas
-            o = e + vec(s * (0.014 + 0.008 * k), 0.036 + 0.004 * k, 0.040 - 0.004 * k)
-            A.append(tubo(curva([o, o + vec(s * 0.020, 0.016, 0.004), o + vec(s * 0.046, 0.020, -0.010)], 6), np.linspace(0.0050, 0.0010, 6), 6).de("pelo_lobo", (0.72, 0.70, 0.64), "head"))
-        A.append(esfera(e + vec(s * 0.034, 0.010, 0.030), (0.0105, 0.0065, 0.006), 12, 7).de("brillo", (0.55, 0.85, 0.10), "head", em=1.0))
+    P += mascara(C, "tengu")
     A.append(torno([(0.001, 0.034), (0.020, 0.034), (0.026, 0.028), (0.028, 0.0), (0.030, -0.004)], 6).mover(0, 1.850, 0.075).de("laca", NEGRO, "head"))
     for s in (1, -1):
         A.append(tubo(curva([vec(s * 0.024, 1.848, 0.075), vec(s * 0.082, 1.820, 0.030), vec(s * 0.080, 1.79, -0.060), vec(0, 1.785, -0.098)], 12), 0.0032, 6).de("tela", (0.40, 0.03, 0.03), "head"))

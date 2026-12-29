@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { DQ_GLSL, DQ_NOR, DQ_POS } from './rig.js';
 import { RIM_LIGHT, SKIN_LIGHT } from './skin-light.js';
+import { CLOTH_NORMAL, CLOTH_PARS, CLOTH_POSITION } from './fabric.js';
 import { BLANK } from './champion-assets.js';
 
 const NOISE = `
@@ -39,6 +40,7 @@ export function championMaterial({
   lid = 0x9a6a50,
   legs = null,
   torso = null,
+  cloth = null,
 } = {}) {
   const m = new THREE.MeshPhysicalMaterial({
     map: BLANK.color,
@@ -71,6 +73,8 @@ export function championMaterial({
     uLidC: { value: new THREE.Color(lid) },
   });
 
+  m.userData.cloth = cloth;
+
   if (legs) {
     u.uLeg = { value: legs };
     /** x, z: hacia dónde mira la cadera · z: su centro en reposo */
@@ -80,18 +84,25 @@ export function championMaterial({
   }
 
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u);
+    Object.assign(s.uniforms, u, cloth);
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
         '#include <common>\nattribute vec4 sup;varying vec3 vP;flat varying vec3 vS;' +
           DQ_GLSL +
-          (legs ? LEG_PARS : ''),
+          (legs ? LEG_PARS : '') +
+          (cloth ? CLOTH_PARS : ''),
       )
-      .replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\n' + DQ_NOR)
+      .replace(
+        '#include <skinnormal_vertex>',
+        '#include <skinnormal_vertex>\n' + DQ_NOR + (cloth ? CLOTH_NORMAL : ''),
+      )
       .replace(
         '#include <skinning_vertex>',
-        '#include <skinning_vertex>\n' + DQ_POS + (legs ? LEG_PUSH : ''),
+        '#include <skinning_vertex>\n' +
+          DQ_POS +
+          (cloth ? CLOTH_POSITION : '') +
+          (legs ? LEG_PUSH : ''),
       )
       .replace('#include <project_vertex>', '#include <project_vertex>\n' + (legs ? LAYER : ''))
       .replace(
@@ -144,7 +155,7 @@ if(uDis>0.)totalEmissiveRadiance+=vec3(1.,.35,.08)*4.*smoothstep(.06,0.,dN-uDis)
       );
   };
 
-  m.customProgramCacheKey = () => (legs ? 'champion12l' : 'champion5');
+  m.customProgramCacheKey = () => 'champion13' + (legs ? 'l' : '') + (cloth ? 'c' : '');
 
   /** cambia los mapas sin recompilar */
   m.userData.setMaps = (t) => {

@@ -1,8 +1,9 @@
 // Campeones hechos en Blender: geometría (public/campeones/<id>.bin) y texturas PBR, con una sola copia en memoria.
 import * as THREE from 'three';
+import { bindCloth } from './fabric.js';
 
 const BASE = `${import.meta.env?.BASE_URL ?? './'}campeones/`;
-const VERSION = '15';
+const VERSION = '16';
 /** objetos con malla y texturas propias, comunes a los tres conjuntos de un campeón */
 const EXTRA = { cazador: 'arco' };
 
@@ -55,6 +56,12 @@ function parseMesh(buffer, start, m) {
   g.setAttribute('skinIndex', attr(Uint8Array, m.si, 4, false));
   g.setAttribute('skinWeight', attr(Uint8Array, m.sw, 4, true));
   g.setAttribute('sup', attr(Uint8Array, m.ex, 4, false));
+  g.setAttribute(
+    'cl',
+    m.cl >= 0
+      ? attr(Uint16Array, m.cl, 4, true)
+      : new THREE.BufferAttribute(new Uint16Array(m.n * 4), 4, true),
+  );
   const Index = m.w ? Uint32Array : Uint16Array;
   g.setIndex(new THREE.BufferAttribute(new Index(buffer, start + m.i, m.t * 3), 1));
   const mask = m.m < 0 ? null : new Uint8Array(buffer, start + m.m, m.t);
@@ -68,7 +75,7 @@ function mergeGear(meshes) {
   const tris = list.reduce((s, [m]) => s + m.geometry.index.count / 3, 0);
   const g = new THREE.BufferGeometry();
 
-  for (const name of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight', 'sup']) {
+  for (const name of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight', 'sup', 'cl']) {
     const a0 = list[0][0].geometry.attributes[name];
     const out = new a0.array.constructor(total * a0.itemSize);
     let o = 0;
@@ -138,6 +145,9 @@ export function loadChampion(id) {
 
     const [{ head, meshes }, extra] = await Promise.all([readMeshes(id), extras[skin]]);
     const { cuerpo, armaR, armaL, escudo } = meshes;
+    const gear = mergeGear(meshes);
+    const fabrics = head.telas || [];
+    bindCloth(gear.geometry, fabrics);
     return {
       id,
       skin,
@@ -147,7 +157,8 @@ export function loadChampion(id) {
       legs: head.patas,
       back: head.espalda,
       body: cuerpo,
-      gear: mergeGear(meshes),
+      gear,
+      fabrics,
       armaR,
       armaL,
       escudo,

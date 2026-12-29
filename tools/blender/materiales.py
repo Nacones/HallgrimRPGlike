@@ -9,9 +9,9 @@ import patrones
 B = dict(srf=0, metal=0.0, rug=0.7, rug_var=0.12, var=0.25, esc=22, grano=None, alt=0.0006, desg=None, desg_k=0.7, desg_m=None, suc=0.6, suc_c=(0.02, 0.015, 0.011))
 M = {
     "piel": dict(srf=1, rug=0.52, rug_var=0.10, var=0.16, esc=30, grano="poros", alt=0.00035, suc=0.35, suc_c=(0.09, 0.025, 0.015)),
-    "tela": dict(srf=4, rug=0.92, rug_var=0.05, var=0.35, esc=16, grano="trama", alt=0.0006, desg=(0.32, 0.29, 0.25), desg_k=0.35),
-    "lana": dict(srf=4, rug=0.95, rug_var=0.04, var=0.4, esc=14, grano="trama", alt=0.0009, desg=(0.30, 0.26, 0.21), desg_k=0.3, suc=0.7, suc_c=(0.05, 0.035, 0.02)),
-    "lino": dict(srf=4, rug=0.86, rug_var=0.06, var=0.18, esc=12, grano="trama_fina", alt=0.0004, suc=0.55, suc_c=(0.10, 0.07, 0.04)),
+    "tela": dict(srf=4, rug=0.84, rug_var=0.07, var=0.20, esc=11, grano="trama", alt=0.0006, desg=(0.32, 0.29, 0.25), desg_k=0.35),
+    "lana": dict(srf=4, rug=0.92, rug_var=0.05, var=0.24, esc=10, grano="trama", alt=0.0009, desg=(0.30, 0.26, 0.21), desg_k=0.3, suc=0.7, suc_c=(0.05, 0.035, 0.02)),
+    "lino": dict(srf=4, rug=0.76, rug_var=0.08, var=0.10, esc=9, grano="trama_fina", alt=0.0004, suc=0.55, suc_c=(0.10, 0.07, 0.04)),
     "cuero": dict(srf=2, rug=0.58, rug_var=0.2, var=0.45, esc=18, grano="cuero", alt=0.0009, desg=(0.42, 0.26, 0.14), desg_k=0.65, desg_m=0),
     "hierro": dict(srf=3, metal=1.0, rug=0.44, rug_var=0.1, var=0.14, esc=26, grano="rayones", alt=0.0005, desg=(0.80, 0.81, 0.83), desg_k=0.85, suc=0.75, suc_c=(0.10, 0.045, 0.02), oxido=0.16),
     "acero": dict(srf=3, metal=1.0, rug=0.24, rug_var=0.06, var=0.08, esc=30, grano="rayones", alt=0.00025, desg=(0.92, 0.93, 0.95), desg_k=0.8, suc=0.6, suc_c=(0.09, 0.05, 0.03), oxido=0.03),
@@ -24,6 +24,8 @@ M = {
     "jade": dict(srf=7, rug=0.2, rug_var=0.1, var=0.6, esc=45, grano="liso", desg=(0.25, 0.55, 0.36), desg_k=0.4),
     "turquesa": dict(srf=7, rug=0.34, rug_var=0.12, var=0.4, esc=50, grano="grietas", alt=0.0004, desg=(0.30, 0.66, 0.62), desg_k=0.4),
     "mosaico": dict(srf=7, rug=0.30, rug_var=0.16, var=0.45, esc=40, grano="mosaico", alt=0.0014, suc=0.7),
+    "teselas": dict(srf=7, rug=0.26, rug_var=0.12, var=0.05, esc=40, grano="teselas", alt=0.0012, suc=0.6),
+    "jaguar": dict(srf=6, rug=0.72, rug_var=0.08, var=0.25, esc=40, grano="jaguar", alt=0.0014, suc=0.6),
     "esmalte": dict(srf=7, rug=0.26, rug_var=0.14, var=0.2, esc=30, grano="liso", desg=(1.0, 0.78, 0.38), desg_k=0.75, desg_m=1.0, suc=0.6),
     "nemes": dict(srf=4, metal=0.85, rug=0.42, rug_var=0.12, var=0.15, esc=20, grano="trama_fina", alt=0.0005, suc=0.6),
     "laca": dict(srf=7, rug=0.22, rug_var=0.16, var=0.2, esc=30, grano="liso", desg=(0.42, 0.16, 0.06), desg_k=0.6, desg_m=0, suc=0.4),
@@ -166,16 +168,16 @@ def crear(nombre, tipo, dibujo=None):
         alt = r.mat("ADD", r.mat("MULTIPLY", c, 0.45), r.mat("MULTIPLY", l, 0.6))
         col = r.mezcla(r.rampa(r.ruido(P, 14, 2), 0.42, 0.62, 0, 0.7), col, r.mezcla(1.0, col, (1.22, 0.70, 0.60), "MULTIPLY"))
     elif g in ("trama", "trama_fina"):
-        k = 850 if g == "trama" else 1100
-        sx = r.n("ShaderNodeSeparateXYZ", P, sal=0)
-        sy = sx.node.outputs[1]
-        sz = sx.node.outputs[2]
-        h = r.mat("SINE", r.mat("MULTIPLY", sy, k))
-        w = r.mat("SINE", r.mat("MULTIPLY", r.mat("ADD", r.mat("MULTIPLY", sx, 0.82), r.mat("MULTIPLY", sz, 0.57)), k))
-        tr = r.rampa(r.mat("MULTIPLY", h, w), -1, 1)
-        hil = r.ruido(r.estira(P, (1, 0.12, 1)), 95, 3)
-        alt = r.mat("ADD", r.mat("MULTIPLY", tr, 0.7), r.mat("MULTIPLY", hil, 0.7))
-        col = r.mezcla(1.0, col, r.n("ShaderNodeCombineColor", *[r.rampa(r.mat("ADD", r.mat("MULTIPLY", tr, 0.5), r.mat("MULTIPLY", hil, 0.5)), 0.32, 0.68, 0.55, 1.28)] * 3), "MULTIPLY")
+        # el hilo lo pone el sombreador del juego (más fino que un píxel de esta textura);
+        # aquí van el cuerpo del tejido, los hilos gruesos sueltos y el uso
+        gru = 1.0 if g == "trama" else 0.6
+        urd = r.ruido(r.estira(P, (1, 0.045, 1)), 150, 2)
+        tra = r.ruido(r.estira(P, (0.06, 1, 0.06)), 190, 2)
+        caida = r.ruido(r.estira(P, (1, 0.10, 1)), 17, 3)
+        hil = r.mat("ADD", r.mat("MULTIPLY", urd, 0.55), r.mat("MULTIPLY", tra, 0.45))
+        alt = r.mat("ADD", r.mat("MULTIPLY", hil, 0.55 * gru), r.mat("MULTIPLY", caida, 1.1))
+        col = r.mezcla(1.0, col, r.n("ShaderNodeCombineColor", *[r.rampa(hil, 0.36, 0.64, 1 - 0.13 * gru, 1 + 0.10 * gru)] * 3), "MULTIPLY")
+        col = r.mezcla(1.0, col, r.n("ShaderNodeCombineColor", *[r.rampa(caida, 0.34, 0.66, 0.86, 1.10)] * 3), "MULTIPLY")
     elif g == "cuero":
         c = r.celdas(P, 130)
         a = r.celdas(r.n("ShaderNodeVectorMath", P, r.n("ShaderNodeVectorMath", r.n("ShaderNodeCombineXYZ", n1, n2, n1), (0.05, 0.05, 0.05), operation="MULTIPLY"), operation="ADD"), 27)
@@ -226,6 +228,33 @@ def crear(nombre, tipo, dibujo=None):
         col = r.mezcla(bor, (0.10, 0.06, 0.03), r.mezcla(ban, neg, tur))
         alt = r.mat("ADD", bor, r.mat("MULTIPLY", t, 0.35))
         rug = r.entre(ban, 0.16, 0.36)
+    elif g == "teselas":
+        # la banda (turquesa o lignito) la decide el color del vértice; las piedras, su celda
+        e = 150
+        bor = r.rampa(r.celdas(P, e), 0.03, 0.085)
+        t = r.n("ShaderNodeSeparateColor", r.celdas(P, e, "F1", "Color"))
+        ban = r.rampa(r.n("ShaderNodeSeparateColor", C, sal=1), 0.44, 0.56)
+        tur = r.mezcla(t, (0.012, 0.20, 0.24), (0.13, 0.62, 0.54))
+        neg = r.mezcla(t, (0.010, 0.009, 0.013), (0.055, 0.042, 0.038))
+        col = r.mezcla(bor, (0.07, 0.040, 0.020), r.mezcla(ban, neg, tur))
+        alt = r.mat("ADD", bor, r.mat("MULTIPLY", t, 0.45))
+        rug = r.entre(ban, 0.14, 0.32)
+    elif g == "jaguar":
+        a = r.ruido(r.estira(P, (1, 0.35, 1)), 420, 2)
+        alt = a
+        col = r.mezcla(1.0, col, r.n("ShaderNodeCombineColor", *[r.rampa(a, 0.36, 0.64, 0.72, 1.25)] * 3), "MULTIPLY")
+        w = r.n("ShaderNodeVectorMath", P, r.n("ShaderNodeVectorMath", r.n("ShaderNodeCombineXYZ", r.ruido(P, 60, 2), r.ruido(P, 71, 2), r.ruido(P, 83, 2)), (0.010, 0.010, 0.010), operation="MULTIPLY"), operation="ADD")
+        d = r.celdas(w, 46, "F1")
+        cor = r.rampa(r.ruido(P, 105, 1), 0.40, 0.46)
+        dentro = r.rampa(d, 0.34, 0.26)
+        aro = r.mat("MULTIPLY", r.mat("MULTIPLY", r.rampa(d, 0.26, 0.31), r.rampa(d, 0.46, 0.40)), cor)
+        punto = r.rampa(d, 0.07, 0.045)
+        osc = r.mezcla(1.0, col, (0.62, 0.45, 0.34), "MULTIPLY")
+        col = r.mezcla(dentro, col, osc)
+        # sin manchas donde el color base no es pelaje (encías, hocico claro)
+        s = r.n("ShaderNodeSeparateColor", C)
+        manto = r.mat("MULTIPLY", r.rampa(s.node.outputs[1], 0.12, 0.2), r.rampa(s.node.outputs[2], 0.40, 0.25))
+        col = r.mezcla(r.mat("MULTIPLY", r.mat("MAXIMUM", aro, punto), manto), col, (0.016, 0.012, 0.011))
     elif g == "vetas":
         a = r.ruido(r.estira(P, (1, 0.07, 0.07) if tipo != "asta" else (1, 0.16, 1)), 80, 3, 0.6)
         b_ = r.ruido(r.estira(uvp, (9, 0.6, 1)), 6, 4)

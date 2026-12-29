@@ -1,4 +1,5 @@
 // Los de Annwn sin cuerpo de hombre: el fuego fatuo que te lleva al fondo y la jauría que caza en grupo.
+import { keepInside } from '../../core/area.js';
 import * as THREE from 'three';
 import { NPC } from '../../core/config.js';
 import { player } from '../../core/state.js';
@@ -128,9 +129,7 @@ class Beast {
       this.think(dt, ctx);
     }
 
-    const B = ctx.bounds - 0.8;
-    this.pos.x = clamp(this.pos.x, -B, B);
-    this.pos.z = clamp(this.pos.z, -B, B);
+    keepInside(this.pos, 0.8);
     this.dir.set(Math.sin(this.ry), 0, Math.cos(this.ry));
     this.root.position.x = this.pos.x;
     this.root.position.z = this.pos.z;

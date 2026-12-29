@@ -89,7 +89,7 @@ export class Duelist extends God {
         this.area({ shape: 'circle', pos: c, r, dmg: p.dmg });
         p.then?.(c);
       } else {
-        const line = p.line && { dir: this.dir, len: r, w: p.line };
+        const line = p.line && { len: r, w: p.line, stick: true };
         this.tele(line ? 'line' : 'cone', this.pos, {
           ...(line || { r, arc: p.arc || 2.2 }),
           dur: w,

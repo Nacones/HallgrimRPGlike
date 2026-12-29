@@ -1,4 +1,6 @@
 // NIGROMANTE (tier 4): fragil pero letal. Cortina de orbes en espiral con huecos, prision que se cierra, desvanecerse y alzar muertos.
+import { keepInside } from '../../core/area.js';
+import { CFG } from '../../core/config.js';
 import { FOES } from '../../data/foes-data.js';
 import { K, V3, rnd } from '../shared/foe-kit.js';
 
@@ -367,7 +369,6 @@ const minions = (e, ctx) => {
 /** sitio libre a 8-10 m del jugador */
 const spot = (e, ctx) => {
   const p = ctx.player.pos;
-  const B = (ctx.bounds || 19.3) - 1.6;
   const o = V3();
   let best = null;
   let bs = -1e9;
@@ -377,8 +378,8 @@ const spot = (e, ctx) => {
     const r = rnd(8, 10.5);
     o.set(p.x + Math.sin(a) * r, 0, p.z + Math.cos(a) * r);
     let s =
-      -Math.max(0, Math.abs(o.x) - B) * 3 -
-      Math.max(0, Math.abs(o.z) - B) * 3 +
+      -Math.max(0, Math.abs(o.x) - CFG.hx + 1.6) * 3 -
+      Math.max(0, Math.abs(o.z) - CFG.hz + 1.6) * 3 +
       Math.min(5, o.distanceTo(e.pos)) * 0.4;
 
     for (const c of ctx.colliders || []) {
@@ -393,9 +394,7 @@ const spot = (e, ctx) => {
     }
   }
 
-  best.x = Math.max(-B, Math.min(B, best.x));
-  best.z = Math.max(-B, Math.min(B, best.z));
-  return best;
+  return keepInside(best, 1.6);
 };
 
 export default {

@@ -297,12 +297,16 @@ export class God {
       this.say(t);
     }
   }
+  /** marca en el suelo. Sin `dir`, o con la propia `this.dir`, sigue al cuerpo hasta que cae el golpe */
   tele(shape, pos, o) {
     const h = this.ctx.fx.telegraph(shape, V().copy(pos), {
       element: this.element,
       unblockable: true,
       ...o,
+      dir: o.dir || this.dir,
     });
+    h.follow = !o.dir || o.dir === this.dir;
+    h.stick = h.follow && pos === this.pos && (o.stick ?? shape === 'cone');
     this.H.push(h);
 
     if (this.H.length > 26) {
@@ -763,13 +767,13 @@ export class God {
     this.dismiss();
     heal(player.maxHp * 0.12);
   }
-  /** secuencia de teclas contra el reloj */
-  *keys(n, T) {
+  /** secuencia de teclas contra el reloj. `stay`: al terminar, el jugador sigue en la escena */
+  *keys(n, T, stay = false) {
     const K = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
     const L = Array.from({ length: n }, () => pick(K));
     let i = 0;
     let bad = 0;
-    player.cine = { p: player.pos.clone(), ry: player.ry };
+    player.cine ??= { p: player.pos.clone(), ry: player.ry };
     this.qte = {
       press: (c) => {
         const a = { ArrowUp: 'KeyW', ArrowLeft: 'KeyA', ArrowDown: 'KeyS', ArrowRight: 'KeyD' }[c];
@@ -794,7 +798,13 @@ export class God {
       yield;
     }
 
-    this.freePlayer();
+    if (stay) {
+      this.qte = null;
+      this.enc.seq(null);
+    } else {
+      this.freePlayer();
+    }
+
     return i >= n;
   }
   freePlayer() {
@@ -1105,6 +1115,16 @@ export class God {
     }
 
     this.dir.set(Math.sin(this.ry), 0, Math.cos(this.ry));
+
+    for (const h of this.H) {
+      if (h.follow && h.alive && h.t < 1) {
+        h.dir.copy(this.dir);
+
+        if (h.stick) {
+          h.pos.set(this.pos.x, h.pos.y, this.pos.z);
+        }
+      }
+    }
 
     if (this.speed) {
       this.pos.addScaledVector(this.dir, this.speed * dt * (this.status.slow > 0 ? 0.8 : 1));

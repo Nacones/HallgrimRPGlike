@@ -1,4 +1,5 @@
 // JARL DEL TUMULO (tier 5, jefe): espadon a dos manos, tres fases con patrones encadenados. Capa simulada con 3 cadenas de huesos.
+import { atEdge } from '../../core/area.js';
 import * as THREE from 'three';
 import { FOES } from '../../data/foes-data.js';
 import { K, V3, rnd } from '../shared/foe-kit.js';
@@ -1140,11 +1141,10 @@ export default {
           const g = rnd(0, TAU);
 
           const f = (x, z, delay) => {
-            const B = (ctx.bounds || 19.3) - 0.5;
             x += c.x;
             z += c.z;
 
-            if (Math.abs(x) < B && Math.abs(z) < B) {
+            if (!atEdge(x, z, 0.5)) {
               e.fall(V3(x, 0, z), {
                 delay,
                 r: 1.25,

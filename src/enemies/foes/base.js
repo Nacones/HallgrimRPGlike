@@ -1,4 +1,5 @@
 // Enemigos base: draugr (melee), brujo arquero (archer) y coloso (brute).
+import { atEdge } from '../../core/area.js';
 import { K, V3, rnd, deaths, getups } from '../shared/foe-kit.js';
 import { only } from '../shared/ground.js';
 import { ENEMIES } from '../../data/enemies-data.js';
@@ -1399,10 +1400,9 @@ export const brute = {
           }
         }
 
-        const B = (ctx.bounds ?? 19.3) - 1.1;
         let wall =
-          (Math.abs(e.pos.x + g.dir.x) > B && e.pos.x * g.dir.x > 0) ||
-          (Math.abs(e.pos.z + g.dir.z) > B && e.pos.z * g.dir.z > 0);
+          atEdge(e.pos.x + g.dir.x, e.pos.z + g.dir.z, 1.1) &&
+          e.pos.x * g.dir.x + e.pos.z * g.dir.z > 0;
 
         for (const c of ctx.colliders || []) {
           const x = c.x - e.pos.x;

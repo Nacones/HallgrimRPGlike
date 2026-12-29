@@ -47,6 +47,56 @@ const GALLOP = { baR: 0, baL: 0.1, faR: 0.4, faL: 0.52 };
 /** largo de pata, en metros del modelo */
 const LEG = 1.14;
 
+/** ángulo de un tramo que cuelga: 0 recto hacia abajo, positivo hacia atrás (plano del costado: y, z) */
+const hangs = (y, z) => Math.atan2(-z, -y);
+/** pata por tramos en reposo [y, z]; `bend`: hacia dónde dobla · `lie`: dónde apoya la articulación al echarse */
+const LEGS = {
+  f: { a: [1.26, 0.5], b: [0.82, 0.44], c: [0.34, 0.47], bend: 1, lie: [0.09, 0.7], fold: 1.45 },
+  b: {
+    a: [1.28, -0.58],
+    b: [0.88, -0.44],
+    c: [0.54, -0.8],
+    bend: -1,
+    lie: [0.1, -0.86],
+    fold: -1.2,
+  },
+};
+
+for (const l of Object.values(LEGS)) {
+  l.l1 = Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1]);
+  l.l2 = Math.hypot(l.c[0] - l.b[0], l.c[1] - l.b[1]);
+  l.r1 = hangs(l.b[0] - l.a[0], l.b[1] - l.a[1]);
+  l.r2 = hangs(l.c[0] - l.b[0], l.c[1] - l.b[1]);
+}
+
+/** cuánto baja el cuerpo al agacharse; a partir de 1 se echa del todo sobre las patas recogidas */
+const drop = (k) => {
+  const lie = smooth(clamp((k - 0.9) / 0.45, 0, 1));
+  return [Math.min(0.84, Math.max(0, k) * 0.26 + lie * 0.46), lie];
+};
+
+/** giros de los tres tramos para que el casco no se mueva del suelo aunque el cuerpo baje `D` */
+function fold(l, D, lie, out) {
+  const ay = l.a[0] - D;
+  const cy = lerp(l.c[0], l.lie[0], lie) - ay;
+  const cz = lerp(l.c[1], l.lie[1], lie) - l.a[1];
+  const q = clamp(Math.hypot(cy, cz), Math.abs(l.l1 - l.l2) + 1e-3, l.l1 + l.l2 - 1e-4);
+  const al = Math.acos(clamp((l.l1 * l.l1 + q * q - l.l2 * l.l2) / (2 * l.l1 * q), -1, 1));
+  const t1 = hangs(cy, cz) + al * l.bend;
+  const by = -Math.cos(t1) * l.l1;
+  const bz = -Math.sin(t1) * l.l1;
+  const k = q / (Math.hypot(cy, cz) || 1);
+  const t2 = hangs(cy * k - by, cz * k - bz);
+  out[0] = t1 - l.r1;
+  out[1] = t2 - l.r2 - out[0];
+  out[2] = l.fold * lie - (t2 - l.r2);
+  return out;
+}
+
+const F1 = [0, 0, 0];
+const F2 = [0, 0, 0];
+const BACK = V(0, 0.3, -0.05);
+
 export function createSteed(model, S, { step = () => {} } = {}) {
   const { root, bones: B, rest } = model;
   const group = new THREE.Group();
@@ -132,6 +182,13 @@ export function createSteed(model, S, { step = () => {} } = {}) {
     group,
     A,
     at: (n, out) => B[n].getWorldPosition(out),
+    /** sitio de los pies de quien va sentado en el lomo */
+    saddle(out) {
+      B.cuerpo.updateWorldMatrix(true, false);
+      out.copy(BACK).applyMatrix4(B.cuerpo.matrixWorld);
+      out.y -= 0.88;
+      return out;
+    },
     get speed() {
       return speed;
     },
@@ -190,22 +247,25 @@ export function createSteed(model, S, { step = () => {} } = {}) {
       const bob = Math.sin((g + 0.12) * TAU * (gal > 0.5 ? 1 : 2));
       const pitch = -rear * 0.95 + buck * 0.42 + bob * 0.11 * gal * moving;
 
+      const [low, lie] = drop(v.crouch);
+      fold(LEGS.f, low, lie, F1);
+      fold(LEGS.b, low, lie, F2);
+
       for (const s of ['R', 'L']) {
         const [f, fl] = leg('fa' + s);
         const [h, hl] = leg('ba' + s);
         const fly = air ? 1 : 0;
-        const fold = Math.max(rear, v.tuck, fly * 0.8);
+        const tucked = Math.max(rear, v.tuck, fly * 0.8);
         const k = s === 'R' ? 1 : 0.8;
         const paw = s === 'R' ? v.paw : 0;
-        B['fa' + s].rotation.x = f - fold * 0.75 * k - v.crouch * 0.7 - buck * 0.34 - paw * 0.9;
-        B['ft' + s].rotation.x =
-          fl * lerp(0.9, 1.5, gal) + fold * 1.75 * k + v.crouch * 1.5 + paw * 1.4;
-        B['fp' + s].rotation.x = fl * 0.8 + fold * 0.7 - v.crouch * 0.7 + paw * 0.5;
+        B['fa' + s].rotation.x = f - tucked * 0.75 * k + F1[0] - buck * 0.34 - paw * 0.9;
+        B['ft' + s].rotation.x = fl * lerp(0.9, 1.5, gal) + tucked * 1.75 * k + F1[1] + paw * 1.4;
+        B['fp' + s].rotation.x = fl * 0.8 + tucked * 0.7 + F1[2] + paw * 0.5;
         B['fc' + s].rotation.x = fl * 0.5 - (fl ? 0 : f * 0.6);
         // las de atrás sostienen el peso al encabritarse y se estiran al cocear
-        B['ba' + s].rotation.x = h + rear * 0.72 - v.crouch * 0.9 + buck * 1.05 + fly * 0.55;
-        B['bt' + s].rotation.x = hl * 0.9 + rear * 0.3 + v.crouch * 1.7 - buck * 0.35;
-        B['bp' + s].rotation.x = -hl * 0.9 - rear * 0.35 - v.crouch * 0.9 + buck * 0.35;
+        B['ba' + s].rotation.x = h + rear * 0.72 + F2[0] + buck * 1.05 + fly * 0.55;
+        B['bt' + s].rotation.x = hl * 0.9 + rear * 0.3 + F2[1] - buck * 0.35;
+        B['bp' + s].rotation.x = -hl * 0.9 - rear * 0.35 + F2[2] + buck * 0.35;
         B['bc' + s].rotation.x = hl * 0.6 - (hl ? 0 : h * 0.6);
         B['or' + s].rotation.x = -v.ear * 0.9 + Math.sin(t * 3 + (s === 'R' ? 0 : 2)) * 0.05;
       }
@@ -215,7 +275,7 @@ export function createSteed(model, S, { step = () => {} } = {}) {
         rest.cuerpo.y +
           (1 - Math.cos(swing)) * -LEG * 0.6 +
           bob * 0.05 * moving * (1 + gal) -
-          v.crouch * 0.26 +
+          low +
           rear * 0.24 +
           buck * 0.05,
         -rear * 0.26 + buck * 0.1,

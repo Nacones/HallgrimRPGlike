@@ -17,6 +17,7 @@ import {
   sculptMaterial,
 } from '../characters/rig.js';
 import { Ragdoll } from '../characters/ragdoll.js';
+import { atEdge, keepInside } from '../core/area.js';
 import { FOE_WRISTS as FWR } from '../data/wrist-data.js';
 import { autoClips, GAITS } from './shared/foe-kit.js';
 import { flow } from '../characters/flow.js';
@@ -1284,10 +1285,7 @@ class Enemy {
       o.z = this.pos.z + (z / d) * max;
     }
 
-    const b = (this.ctx?.bounds ?? 19.3) - 0.3;
-    o.x = clamp(o.x, -b, b);
-    o.z = clamp(o.z, -b, b);
-    return o;
+    return keepInside(o, 0.3);
   }
   face(ry) {
     this.ry = ry ?? Math.atan2(this.look.x - this.pos.x, this.look.z - this.pos.z);
@@ -1390,9 +1388,9 @@ class Enemy {
   blink(p) {
     const f = this.ctx?.fx;
     f?.burst?.('ash', t2.copy(this.pos).setY(1), UP, 1.4);
-    const b = (this.ctx?.bounds ?? 19.3) - this.radius;
-    this.pos.x = clamp(p.x, -b, b);
-    this.pos.z = clamp(p.z, -b, b);
+    this.pos.x = p.x;
+    this.pos.z = p.z;
+    keepInside(this.pos, this.radius);
     this.walkV.set(0, 0, 0);
     this.lunge.set(0, 0, 0);
     this.v.rig.st.init = 0;
@@ -1886,7 +1884,7 @@ class Enemy {
               this.sideT = rnd(1.5, 4);
               this.wA = Math.random() < 0.4 ? 9 : rnd(0, 6.28);
 
-              if (Math.abs(this.pos.x) > ctx.bounds - 3 || Math.abs(this.pos.z) > ctx.bounds - 3) {
+              if (atEdge(this.pos.x, this.pos.z, 3)) {
                 this.wA = Math.atan2(-this.pos.x, -this.pos.z);
               }
             }
@@ -1908,8 +1906,7 @@ class Enemy {
             this.side = this.freeSide(ctx, nx, nz);
           }
 
-          const near =
-            Math.abs(this.pos.x) > ctx.bounds - 0.9 || Math.abs(this.pos.z) > ctx.bounds - 0.9;
+          const near = atEdge(this.pos.x, this.pos.z, 0.9);
 
           // 1) cerebro propio  2) habilidad grande  3) básicos por turnos
           if (this.tier >= 3 || KT.brain) {
@@ -2578,7 +2575,8 @@ class Enemy {
             unblockable: h.unblockable,
           });
         });
-        this.every(t0 + 0.03, h.t - a.track, 0.03, () => {
+        // la marca acompaña al cuerpo hasta el golpe: donde se ve es donde pega
+        this.every(t0 + 0.03, h.t, 0.03, () => {
           if (H?.pos) {
             const q = fp();
             H.pos.x = q.x;
@@ -2625,7 +2623,6 @@ class Enemy {
     const rd = v.rd;
     const ctx = this.ctx;
     RAGS.add(this);
-    rd.bounds = ctx?.bounds ?? 19.3;
     rd.colliders = ctx?.colliders || null;
     this.endAttack();
     this.lunge.set(0, 0, 0);
@@ -2726,11 +2723,11 @@ class Enemy {
     } // asentado: ni física, ni matrices, ni subida de huesos
 
     rd.hipsPos(t2);
-    const b = (ctx.bounds ?? 19.3) - this.radius;
     const hx = t2.x;
     const hz = t2.z;
-    this.pos.x = clamp(hx, -b, b);
-    this.pos.z = clamp(hz, -b, b);
+    this.pos.x = hx;
+    this.pos.z = hz;
+    keepInside(this.pos, this.radius);
     const C = ctx.colliders;
 
     if (C) {
@@ -2933,9 +2930,7 @@ class Enemy {
       }
     }
 
-    const b = (ctx.bounds ?? 19.3) + 0.4 - this.radius;
-    P.x = clamp(P.x, -b, b);
-    P.z = clamp(P.z, -b, b);
+    keepInside(P, Math.max(0, this.radius - 0.4));
     P.y = 0;
     const s = Math.sin(this.ry);
     const k = Math.cos(this.ry);

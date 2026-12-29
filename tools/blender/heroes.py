@@ -562,12 +562,7 @@ def sacerdote(H):
 def brujo(H):
     P = []
     k = "head"
-    e = vec(0, 1.848, 0.118)
-    P.append(escultura("calavera").escalar(1.13).girar((1, 0, 0), 0.1).mover(*e).de("mosaico", TURQUESA, k))
     for s in (1, -1):
-        o = e + vec(s * 0.0405, 0.002, 0.018)
-        P.append(esfera(o, (0.0165, 0.0165, 0.011), 14, 9).de("hueso", (0.82, 0.78, 0.68), k))
-        P.append(esfera(o + vec(0, 0, 0.009), (0.0085, 0.0085, 0.0045), 12, 7).de("brillo", (0.55, 0.12, 0.95), k, em=1.0))
         # orejeras
         P.append(disco(0.034, 0.02, 26).girar((0, 0, 1), -s * np.pi / 2).mover(s * 0.104, 1.80, 0.055).de("oro", ORO, k, dibujo="rayos"))
         P.append(disco(0.02, 0.008, 20).girar((0, 0, 1), -s * np.pi / 2).mover(s * 0.125, 1.80, 0.055).de("turquesa", TURQUESA, k))

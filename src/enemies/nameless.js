@@ -1,5 +1,7 @@
 // EL SIN NOMBRE: vendió su nombre letra a letra y una anomalía ocupó el hueco. Cada partida recuerda UN oficio, el del guerrero o el de la pícara, y no lo cambia: esquiva, para, finta, bebe y aprende como un jugador.
 // Misma interfaz que Enemy (enemy.js), pero por dentro usa los peleadores de los héroes, vestidos de roca, hierro y vacío.
+import { atEdge } from '../core/area.js';
+import { CFG } from '../core/config.js';
 import { NPC, toughness } from '../core/config.js';
 import * as THREE from 'three';
 import { HEROES } from '../characters/heroes/index.js';
@@ -1545,9 +1547,7 @@ export class Legend {
       }
     }
 
-    const B = (this.ctx.bounds || 19) - 1.6;
-
-    if (Math.abs(this.pos.x) > B || Math.abs(this.pos.z) > B) {
+    if (atEdge(this.pos.x, this.pos.z, 1.6)) {
       this.side = this.pos.x * nz - this.pos.z * nx > 0 ? -1 : 1;
     }
 
@@ -1556,11 +1556,11 @@ export class Legend {
     let x = nx * k + nz * this.side * 0.8;
     let z = nz * k - nx * this.side * 0.8;
 
-    if (Math.abs(this.pos.x) > B) {
+    if (Math.abs(this.pos.x) > CFG.hx - 1.6) {
       x -= Math.sign(this.pos.x) * 0.8;
     }
 
-    if (Math.abs(this.pos.z) > B) {
+    if (Math.abs(this.pos.z) > CFG.hz - 1.6) {
       z -= Math.sign(this.pos.z) * 0.8;
     }
 
