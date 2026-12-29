@@ -695,7 +695,7 @@ def morrigan():
         co.append((a, "head"))
     D.pon(co, lambda P, N: PL(P), "pluma", None, None, 1000)
     # melena larga: un casco de pelo y mechas que cuelgan
-    D.pon([(E(hd + [0, 0.052, -0.080], (0.082, 0.082, 0.098)), "head"), (E(hd + [0, -0.010, -0.110], (0.070, 0.090, 0.062)), "head")], lambda P, N: np.array((0.012, 0.010, 0.016)) * (0.6 + 1.0 * ruido(P, 24, 2, 2)[:, None]), "pelo", lambda P, N: (0.006 * ruido(P * [1, 0.2, 1], 90, 2, 3), np.zeros(len(P)), 0.6 + 0.6 * ruido(P * [1, 0.2, 1], 90, 2, 3)), 0.006, 900)
+    D.pon([(E(hd + [0, 0.052, -0.080], (0.090, 0.088, 0.110)), "head"), (E(hd + [0, -0.010, -0.114], (0.078, 0.098, 0.070)), "head")], lambda P, N: np.array((0.012, 0.010, 0.016)) * (0.6 + 1.0 * ruido(P, 24, 2, 2)[:, None]), "pelo", lambda P, N: (0.006 * ruido(P * [1, 0.2, 1], 90, 2, 3), np.zeros(len(P)), 0.6 + 0.6 * ruido(P * [1, 0.2, 1], 90, 2, 3)), 0.006, 900)
     pe = []
     B_ = list(D.huesos)
     for i in range(64):
