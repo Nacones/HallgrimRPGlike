@@ -621,3 +621,8 @@
 .hgp-body.mesa .hgp-rec {
   margin-bottom: 26px;
 }
+
+.mn-ol {
+  scrollbar-width: thin;
+  scrollbar-color: #6a55a0 transparent;
+}

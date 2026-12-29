@@ -101,11 +101,11 @@ export const OPTS = {
       'q',
       CHOICES.fpsMax,
     ],
-    ['verFps', 'Mostrar imágenes por segundo', 'Un contador pequeño en la esquina.', 'b'],
   ],
   Imagen: [
     ['brillo', 'Brillo', 'Súbelo si las sombras te comen los detalles.', 's'],
     ['resplandor', 'Resplandor', 'Fuerza del halo de fuego, magia y grietas.', 's'],
+    ['verFps', 'Mostrar imágenes por segundo', 'Un contador pequeño en la esquina.', 'b'],
     ['hud', 'Tamaño de la interfaz', 'Escala de vida, habilidades y textos de combate.', 's'],
   ],
   Sonido: [

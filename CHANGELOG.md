@@ -1,5 +1,39 @@
 # Cambios
 
+## 0.27.0
+
+Piedra que parece piedra, luz que sale de algún sitio y cosas que se rompen.
+
+### Texturas
+
+- Superficies PBR nuevas, talladas por la tarjeta gráfica al entrar: granito en el norte, arenisca en la tierra del sol, pizarra en Annwn, y madera y hierro para las tres. No se descarga ninguna imagen.
+- Grano fino en los suelos, arena con ondas y barro mojado más creíble.
+- Ya no quedan huecos en los muros junto a puertas y ventanas.
+
+### Luz
+
+- Cada luz de una sala sale de una llama, de algo que brilla, del agua o de un claro de cielo. Antes había lámparas invisibles en casi todas las salas.
+- La luna entra por el mismo lado en toda la sala: ventanas, rayos y sombras coinciden.
+- El fuego alumbra según la altura y la distancia de verdad, y cada llama tiembla por su cuenta.
+- Los signos de la tierra del sol son oro que refleja, no luces.
+
+### Física
+
+- Barriles, cajas, cestas, vasijas, ánforas y tinajas que se rompen en sus propias piezas, hechas en Blender. También las rompe un enemigo que sale despedido.
+- Los restos caen, giran y se asientan como cajas, no como bolas.
+- Las explosiones sacuden telas, hierba, cadenas y lámparas.
+- Un golpe fuerte lanza más lejos al que cae.
+
+### Gráficos en Opciones
+
+- Pestaña propia: calidad, resolución interna, texturas, sombras, bordes, sombra de contacto, partículas, vida de las salas, reflejos, niebla y límite de imágenes por segundo.
+- Contador de imágenes por segundo en Imagen.
+
+### Sonido
+
+- Quince sonidos nuevos: once que el juego pedía y no existían (romper la guardia, sellos, almas, cadenas, púas…) y cuatro para lo que se rompe.
+- Tres más tenían mal el nombre y tampoco sonaban.
+
 ## 0.26.0
 
 Los escenarios cobran vida: cada tierra tiene ahora su propia cara.

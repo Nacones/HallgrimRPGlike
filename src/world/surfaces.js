@@ -184,10 +184,10 @@ const COMMON = {
 
 /** lado en píxeles según el detalle elegido */
 export const DETAIL = {
-  baja: { slab: 512, stone: 512, iron: 256, wood: 256, floor: 1024, aniso: 2 },
-  media: { slab: 1024, stone: 1024, iron: 512, wood: 512, floor: 2048, aniso: 4 },
-  alta: { slab: 2048, stone: 2048, iron: 512, wood: 1024, floor: 3072, aniso: 8 },
-  ultra: { slab: 2048, stone: 2048, iron: 1024, wood: 1024, floor: 4096, aniso: 16 },
+  baja: { slab: 512, stone: 512, iron: 256, wood: 256, floor: 1024, aniso: 1 },
+  media: { slab: 1024, stone: 1024, iron: 512, wood: 512, floor: 2048, aniso: 2 },
+  alta: { slab: 2048, stone: 2048, iron: 512, wood: 1024, floor: 3072, aniso: 4 },
+  ultra: { slab: 2048, stone: 2048, iron: 1024, wood: 1024, floor: 4096, aniso: 8 },
 };
 
 /** `run(destino, fragmento, uniformes)` dibuja un cuadro entero */

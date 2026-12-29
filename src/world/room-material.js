@@ -43,6 +43,22 @@ import { NOISE } from './room-textures.js';
 
 const GUST = `uniform vec4 uBl[3];vec2 gust(vec2 p){vec2 g=vec2(0.);for(int i=0;i<3;i++){float a=uT-uBl[i].z;if(a<0.||a>2.6)continue;vec2 d=p-uBl[i].xy;float l=length(d);g+=d/(l+.3)*uBl[i].w*smoothstep(7.,.5,l)*exp(-a*1.9)*cos(max(0.,a-l*.05)*8.5);}return g;}\n`;
 
+// Una cara de espaldas a la luna no recibe su luz: tampoco hace falta buscarle la sombra (diez lecturas menos).
+{
+  const c = THREE.ShaderChunk.lights_fragment_begin;
+  const a = c.indexOf('getDirectionalLightInfo( directionalLight');
+  const b = c.indexOf('( directLight.visible && receiveShadow )', a);
+
+  if (a > 0 && b > 0) {
+    THREE.ShaderChunk.lights_fragment_begin =
+      c.slice(0, b) +
+      '( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0. )' +
+      c.slice(b + '( directLight.visible && receiveShadow )'.length);
+  } else {
+    console.warn('sala: no se pudo ahorrar la sombra de espaldas');
+  }
+}
+
 export const NR = 8;
 export const ND = 8;
 
@@ -409,7 +425,6 @@ export function bakeFloor(
     s.uniforms.uEx = uEx;
     s.uniforms.uDet = uDet;
     s.uniforms.tDN = { value: fine.normalMap };
-    s.uniforms.tDO = { value: fine.aoMap };
     s.vertexShader =
       'varying vec3 vW,vWn;\n' +
       s.vertexShader.replace(
@@ -417,11 +432,11 @@ export function bakeFloor(
         '#include <project_vertex>\n vW=(modelMatrix*vec4(transformed,1.)).xyz;vWn=mat3(modelMatrix)*objectNormal;',
       );
     s.fragmentShader =
-      `varying vec3 vW,vWn;uniform float uT,uEx,uDet;uniform sampler2D tFA,tFB,tDN,tDO;uniform vec4 uDr[${ND}];\n${RIPPLE}\n` +
+      `varying vec3 vW,vWn;uniform float uT,uEx,uDet;uniform sampler2D tFA,tFB,tDN;uniform vec4 uDr[${ND}];\n${RIPPLE}\n` +
       s.fragmentShader
         .replace(
           '#include <map_fragment>',
-          'vec2 fu=vec2(vW.x,-vW.z)/uEx+.5;vec4 fa=texture2D(tFA,fu),fb=texture2D(tFB,fu);float top=smoothstep(.45,.8,vWn.y);diffuseColor.rgb*=fa.rgb*fa.rgb*mix(.42,1.,top);float gWet=fb.a*top;\n // grano fino: lo que el mapa horneado no alcanza a guardar\n vec3 dN=vec3(0.);if(uDet>0.){vec2 du=mat2(.82,.57,-.57,.82)*vW.xz*.83;vec4 dO=texture2D(tDO,du);dN=(texture2D(tDN,du).xyz*2.-1.)*top*(1.-gWet);diffuseColor.rgb*=mix(1.,(.62+.62*dO.b)*mix(.7,1.,dO.r),top*(1.-.6*gWet));}',
+          'vec2 fu=vec2(vW.x,-vW.z)/uEx+.5;vec4 fa=texture2D(tFA,fu),fb=texture2D(tFB,fu);float top=smoothstep(.45,.8,vWn.y);diffuseColor.rgb*=fa.rgb*fa.rgb*mix(.42,1.,top);float gWet=fb.a*top;\n // grano fino: lo que el mapa horneado no alcanza a guardar\n vec3 dN=vec3(0.);if(uDet>0.){vec2 du=mat2(.82,.57,-.57,.82)*vW.xz*.83;dN=(texture2D(tDN,du).xyz*2.-1.)*top*(1.-gWet);diffuseColor.rgb*=clamp(1.+(dN.x-dN.y)*.42-dot(dN.xy,dN.xy)*.55,.5,1.4);}',
         )
         .replace(
           '#include <roughnessmap_fragment>',

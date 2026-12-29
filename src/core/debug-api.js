@@ -3,7 +3,8 @@ import { mud } from '../run/mud.js';
 import { updateDressingRoom } from './dressing-room.js';
 import { favors } from '../combat/favors.js';
 import { vec3 } from './math.js';
-import { CFG, options } from './config.js';
+import { CFG, options, CHOICES } from './config.js';
+import { applyOption, setQuality } from './quality.js';
 import {
   aimPoint,
   cooldowns,
@@ -86,6 +87,9 @@ export function exposeDebugApi() {
     tasks,
     timers,
     opts: options,
+    CHOICES,
+    applyOption,
+    setQuality,
     step,
     post,
     renderer,

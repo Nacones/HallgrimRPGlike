@@ -125,6 +125,17 @@ Las Anomalías de `public/anomalias/` son una malla de piedra y otra de luz con 
 
 Para sumar una pieza: escribe su función en `decorado.py`, añádela a `TIERRAS`, vuelve a generar, sube `VERSION` en `pieces.js` y ponla en `SETS`.
 
+## Superficies, luz y ajustes gráficos
+
+- `world/surfaces.js`: una receta por material (altura, grieta, musgo, tinte, rugosidad) que la gráfica convierte en color, normal, oclusión y rugosidad. `use(tierra, detalle)` retalla solo lo que cambió, sobre la misma memoria. `DETAIL` dice el tamaño por nivel.
+- `lab/texturas.html` (local, fuera del repositorio) enseña todas las recetas juntas.
+- `world/baked-light.js`: el mapa guarda color, dirección dominante y distancia a la fuente; con eso cada punto sabe dónde está la llama a su altura.
+- Una luz necesita fuente: `kit.torch`, `kit.candles`, `kit.brazier`, `kit.pool` o `kit.sky` (claro de cielo con rayo y mancha). `kit.lamp` a solas deja una luz fantasma y `tests/e2e/graphics.spec.js` falla.
+- `core/quality.js`: `applyDetail()` junta el nivel general con los ajustes sueltos; lo que está en `auto` sigue al nivel.
+- `world/decor/rigid.js`: cuerpos rígidos de caja contra suelo, muros y columnas. Lo usan `debris.js` y `breakables.js`.
+- `world/decor/breakables.js`: enteros y trozos en dos `BatchedMesh`. Se piden con `kit.breakable(id, x, z)`; sus piezas salen de `tools/blender/rompibles.py`.
+- `tests/unit/sonidos.test.js`: un nombre de sonido que no existe rompe la prueba.
+
 ## Annwn
 
 `world/annwn-rooms.js` describe sus salas y `run/annwn-trials.js` el portón, los molinos y la cacería. El barro vive en `run/mud.js`, con sus cifras en `run/mud-rules.js`. `enemies/gods/morghat.js` hereda de `vharos.js` y cambia el sitio: la sala es la espalda del gigante (modelo `lomo`, de `tools/blender/annwn.py`).
