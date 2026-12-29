@@ -27,6 +27,11 @@ export function loadAnnwn() {
 }
 
 const GUARDIANS = {
+  dullahan: () => import('./gods/dullahan.js'),
+  uisge: () => import('./gods/uisge.js'),
+  crom: () => import('./gods/crom.js'),
+  cernunnos: () => import('./gods/cernunnos.js'),
+  morrigan: () => import('./gods/morrigan.js'),
   balor: () => import('./gods/balor.js'),
   morghat: () => import('./gods/morghat.js'),
 };

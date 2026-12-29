@@ -107,7 +107,15 @@ function grip(m, shaft, edge) {
   return m.makeBasis(xz, yy, zz);
 }
 
-export function createBiped(model, S, { step: onStep = () => {} } = {}) {
+/**
+ * `chains`: lo que cuelga de este cuerpo, además de lo común. {n: huesos, k: rigidez, z: freno, g: peso, tip: último tramo,
+ * limit: ángulo máximo, plumb: pende a plomo}. `after`: retoques sobre los huesos antes de que cuelgue nada.
+ */
+export function createBiped(
+  model,
+  S,
+  { step: onStep = () => {}, chains: extra = [], after = null } = {},
+) {
   const { root, bones: B, rest } = model;
   const group = new THREE.Group();
   group.add(root);
@@ -288,6 +296,7 @@ export function createBiped(model, S, { step: onStep = () => {} } = {}) {
     { n: ['faL'], k: 60, z: 5.5, g: 12, tip: V(0.03, -0.42, 0.03), limit: 0.6 },
     { n: ['nemR'], k: 130, z: 10, g: 4, tip: V(0, -0.2, 0.03), limit: 0.25 },
     { n: ['nemL'], k: 130, z: 10, g: 4, tip: V(0, -0.2, 0.03), limit: 0.25 },
+    ...extra,
   ].map((o) => ({
     ...o,
     b: o.n
@@ -301,6 +310,10 @@ export function createBiped(model, S, { step: onStep = () => {} } = {}) {
       })),
   }));
   const wag = { a: 0, v: 0 };
+  /** huesos sueltos en el mundo: { nombre: { p, q } } */
+  const pins = {};
+  const qg = new THREE.Quaternion();
+  const down = V(0, -1, 0);
   // al girar rápido la cola se tiende hacia fuera
   let whirl = 0;
   let lastRy = null;
@@ -326,6 +339,11 @@ export function createBiped(model, S, { step: onStep = () => {} } = {}) {
 
         bone.updateWorldMatrix(false, false);
         d.copy(q.tip).applyMatrix4(bone.matrixWorld);
+
+        if (o.plumb) {
+          bone.getWorldPosition(d);
+          d.y -= q.tip.length() * S;
+        }
 
         if (!q.on || q.p.distanceToSquared(d) > 9) {
           q.p.copy(d);
@@ -366,9 +384,39 @@ export function createBiped(model, S, { step: onStep = () => {} } = {}) {
         c.copy(q.tip).normalize();
         Q2.setFromUnitVectors(c, a);
         bone.quaternion.copy(Q2);
+
+        if (o.plumb) {
+          // pende a plomo y conserva la cara al frente, gire como gire la mano
+          a.subVectors(q.p, b).normalize();
+          root.getWorldQuaternion(qg);
+          Q2.setFromUnitVectors(down, a).multiply(qg);
+          Q2.multiply(Q3.setFromAxisAngle(yy.set(0, 1, 0), o.turn || 0));
+          bone.quaternion.copy(Q1).multiply(Q2);
+        }
+
         bone.updateWorldMatrix(false, false);
         i++;
       }
+    }
+  }
+
+  /** lo que se soltó de la mano y anda por la sala */
+  function unpin() {
+    for (const n in pins) {
+      const bone = B[n];
+      const o = pins[n];
+
+      if (!o) {
+        bone.position.copy(rest[n]);
+        delete pins[n];
+        continue;
+      }
+
+      bone.parent.updateWorldMatrix(true, false);
+      M1.copy(bone.parent.matrixWorld).invert();
+      bone.position.copy(o.p).applyMatrix4(M1);
+      bone.parent.getWorldQuaternion(Q1).invert();
+      bone.quaternion.copy(Q1).multiply(o.q);
     }
   }
 
@@ -710,6 +758,11 @@ export function createBiped(model, S, { step: onStep = () => {} } = {}) {
     blade(out, z, f = 0) {
       return B.arma.localToWorld(out.copy(edge0).multiplyScalar(f).setZ(z));
     },
+    /** deja un hueso en un punto del mundo ({ p, q }); null lo devuelve a su sitio */
+    pin(n, o) {
+      pins[n] = o;
+    },
+    chains,
     /** suelta el arma y la hace girar en `p`; null la devuelve a la mano */
     fly(p, spin = 0) {
       flying = p ? { p, spin } : null;
@@ -839,7 +892,9 @@ export function createBiped(model, S, { step: onStep = () => {} } = {}) {
 
       lastRy = W.ry;
       apply(W, plant(dt, W));
+      after?.(dt, B, cur, W);
       hang(dt);
+      unpin();
       throwArm();
       model.frame(dt, W.camera);
     },

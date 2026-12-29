@@ -200,6 +200,31 @@ const BINFO = {
     h: 'Pelea dentro de la luz. Golpea la lámpara para avivarla y castiga la cabeza cuando se clava.',
   },
   vharos: { el: 'tierra', t: 'Vharos, el Perro de las Mil Ciegas', h: '' },
+  dullahan: {
+    el: 'sombra',
+    t: 'Dullahan, el que Dice tu Nombre',
+    h: 'Su cabeza mira por él. Aléjate de donde rebote y no te quedes en su línea cuando galope.',
+  },
+  uisge: {
+    el: 'hielo',
+    t: 'Each-Uisge, el Caballo del Lago',
+    h: 'Embiste y desaparece en las pozas. Mira de qué agua va a salir y no te pongas detrás de sus patas.',
+  },
+  crom: {
+    el: 'luz',
+    t: 'Crom Cruach, el Encorvado',
+    h: 'No se mueve: pelean sus manos y sus doce piedras. Gira con sus miradas, nunca contra ellas.',
+  },
+  cernunnos: {
+    el: 'tierra',
+    t: 'Cernunnos, el Astado',
+    h: 'El suelo es suyo. Sal del cerco de raíces por el hueco y aparta el cuerpo cuando baje las astas.',
+  },
+  morrigan: {
+    el: 'rayo',
+    t: 'La Morrígan, la que Elige',
+    h: 'Pelea desde el aire. Haz que clave la lanza en el suelo: mientras tira de ella, es tuya.',
+  },
   balor: {
     el: 'fuego',
     t: 'Balor, el Ojo',

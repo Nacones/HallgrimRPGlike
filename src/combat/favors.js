@@ -4,6 +4,7 @@ import { fx } from '../core/engine.js';
 import { sfx, shake } from '../core/feedback.js';
 import { ui } from '../ui/interface.js';
 import { heal } from './areas.js';
+import { ROOMS } from '../world/dungeon-rooms.js';
 
 const EGYPT = [
   {
@@ -54,7 +55,7 @@ let open = 0;
 
 /** los colosos no están en el suelo de la sala: el favor cae donde sí se ve */
 const spot = () => (god.titan ? player.pos.clone().multiplyScalar(0.4) : god.pos);
-const celtic = () => !!god && ['balor', 'morghat'].includes(god.type);
+const celtic = () => !!god && ROOMS[game.run?.id]?.act === 3;
 
 export const favors = {
   charge: 0,

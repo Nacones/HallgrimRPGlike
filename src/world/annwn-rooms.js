@@ -378,8 +378,8 @@ export const ANNWN_ROOMS = {
     hx: 9.5,
     hz: 14,
     seed: 62,
-    exits: ['n', 'w'],
-    next: { n: 'luces', w: 'vado' },
+    exits: ['n'],
+    next: { n: 'camino' },
     at: [3, 1],
     nivel: 20,
     waves: [
@@ -447,8 +447,8 @@ export const ANNWN_ROOMS = {
     hz: 13,
     seed: 63,
     exits: ['n'],
-    next: { n: 'caldero' },
-    at: [2, 2],
+    next: { n: 'laguna' },
+    at: [2, 3],
     nivel: 21,
     waves: [
       [
@@ -514,8 +514,8 @@ export const ANNWN_ROOMS = {
     hz: 12,
     seed: 64,
     exits: ['n'],
-    next: { n: 'caldero' },
-    at: [4, 2],
+    next: { n: 'laguna' },
+    at: [4, 3],
     nivel: 21,
     gold: 1.2,
     waves: [
@@ -583,9 +583,9 @@ export const ANNWN_ROOMS = {
     hz: 9,
     seed: 65,
     exits: ['n'],
-    next: { n: 'molinos' },
+    next: { n: 'llano' },
     shop: true,
-    at: [3, 3],
+    at: [3, 5],
     nivel: 21,
     hint: 'Compra, reparte tus dones (T) y sigue el ruido de los molinos.',
     barro: [[-6, 6, 2, 1.6]],
@@ -628,7 +628,7 @@ export const ANNWN_ROOMS = {
     seed: 66,
     exits: ['n'],
     next: { n: 'ojo' },
-    at: [3, 4],
+    at: [3, 9],
     nivel: 22,
     tope: 6,
     prueba: 'molinos',
@@ -692,8 +692,8 @@ export const ANNWN_ROOMS = {
     h: 7,
     seed: 67,
     exits: ['n'],
-    next: { n: 'fondo' },
-    at: [3, 5],
+    next: { n: 'hogar' },
+    at: [3, 10],
     nivel: 22,
     boss: true,
     dios: 'balor',
@@ -731,6 +731,371 @@ export const ANNWN_ROOMS = {
     },
   },
 
+  camino: {
+    ...base,
+    theme: 'hondo',
+    name: 'El Camino del Jinete',
+    lema: 'Dice un nombre en cada cruce. Nadie ha contado cuántos cruces quedan',
+    tag: 'No dejes que su cabeza te vea la cara',
+    hx: 13.4,
+    hz: 13.4,
+    h: 6,
+    seed: 71,
+    exits: ['n', 'w'],
+    next: { n: 'luces', w: 'vado' },
+    at: [3, 2],
+    nivel: 21,
+    boss: true,
+    dios: 'dullahan',
+    barro: [],
+    limpia: [],
+    altas: [],
+    floor(k) {
+      senda(k, 2.8);
+      k.ring(0, 0, 9.4, 0.4);
+    },
+    build(k) {
+      const A = bosque(k, [
+        [-12.4, -11.8, 1.1],
+        [12.2, -11.6, 1.05],
+        [-12.6, 11.4, 0.9],
+      ]);
+
+      for (const s of [-1, 1]) {
+        A.menhir(s * 12.6, -4, 2.9, s * 1.4);
+        A.menhir(s * 12.4, 4.4, 2.6, s * 1.5);
+        A.lanza(s * 11.6, 8.4);
+        A.escudo(s * 11.8, -7);
+      }
+
+      k.torch('w', -6);
+      k.torch('n', -7);
+      k.torch('n', 7);
+      k.bones(-10.4, 10.4, 10, 1);
+      k.bones(10.8, -8.4, 9, 1);
+      k.lamp(0, 6, 0, 0xc8f0a0, 3.4, 16);
+      k.lamp(-9, 5, -7, LUNA, 3, 13);
+      k.lamp(9, 5, 7, LUNA, 3, 13);
+      k.stain(-3, 4, 6, 4);
+    },
+  },
+
+  laguna: {
+    ...base,
+    name: 'La Laguna sin Fondo',
+    lema: 'En la orilla hay siete pares de zapatos. Todos pequeños',
+    tag: 'Mira el agua antes que al caballo',
+    hx: 14,
+    hz: 14,
+    h: 6,
+    seed: 72,
+    exits: ['n'],
+    next: { n: 'caldero' },
+    at: [3, 4],
+    nivel: 21,
+    boss: true,
+    dios: 'uisge',
+    barro: [],
+    limpia: [
+      [-9.4, -8, 2.7, 2.7],
+      [9.4, -8, 2.7, 2.7],
+      [-9.4, 8.4, 2.7, 2.7],
+      [9.4, 8.4, 2.7, 2.7],
+    ],
+    altas: [],
+    floor(k) {
+      senda(k, 2.4);
+      k.ring(0, 0, 6.2, 0.4);
+    },
+    build(k) {
+      const A = bosque(k, [
+        [-13, 0, 0.95],
+        [13, -13, 1.05],
+      ]);
+
+      for (const [x, z] of [
+        [-9.4, -8],
+        [9.4, -8],
+        [-9.4, 8.4],
+        [9.4, 8.4],
+      ]) {
+        k.pool(x, z, 5.4, 5.4, [0.02, 0.15, 0.18], 0x50d8e8, 1.7);
+        A.junco(x + (x > 0 ? 3 : -3), z + 1.4, 12);
+        A.junco(x, z + (z > 0 ? 3 : -3), 10);
+      }
+
+      A.menhir(12.8, 0.6, 2.8, -1.4);
+      A.tronco(-12.4, 4.6, 3, 1.4);
+      k.lamp(0, 6, 0, 0xa0e8f0, 3.4, 16);
+      k.lamp(-8, 4.6, -8, 0x70d8f0, 3, 11);
+      k.lamp(8, 4.6, 8, 0x70d8f0, 3, 11);
+      k.mushrooms(-13, -4.6, 9, [0.3, 0.9, 1], 0x70e0f0);
+      k.bones(3.6, 12.4, 8, 0.7);
+    },
+  },
+
+  llano: {
+    ...base,
+    theme: 'hondo',
+    name: 'El Llano de la Adoración',
+    lema: 'Tres de cada cuatro murieron de rodillas. El cuarto llegó tarde',
+    tag: 'Aquí arrodillarse mata',
+    hx: 14,
+    hz: 14,
+    h: 7,
+    seed: 73,
+    exits: ['n'],
+    next: { n: 'caceria' },
+    at: [3, 6],
+    nivel: 22,
+    boss: true,
+    dios: 'crom',
+    barro: [],
+    limpia: [],
+    altas: [],
+    floor(k) {
+      k.bond(-14.6, -14.6, 14.6, 14.6, { row: [1.2, 1.9], len: [1.4, 2.6], diag: 0.22, tint: 0.9 });
+      k.medallion(0, 0, 4.2, [
+        [4.4, 24, 0.9],
+        [3.4, 16, 1.16],
+        [1.7, 9, 0.95],
+      ]);
+      k.ring(0, 0, 8, 0.4);
+    },
+    build(k) {
+      const A = pantano(k);
+
+      for (const [x, z] of [
+        [-13, -13],
+        [13, -13],
+        [-13, 13],
+      ]) {
+        A.menhir(x, z, 3.4, 0.6);
+      }
+
+      k.torch('w', -7);
+      k.torch('w', 7);
+      k.torch('n', -8);
+      k.torch('n', 8);
+      k.candles(-12.4, 6, 9);
+      k.candles(12.6, -6, 9);
+      k.bones(-12, -7, 12, 1.1);
+      k.bones(12, 6.6, 12, 1.1);
+      k.lamp(0, 7, 0, 0xffd890, 4, 18);
+      k.lamp(-10, 5, 10, LUNA, 2.6, 12);
+      k.lamp(10, 5, -10, LUNA, 2.6, 12);
+      k.stain(0, 6, 8, 3);
+      k.stain(-5, -5, 5, 3);
+    },
+  },
+
+  caceria: {
+    ...base,
+    name: 'La Cacería de Arawn',
+    lema: 'Cuando oigas los cuernos lejos, ya están encima',
+    tag: 'Hundido en el barro no te huelen',
+    hx: 9,
+    hz: 18,
+    seed: 74,
+    exits: ['n'],
+    next: { n: 'claro' },
+    at: [3, 7],
+    nivel: 22,
+    prueba: 'caceria',
+    barro: [
+      [-4.6, 9.4, 2.7, 1.8],
+      [4.6, 4.2, 2.7, 1.8],
+      [-4.4, -1.4, 2.7, 1.8],
+      [4.4, -7, 2.7, 1.8],
+      [-3.4, -12.4, 2.7, 1.8],
+    ],
+    limpia: [],
+    altas: [],
+    floor: (k) => senda(k, 2.2),
+    build(k) {
+      const A = bosque(k, [
+        [-8, 14.4, 0.95],
+        [8, 11.4, 1],
+        [-8.2, 4.4, 1.05],
+        [8, -2, 0.95],
+        [-8, -7.4, 1],
+        [8, -14, 1.1],
+      ]);
+      A.menhir(-3, 14.6, 2.6, 0.3);
+      A.tronco(5.4, 14.8, 3, 0.5);
+      A.lanza(7.4, 7);
+      A.escudo(-7.4, 0.6);
+      A.escudo(7.4, -10.4);
+      A.junco(-8, 10.4);
+      A.junco(8, 1);
+      A.junco(-8, -14.4);
+      k.bones(2.4, 9.4, 9, 0.8);
+      k.bones(-1.6, -9.6, 9, 0.8);
+      k.lamp(0, 5, 11, LUNA, 3.2, 13);
+      k.lamp(0, 5, 0, LUNA, 3.2, 13);
+      k.lamp(0, 5, -11, LUNA, 3.4, 13);
+      k.shaft(-2, 6, { w: 0.9, w2: 2, c: LUNA, i: 2.2, k: 0.08 });
+      k.shaft(2.4, -5, { w: 0.9, w2: 2, c: LUNA, i: 2.2, k: 0.08 });
+    },
+  },
+
+  claro: {
+    ...base,
+    name: 'El Claro del Astado',
+    lema: 'Los árboles se apartaron para verlo mejor',
+    tag: 'Quien caza en su claro cambia de oficio',
+    hx: 14,
+    hz: 14,
+    h: 6.4,
+    seed: 75,
+    exits: ['n'],
+    next: { n: 'molinos' },
+    at: [3, 8],
+    nivel: 22,
+    boss: true,
+    dios: 'cernunnos',
+    barro: [],
+    limpia: [],
+    altas: [],
+    floor(k) {
+      senda(k, 2.6);
+      k.ring(0, 0, 10, 0.5);
+      k.medallion(0, 0, 2.4, [
+        [2.5, 18, 0.86],
+        [1.6, 11, 1.1],
+      ]);
+    },
+    build(k) {
+      const A = bosque(k, [
+        [-13, -12.6, 1.2],
+        [12.8, -12.8, 1.15],
+        [-13.2, 3.4, 1.05],
+        [13, 6, 1],
+      ]);
+      A.menhir(-5, -13.6, 3.2, 0.2);
+      A.menhir(5, -13.6, 3.2, -0.2);
+      A.tronco(12.4, -3, 3, 1.4);
+      k.mushrooms(-12.8, -5, 12, [0.3, 1, 0.4], 0x70f090);
+      k.mushrooms(12.8, 0.6, 10, [0.3, 1, 0.4], 0x70f090);
+
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * TAU + 0.2;
+        k.grass(Math.sin(a) * 12.4, Math.cos(a) * 12.4, 20, 1.2, MUSGO);
+      }
+
+      k.lamp(0, 6.4, 0, 0xb8f0a0, 3.8, 17);
+      k.lamp(-9, 5, 8, LUNA, 2.8, 12);
+      k.lamp(9, 5, -8, 0xffd090, 2.8, 12);
+      k.shaft(0, 0, { w: 1.6, w2: 3.4, c: 0xd0f0a0, i: 2.4, k: 0.07 });
+    },
+  },
+
+  hogar: {
+    ...base,
+    theme: 'caldero',
+    name: 'El Último Fuego',
+    lema: 'Quien lo cuida no pregunta adónde vas. Ya vio pasar a los otros',
+    hx: 9,
+    hz: 9,
+    seed: 76,
+    exits: ['n'],
+    next: { n: 'cuervos' },
+    shop: true,
+    at: [3, 11],
+    nivel: 23,
+    hint: 'Es la última tienda. Compra, reparte tus dones (T) y sal cuando estés listo.',
+    barro: [],
+    limpia: [[6.2, 0.6, 1.6, 2]],
+    altas: [],
+    floor(k) {
+      senda(k);
+      k.medallion(0, 1, 3, [
+        [3.1, 20, 0.85],
+        [2.4, 14, 1.14],
+        [1.2, 9, 0.95],
+      ]);
+    },
+    build(k) {
+      const A = bosque(k, [[8, -8, 0.95]]);
+      k.pool(6.2, 0.6, 3.2, 4, [0.03, 0.2, 0.19], 0x60e0c8, 1.3);
+      k.flame(0, 0.1, -1.6, 1.2, 1.1);
+      k.flame(0.5, 0.1, -1.9, 0.9, 0.9);
+      k.flame(-0.5, 0.1, -1.3, 0.9, 0.9);
+      k.col(0, -1.6, 1.1, { h: 1.2 });
+
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * TAU;
+        k.bag.add(
+          'wall',
+          k.block(0.6, 0.4, 0.5, { b: 0.08, amp: 0.06 }),
+          k.xf(Math.sin(a) * 1.25, 0.16, -1.6 + Math.cos(a) * 1.25, a),
+          { tint: 0.8 },
+        );
+      }
+
+      A.menhir(3.4, -8.2, 2.7, -0.2);
+      A.escudo(4.4, 7.8);
+      A.escudo(-7.6, 6.6);
+      A.lanza(-7.8, 3);
+      k.crate(-7.4, -1.8, 0.8);
+      k.barrel(-7.9, -0.8);
+      k.candles(-3.4, 3.6, 8);
+      k.lamp(0, 2.4, -0.8, FUEGO, 6, 11);
+      k.lamp(-5, 3.4, 5, FUEGO, 2.6, 9);
+      k.grass(-7.4, 7.6, 20, 1.2, MUSGO);
+    },
+  },
+
+  cuervos: {
+    ...base,
+    theme: 'hondo',
+    name: 'El Campo de los Cuervos',
+    lema: 'La batalla fue ayer. O mañana. Ella ya escogió',
+    tag: 'No la busques en el suelo',
+    hx: 14,
+    hz: 14,
+    h: 7,
+    seed: 77,
+    exits: ['n'],
+    next: { n: 'fondo' },
+    at: [3, 12],
+    nivel: 23,
+    boss: true,
+    dios: 'morrigan',
+    barro: [],
+    limpia: [],
+    altas: [],
+    floor(k) {
+      senda(k, 2.6);
+      k.ring(0, 0, 11, 0.5);
+    },
+    build(k) {
+      const A = pantano(k);
+      const R = k.R;
+
+      for (let i = 0; i < 30; i++) {
+        const a = (i / 30) * TAU + R(-0.08, 0.08);
+        const r = R(12, 13.3);
+        A[i % 3 ? 'lanza' : 'escudo'](Math.sin(a) * r, Math.cos(a) * r);
+      }
+
+      A.menhir(-13.4, -13, 3.2, 0.7);
+      A.menhir(13.4, -13, 3.2, -0.7);
+      k.bones(-10.6, 8, 14, 1.2);
+      k.bones(10.8, -5, 14, 1.2);
+      k.bones(4, 12.6, 12, 1.1);
+      k.torch('n', -9);
+      k.torch('n', 9);
+      k.torch('w', 0);
+      k.lamp(0, 7, 0, 0xc8a8d8, 3.6, 18);
+      k.lamp(-9, 5, -8, 0xff7050, 2.8, 12);
+      k.lamp(9, 5, 8, LUNA, 2.8, 12);
+      k.stain(-5, 3, 6, 4);
+      k.stain(6, -4, 6, 4);
+      k.stain(0, 8, 5, 3);
+    },
+  },
+
   /** la sala es la espalda de Mórghat: el suelo, las lanzas y el pantano los pone él */
   fondo: {
     ...base,
@@ -747,7 +1112,7 @@ export const ANNWN_ROOMS = {
     seed: 68,
     exits: [],
     next: {},
-    at: [3, 6],
+    at: [3, 13],
     nivel: 23,
     boss: true,
     dios: 'morghat',

@@ -1140,6 +1140,8 @@ def pesos(V, part, D, prims):
         # cuerpo con pesos propios fundido con volúmenes de un solo hueso
         c, i = cKDTree(prims[0][0]).query(V)
         W = part["mezcla"][i]
+        if len(prims) == 1:
+            prims = prims + [(prims[0][0] + 99.0, B[0])]
         d = np.stack([cKDTree(v).query(V)[0] for v, _ in prims[1:]], 1)
         m = np.minimum(c, d.min(1))[:, None]
         w = np.exp(-(((np.c_[c, d] - m) / part["sigma"]) ** 2))
@@ -1165,6 +1167,10 @@ def pesos(V, part, D, prims):
             t = D.huesos["neck"]["p"][1]
             k = sm(t + 0.12, t + 0.0, y)
             W[:, B.index("head")], W[:, B.index("nem" + modo[-1])] = 1 - k, k
+    elif "pelo_w" in part:
+        # mechas que cuelgan de una cadena: cada vértice trae ya su reparto
+        v, w = part["pelo_w"]
+        W = w[cKDTree(v).query(V)[1]]
     elif "W" in part:
         i = cKDTree(prims[0][0]).query(V)[1]
         W = np.zeros((len(V), len(B)))

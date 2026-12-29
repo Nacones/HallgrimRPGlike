@@ -39,7 +39,12 @@ export const FIGHTS = [
   { name: 'Serket', room: 'garganta', act: 2 },
   { name: 'El Rey sin Nombre', room: 'campo', solo: 'faraon', act: 2, like: 'necropolis' },
   { name: 'Apofis', room: 'septima', act: 2 },
+  { name: 'Dullahan', room: 'camino', act: 3 },
+  { name: 'Each-Uisge', room: 'laguna', act: 3 },
+  { name: 'Crom Cruach', room: 'llano', act: 3 },
+  { name: 'Cernunnos', room: 'claro', act: 3 },
   { name: 'Balor', room: 'ojo', act: 3 },
+  { name: 'La Morrígan', room: 'cuervos', act: 3 },
 ];
 
 /** Anomalías: dos se pelean ya; las otras tres solo tienen cuerpo y se ven en la galería */
@@ -65,6 +70,11 @@ export const MECHANICS = {
     'El corazón y la pluma',
     'La arena reclama la sala',
   ],
+  dullahan: ['La cabeza vigila', 'El oro lo espanta'],
+  uisge: ['La brida', 'Pegado a su lomo'],
+  crom: ['Las piedras encendidas', 'No te arrodilles', 'La cara despierta'],
+  cernunnos: ['Los ciervos blancos', 'Las tres bellotas', 'La rueda de raíces'],
+  morrigan: ['Las tres hermanas', 'Las tres hogueras', 'Contra el viento'],
   balor: ['Vuelve a mirar'],
   morghat: ['Los tres clavos', 'Suelta algo', 'La nuca'],
 };
@@ -98,7 +108,7 @@ export function loadout(hero, room, level) {
     lvl === natural
       ? (LEG[room] ?? 0)
       : Math.min(7, Math.max(0, Math.round(((lvl - 1) / (MAX_LEVEL - 1)) * 7)));
-  const pieces = [0, 2, 4, 5, 6, 6, 6, 6][leg];
+  const pieces = [0, 2, 4, 5, 6, 6, 6, 6][Math.min(7, leg)];
   return {
     progress: lvl,
     pts: giftsUntil(lvl),
@@ -107,8 +117,8 @@ export function loadout(hero, room, level) {
     skills: slotsOf(hero).slice(0, 2 + leg),
     armario: [GEAR_ORDER.slice(0, pieces), [], []],
     upg: {
-      filo: [0, 0, 1, 1, 2, 3, 4, 5][leg],
-      malla: [0, 1, 2, 3, 3, 4, 4, 5][leg],
+      filo: [0, 0, 1, 1, 2, 3, 4, 5][Math.min(7, leg)],
+      malla: [0, 1, 2, 3, 3, 4, 4, 5][Math.min(7, leg)],
       frasco: Math.min(2, leg),
     },
   };
