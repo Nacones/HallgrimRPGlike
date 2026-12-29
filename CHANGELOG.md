@@ -19,6 +19,10 @@ Annwn crece: de dos guardianes a siete, y luego Mórghat.
 - Un segundo fuego con tienda antes de la recta final.
 - Gorros Rojos, que se curan con cada golpe que te aciertan, y banshees, que gritan si no las callas.
 
+### Arreglos
+
+- El peso del barro ya no se encima con el aviso de aliados.
+
 ## 0.24.1
 
 Desarrollo, al día con Annwn.

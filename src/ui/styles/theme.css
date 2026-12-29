@@ -1464,6 +1464,10 @@ button.hgp-don {
   color: #e9dfcb;
   text-shadow: 0 1px 3px #000;
 }
+/* con barro, corazón o compañero en la fila de las jarras, el vínculo sube para no pisarlos */
+:root:has(.hgp-hud :is(.lodo, .peso, .amigo)) .hgp-lazo {
+  margin-bottom: 30px;
+}
 .hgp-lazo[hidden] {
   display: none;
 }
