@@ -165,6 +165,11 @@ test('la fase 3 se juega desde Desarrollo: cada sala, cada jefe y cada mecánica
 
       g.hurt(R.foe.llaga ?? R.foe, 99_999, { el: null, heavy: true, noReact: true });
       await until(() => {
+        // si el golpe cayó a mitad de un gesto que lo protege, se repite
+        if (R.foe && !R.foe.dead && !R.foe.llaga && R.foe.mode === 'combate') {
+          g.hurt(R.foe, 99_999, { el: null, heavy: true, noReact: true });
+        }
+
         R.foe?.prompt?.act();
         return document.querySelector('.hgp-box.fin');
       }, 900);
