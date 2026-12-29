@@ -22,12 +22,26 @@ test('Annwn se recorre del portón al lomo de Mórghat y termina la partida', as
   expect(walk.route).toEqual([
     'escudos',
     'tejos',
+    'camino',
     expect.stringMatching(/luces|vado/),
+    'laguna',
     'caldero',
+    'llano',
+    'caceria',
+    'claro',
     'molinos',
     'ojo',
+    'hogar',
+    'cuervos',
   ]);
-  expect(walk.gods).toEqual({ balor: [1, 'cae'] });
+  expect(walk.gods).toEqual({
+    dullahan: [1, 2, 'cae'],
+    uisge: [1, 2, 'cae'],
+    crom: [1, 2, 3, 'cae'],
+    cernunnos: [1, 2, 3, 'cae'],
+    balor: [1, 'cae'],
+    morrigan: [1, 2, 3, 'cae'],
+  });
 
   const end = await page.evaluate(async () => {
     const g = window.__game;

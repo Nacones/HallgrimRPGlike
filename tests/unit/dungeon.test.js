@@ -7,6 +7,8 @@ const ENEMY_TYPES = [
   'fatuo',
   'druida',
   'sabueso',
+  'gorro',
+  'banshee',
   'ra',
   'osiris',
   'thot',

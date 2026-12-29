@@ -1,5 +1,24 @@
 # Cambios
 
+## 0.25.0
+
+Annwn crece: de dos guardianes a siete, y luego Mórghat.
+
+### Jefes nuevos
+
+- Dullahan pelea con su propia cabeza en la mano: la lanza, la deja de guardia y solo teme al oro.
+- Each-Uisge, el caballo del lago: galopa, desaparece en las pozas y te lleva pegado al lomo.
+- Crom Cruach no camina: pelean sus manos de piedra, sus tres caras y las doce piedras que lo rodean.
+- Cernunnos hace crecer el bosque: raíces que te siguen, cornadas, ciervos blancos y bellotas que lo atan.
+- La Morrígan baja del cielo: plumas, picadas, tres hermanas que se cambian de sitio y un viento en contra.
+- Balor mueve primero el ojo y luego la cabeza, y su mordisco se lanza de verdad.
+
+### Annwn
+
+- Siete salas nuevas. En La Cacería de Arawn los sabuesos barren el corredor: solo te salvas hundido en el barro.
+- Un segundo fuego con tienda antes de la recta final.
+- Gorros Rojos, que se curan con cada golpe que te aciertan, y banshees, que gritan si no las callas.
+
 ## 0.24.1
 
 Desarrollo, al día con Annwn.

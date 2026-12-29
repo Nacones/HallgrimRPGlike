@@ -116,6 +116,8 @@ Las Anomalías de `public/anomalias/` son una malla de piedra y otra de luz con 
 
 ## Annwn
 
-`world/annwn-rooms.js` describe sus salas y `run/annwn-trials.js` el portón y los molinos. El barro vive en `run/mud.js`, con sus cifras en `run/mud-rules.js`. `enemies/gods/morghat.js` hereda de `vharos.js` y cambia el sitio: la sala es la espalda del gigante (modelo `lomo`, de `tools/blender/annwn.py`).
+`world/annwn-rooms.js` describe sus salas y `run/annwn-trials.js` el portón, los molinos y la cacería. El barro vive en `run/mud.js`, con sus cifras en `run/mud-rules.js`. `enemies/gods/morghat.js` hereda de `vharos.js` y cambia el sitio: la sala es la espalda del gigante (modelo `lomo`, de `tools/blender/annwn.py`).
+
+Los guardianes con cuerpo de hombre (Dullahan, Cernunnos, la Morrígan) heredan de `enemies/gods/duelist.js`, con sus posturas en `annwn-poses.js`; Each-Uisge galopa con `steed.js` y Crom Cruach mueve sus manos con `actor.js`. Sus objetos (ciervos, raíces, hogueras, bandadas) están en `annwn-props.js` y sus modelos salen de `tools/blender/celtas.py`.
 
 Los guardianes que acuden en las mecánicas los llama `god.js` (`guards`, `muster`, `sentry`), y se marchan al resolverlas. Las reglas de los escudos elementales están en `combat/shield-rules.js`.

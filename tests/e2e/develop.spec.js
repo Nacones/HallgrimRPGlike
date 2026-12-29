@@ -80,13 +80,22 @@ test('desde Desarrollo se prueba todo sin tocar la partida guardada', async ({ p
 test('la fase 3 se juega desde Desarrollo: cada sala, cada jefe y cada mecánica', async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(900_000);
+  const BOSSES = [
+    'Dullahan',
+    'Each-Uisge',
+    'Crom Cruach',
+    'Cernunnos',
+    'Balor',
+    'La Morrígan',
+    'Mórghat',
+  ];
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/?test');
   await page.waitForFunction(() => window.__game, null, { timeout: 180_000 });
 
-  const seen = await page.evaluate(async () => {
+  const seen = await page.evaluate(async (BOSSES) => {
     const g = window.__game;
     const R = g.RUN;
     const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -124,11 +133,14 @@ test('la fase 3 se juega desde Desarrollo: cada sala, cada jefe y cada mecánica
     for (const name of rooms) {
       await menu();
       await press(name, '.dv-f.f3 .sa .dv-b');
-      await until(() => g.stage.cur && (R.foe || g.enemies.length || R.cleared), 160);
+      await until(
+        () => g.stage.cur && (R.foe || g.enemies.length || R.cleared || g.ROOMS[R.id].prueba),
+        160,
+      );
       out.rooms.push([g.ROOMS[R.id].name === name, R.lvl >= 15, R.upg.filo >= 4]);
     }
 
-    for (const name of ['Balor', 'Mórghat']) {
+    for (const name of BOSSES) {
       await menu();
       await press(name, '.dv-f.f3 .dv-b');
       g.opts.godMode = true;
@@ -160,18 +172,36 @@ test('la fase 3 se juega desde Desarrollo: cada sala, cada jefe y cada mecánica
     }
 
     return out;
-  });
+  }, BOSSES);
 
-  expect(seen.rooms).toHaveLength(8);
+  expect(seen.rooms).toHaveLength(15);
   expect(seen.rooms.flat().every(Boolean)).toBe(true);
   expect(seen.steps).toEqual([
+    ['La cabeza vigila', 1, true],
+    ['El oro lo espanta', 2, true],
+    ['Casi vencido', 2, true],
+    ['La brida', 1, true],
+    ['Pegado a su lomo', 2, true],
+    ['Casi vencido', 2, true],
+    ['Las piedras encendidas', 1, true],
+    ['No te arrodilles', 2, true],
+    ['La cara despierta', 3, true],
+    ['Casi vencido', 3, true],
+    ['Los ciervos blancos', 1, true],
+    ['Las tres bellotas', 2, true],
+    ['La rueda de raíces', 3, true],
+    ['Casi vencido', 3, true],
     ['Vuelve a mirar', 1, true],
     ['Casi vencido', 1, true],
+    ['Las tres hermanas', 1, true],
+    ['Las tres hogueras', 2, true],
+    ['Contra el viento', 3, true],
+    ['Casi vencido', 3, true],
     ['Los tres clavos', 1, true],
     ['Suelta algo', 2, true],
     ['La nuca', 3, true],
     ['Casi vencido', 3, true],
   ]);
-  expect(seen.wins).toEqual([true, true]);
+  expect(seen.wins).toEqual(BOSSES.map(() => true));
   expect(errors).toEqual([]);
 });
