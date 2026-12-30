@@ -1,12 +1,14 @@
 // Montaje de los sistemas: salas, jefe gigante, narrador, paneles y partida.
 import { vec3 } from './math.js';
-import { CFG, HERO_LABELS, options, slotsOf } from './config.js';
+import { CFG, options, slotsOf } from './config.js';
 import {
   cameraTarget,
   cooldowns,
   enemies,
+  faceId,
   game,
   keys,
+  labelOf,
   mouse,
   player,
   projectiles,
@@ -55,7 +57,7 @@ export function paintSlots() {
   }
 
   ui.ultState?.(ULTS[game.heroId], !game.run?.active || !!game.run.definitiva);
-  ui.nameSkills?.(game.heroId, names);
+  ui.nameSkills?.(faceId(), names);
 }
 
 /** Crea los sistemas que dependen del combate ya montado y los precalienta. */
@@ -165,7 +167,8 @@ export function createSystems() {
     BASIC,
     ELS,
     EL,
-    LABEL: HERO_LABELS,
+    labelOf,
+    faceId,
     getCls: () => game.heroId,
     getPlayer: () => player,
     sfx,
@@ -321,7 +324,7 @@ export function connectMenuInfo() {
           : '',
       rows: R.active
         ? [
-            ['Campeón', `${HERO_LABELS[game.heroId][1]}, nivel ${R.lvl}`],
+            ['Campeón', `${labelOf()[1]}, nivel ${R.lvl}`],
             ['Sala', ROOMS[R.id]?.name],
             ['Oro', R.gold],
             ['Horas gastadas', m(R.time)],
@@ -329,7 +332,7 @@ export function connectMenuInfo() {
             ['Muertes', R.deaths],
           ]
         : [
-            ['Campeón', HERO_LABELS[game.heroId][1]],
+            ['Campeón', labelOf()[1]],
             ['Enemigos', enemies.filter((e) => !e.dead && !e.limb).length],
           ],
     };

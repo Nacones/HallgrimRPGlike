@@ -1,6 +1,6 @@
 // Cambio de campeón.
-import { CFG, options } from '../core/config.js';
-import { game, player } from '../core/state.js';
+import { CFG, DOUBLES, options } from '../core/config.js';
+import { faceId, game, player } from '../core/state.js';
 import { tmp } from '../core/scratch.js';
 import { fighters, fx } from '../core/engine.js';
 import { endTrails } from '../combat/actions.js';
@@ -11,8 +11,27 @@ import { resetResource } from '../combat/vigil.js';
 import { sfx } from '../core/feedback.js';
 import { paintSlots } from '../core/systems.js';
 import { ui } from '../ui/interface.js';
+import { dressDouble, undressDouble } from './wardrobe.js';
 
+/** elige campeón, también uno de DOUBLES */
 export function setHero(id) {
+  const double = DOUBLES[id];
+  const old = game.double;
+  game.double = double ? id : null;
+
+  if (old && old !== game.double) {
+    undressDouble(old);
+  }
+
+  placeHero(double?.of ?? id);
+
+  if (double) {
+    dressDouble();
+  }
+}
+
+/** pone en el sitio del jugador al peleador que hay ahora mismo para `id` */
+export function placeHero(id) {
   player.runes = 0;
   fx.fury?.(game.hero.root, 0);
 
@@ -47,7 +66,7 @@ export function setHero(id) {
   game.hero.root.rotation.y = player.ry;
   game.hero.loco.vx = game.hero.loco.vz = 0;
   game.hero.stop(0);
-  ui.setClass(id);
+  ui.setClass(faceId(id));
 
   if (id === 'picaro') {
     prepareClones();
@@ -60,8 +79,8 @@ export function setHero(id) {
 
 export function switchHero(id) {
   if (
-    !fighters[id] ||
-    id === game.heroId ||
+    !(fighters[id] || DOUBLES[id]) ||
+    id === faceId() ||
     !player.alive ||
     game.swapCooldown > 0 ||
     game.run?.active

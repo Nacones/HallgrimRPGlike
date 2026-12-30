@@ -7,7 +7,7 @@ import { warriorGestures } from './guerrero-gestos.js';
 
 // ============================================================ POSES Y CLIPS
 // Convenio: azimut 0=frente, + hacia SU derecha (-X), en grados. elev = elevacion de la hoja.
-const IDLE = {
+const GUARD = {
   hip: [-0.01, -0.085, 0],
   hipR: [0.03, -0.3, 0],
   spR: [0.05, -0.1, 0],
@@ -28,7 +28,7 @@ const IDLE = {
   kL: [0.25, 0, 1],
 };
 
-function makeClips() {
+function makeClips(IDLE = GUARD) {
   const C = {};
   const put = ({ hR, dR, hL }) => (hL ? { hR, dR, hL } : { hR, dR });
 
@@ -1415,6 +1415,9 @@ function makeClips() {
   return Object.assign(C, warriorGestures(IDLE));
 }
 
+/** para quien pelee como él con otro cuerpo: clips sin compartir */
+export const warriorClips = makeClips;
+
 const clips = makeClips();
 
 // ============================================================ ARMAS
@@ -1422,6 +1425,7 @@ const clips = makeClips();
 // La espada y el escudo vienen de Blender (armaR, escudo).
 const weapon = () => ({ blade: [0.17, 1.055] });
 
+const IDLE = GUARD;
 const CALMA = calm('guerrero', IDLE);
 
 export default {

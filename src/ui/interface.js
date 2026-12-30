@@ -1,6 +1,6 @@
 // Crea la interfaz y conecta sus botones con el juego.
-import { HERO_IDS, HERO_LABELS, options, slotKey, slotsOf } from '../core/config.js';
-import { game, menuState } from '../core/state.js';
+import { DOUBLES, HERO_IDS, HERO_LABELS, options, slotKey, slotsOf } from '../core/config.js';
+import { faceId, game, menuState } from '../core/state.js';
 import { audio } from '../core/engine.js';
 import { REACTIONS } from '../combat/elements.js';
 import { BASIC, PARRY, PASSIVE, SKILLS } from '../combat/skills.js';
@@ -31,7 +31,7 @@ export const ui = createUI(options, {
     menuState.v = id;
   },
   onPreview(id) {
-    if (menuState.on && id !== game.heroId) {
+    if (menuState.on && id !== faceId()) {
       setHero(id);
 
       if (game.hero.anim.clips.swap) {
@@ -66,45 +66,51 @@ ui.onMove = () => audio.play('ui_click', { vol: 0.35, pitch: 1.5 });
 
 ui.onClick = () => audio.play('ui_click');
 
-ui.defineClasses(
-  HERO_IDS.map((id) => ({
-    id,
-    label: HERO_LABELS[id][0],
-    title: HERO_LABELS[id][1],
-    passive: PASSIVE[id],
-    arma: BASIC[id].arma,
-    stat: BASIC[id].stat,
-    skills: slotsOf(id)
-      .map((e) => ({
-        id: e,
-        element: e,
-        key: slotKey(id, e),
-        name: SKILLS[id][e].name,
-        desc: SKILLS[id][e].desc,
-        cd: SKILLS[id][e].cd,
-        tag: SKILLS[id][e].ult
-          ? 'Definitiva'
-          : SKILLS[id][e].vigil
-            ? `${SKILLS[id][e].vigil / 10} velas`
-            : '',
-      }))
-      .concat(
-        ULTS[id]
-          ? [
-              {
-                id: 'ult',
-                element: ULTS[id].el,
-                key: 'Z',
-                name: ULTS[id].name,
-                desc: ULTS[id].desc,
-                cd: 0,
-                tag: `Definitiva · ${ULTS[id].bar}`,
-              },
-            ]
-          : [],
-      ),
-  })),
-);
+/** ficha de un campeón para los menús */
+const sheet = (id, face = id, label = HERO_LABELS[id], arma = BASIC[id].arma) => ({
+  id: face,
+  rules: id,
+  label: label[0],
+  title: label[1],
+  hero: label[1],
+  passive: PASSIVE[id],
+  arma,
+  stat: BASIC[id].stat,
+  skills: slotsOf(id)
+    .map((e) => ({
+      id: e,
+      element: e,
+      key: slotKey(id, e),
+      name: SKILLS[id][e].name,
+      desc: SKILLS[id][e].desc,
+      cd: SKILLS[id][e].cd,
+      tag: SKILLS[id][e].ult
+        ? 'Definitiva'
+        : SKILLS[id][e].vigil
+          ? `${SKILLS[id][e].vigil / 10} velas`
+          : '',
+    }))
+    .concat(
+      ULTS[id]
+        ? [
+            {
+              id: 'ult',
+              element: ULTS[id].el,
+              key: 'Z',
+              name: ULTS[id].name,
+              desc: ULTS[id].desc,
+              cd: 0,
+              tag: `Definitiva · ${ULTS[id].bar}`,
+            },
+          ]
+        : [],
+    ),
+});
+
+ui.defineClasses([
+  ...HERO_IDS.map((id) => sheet(id)),
+  ...Object.entries(DOUBLES).map(([id, d]) => sheet(d.of, id, d.label, d.weapon)),
+]);
 
 ui.setGuide({
   parry: PARRY,
@@ -116,4 +122,4 @@ ui.setGuide({
   reactions: REACTIONS,
 });
 
-ui.setClass(game.heroId);
+ui.setClass(faceId());

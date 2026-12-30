@@ -542,7 +542,7 @@ export function createMenu(root, U) {
         const v = read();
 
         if (v) {
-          U.setClass(v.cls);
+          U.setClass(v.doble || v.cls);
           go('continuar');
         }
       },
@@ -623,13 +623,13 @@ export function createMenu(root, U) {
         return;
       }
 
-      const c = U.classes.find((q) => q.id === v.cls);
+      const c = U.classes.find((q) => q.id === (v.doble || v.cls));
       const cara = v.armario?.[v.conj]?.includes('cabeza') ? v.conj : 'b';
       const st = stageOf(v.id);
       const at = v.progress ?? SPANS[v.id]?.[0] ?? st.from;
       const k = Math.max(0.02, Math.min(1, (at - st.from) / (st.to - st.from)));
       const min = Math.round((v.time || 0) / 60);
-      save.innerHTML = `<i><img src="${RETRATOS}${v.cls}_${cara}.webp" alt=""></i><div><b>${c?.title || ''}</b><p>${c?.label || ''} · nivel ${v.lvl}</p><p class="sa">${ROOMS[v.id].name}</p><s><u style="width:${(k * 100).toFixed(1)}%"></u></s><small>${st.name}<em>${min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`}</em></small></div>`;
+      save.innerHTML = `<i><img src="${RETRATOS}${v.doble || v.cls}_${cara}.webp" alt=""></i><div><b>${c?.title || ''}</b><p>${c?.label || ''} · nivel ${v.lvl}</p><p class="sa">${ROOMS[v.id].name}</p><s><u style="width:${(k * 100).toFixed(1)}%"></u></s><small>${st.name}<em>${min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`}</em></small></div>`;
     };
 
     s.back = () => {};
@@ -681,7 +681,7 @@ export function createMenu(root, U) {
             code: 'Digit' + (i + 1),
             c: 'cl',
             noHover: true,
-            r: U.EMBLEM[c.id] || '',
+            r: U.EMBLEM[c.rules ?? c.id] || '',
             enter: () => {
               paint(c);
               U.cb('onMenu', 'clase');

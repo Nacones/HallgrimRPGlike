@@ -71,7 +71,8 @@ export function createPanels({
   BASIC,
   ELS,
   EL,
-  LABEL,
+  labelOf,
+  faceId,
   getCls,
   getPlayer,
   sfx,
@@ -314,7 +315,7 @@ export function createPanels({
       EL,
       key: (s) => slotKey(getCls(), s),
       cls: getCls(),
-      nombre: LABEL[getCls()][1],
+      nombre: labelOf(getCls())[1],
       cara: () => (getRun().active ? getRun().cara : 0),
       svg,
       hex,
@@ -970,13 +971,13 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
     );
     b.classList.add('mapa');
     const nota = MARGEN[c]?.[R.id];
-    h('div', 'hgp-map', b, drawRoute(R, nota && [nota, `${LABEL[c][1]}, al margen`]));
+    h('div', 'hgp-map', b, drawRoute(R, nota && [nota, `${labelOf(c)[1]}, al margen`]));
     const lado = h('div', 'hgp-lado', b);
     h(
       'div',
       'hgp-yo',
       lado,
-      `<i><img src="${RETRATOS}${c}_${R.cara}.webp" alt=""></i><div><h3>${LABEL[c][1]}</h3><p>${LABEL[c][0]} · nivel ${R.lvl}</p><p class="pod">Poder <b>${R.poder()}</b>${R.pide ? ` · la sala pide ${R.pide}` : ''}</p></div>`,
+      `<i><img src="${RETRATOS}${faceId(c)}_${R.cara}.webp" alt=""></i><div><h3>${labelOf(c)[1]}</h3><p>${labelOf(c)[0]} · nivel ${R.lvl}</p><p class="pod">Poder <b>${R.poder()}</b>${R.pide ? ` · la sala pide ${R.pide}` : ''}</p></div>`,
     );
 
     const van = GEAR_ORDER.filter((s) => R.puesto[s] !== undefined).length;
@@ -1262,7 +1263,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
       }
 
       if (m) {
-        h('aside', '', a, `${m}<b>${LABEL[getCls()][1]}, al margen</b>`);
+        h('aside', '', a, `${m}<b>${labelOf(getCls())[1]}, al margen</b>`);
       }
 
       for (const x of P) {
@@ -1330,7 +1331,7 @@ ${pieza ? `<p class="sig"><small>Sigue</small> <b>${s.pieces[pieza]}</b>: ${inHi
               : 'Lo que venciste se queda contigo.'
           }`
         : solo
-          ? `${LABEL[c][1]}, nivel ${R.lvl}`
+          ? `${labelOf(c)[1]}, nivel ${R.lvl}`
           : R.trialOn
             ? 'Tiene los ojos apretados, como quien hace trampas al dormirse.'
             : EPILOGO[c],

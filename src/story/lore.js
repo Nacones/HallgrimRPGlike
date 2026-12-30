@@ -1,5 +1,6 @@
 // Las personas de la historia, en lo que toca a la partida: votos, notas al margen, últimas palabras, usurero y epílogos. El libro entero está en book.js (sale de la carpeta story/).
 export const VOTO = {
+  testerarosa: 'Lleva hierro nuevo y ninguna historia. Ha venido a probar el filo.',
   guerrero: "Lleva un nombre prestado, y no recuerda de quién.",
   cazador: "Tardó tres lunas en nacer. Oye lo que ya se dijo.",
   sacerdote: "Cura sin medida. No queda nadie vivo que pueda olvidarlo.",

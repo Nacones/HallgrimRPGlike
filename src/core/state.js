@@ -1,6 +1,6 @@
 // Estado compartido de la partida. `game` guarda lo que cambia de valor; el resto son colecciones que se modifican en su sitio.
 import { vec3 } from './math.js';
-import { CFG, HERO_IDS } from './config.js';
+import { CFG, DOUBLES, HERO_IDS, HERO_LABELS } from './config.js';
 
 import { ELS } from '../combat/elements.js';
 import { CARCAJ } from '../combat/resources.js';
@@ -9,6 +9,8 @@ import { CARCAJ } from '../combat/resources.js';
 export const game = {
   hero: null,
   heroId: 'guerrero',
+  /** campeón de DOUBLES que pone el cuerpo; `heroId` sigue diciendo con qué reglas pelea */
+  double: null,
   basic: null,
   pixelRatio: Math.min(devicePixelRatio || 1, 1.5),
   dashCooldown: 0,
@@ -177,3 +179,10 @@ export const cameraOffset = vec3(...CFG.cam);
 export const forward = (o = vec3()) => o.set(Math.sin(player.ry), 0, Math.cos(player.ry));
 
 export const menuState = { on: false, v: 'titulo', t: 0, p: vec3(), l: vec3() };
+
+/** quién se ve: el doble si lo hay */
+export const faceId = (id = game.heroId) =>
+  game.double && DOUBLES[game.double].of === id ? game.double : id;
+
+/** [oficio, nombre] de quien se ve */
+export const labelOf = (id = game.heroId) => DOUBLES[faceId(id)]?.label ?? HERO_LABELS[id];

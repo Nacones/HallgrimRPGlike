@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.29.0
+
+- Personaje de prueba, Testerarosa: séptimo en la lista de campeones. Lleva el modelo nuevo (cota de anillas, casco, túnica, brazales, hacha y escudo) y pelea con las habilidades de Hallgrim.
+- Movimientos propios para el hacha: tres golpes, pesado, las habilidades, esquive, parada y presentación.
+- Esqueleto con quince huesos auxiliares (hombro, codo, ingle, rodilla, puntera, giro de brazo y muslo, costillar). Vaina, bolsa, cuerno, cuchillo y trenza cuelgan con su propio peso.
+- Se descarga solo cuando se elige: el arranque del juego no pesa más.
+
 ## 0.28.1
 
 - La ropa de los campeones ya no se queda estirada hacia el sitio donde estaban: la estela de la esquiva cambiaba la textura de la tela y la dejaba clavada. Pasaba con los seis, también en el menú.

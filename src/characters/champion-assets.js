@@ -150,7 +150,7 @@ export function loadChampion(id) {
     bindCloth(gear.geometry, fabrics);
     return {
       id,
-      skin,
+      skin: head.piel ?? skin,
       extra: extra && { kind, meshes: extra.meshes },
       rest: head.rest,
       chains: head.chains,

@@ -1,11 +1,12 @@
 // Conjuntos de equipo: cada uno es otro modelo del mismo campeón, con la misma piel, animaciones y armas a juego.
+import { DOUBLES } from '../core/config.js';
 import { game } from '../core/state.js';
 import { fighters, scene } from '../core/engine.js';
 import { wireHero } from '../combat/actions.js';
-import { loadChampion } from '../characters/champion-assets.js';
+import { loadChampion, SLOTS } from '../characters/champion-assets.js';
 import { createFighter } from '../characters/fighter.js';
 import { HEROES } from '../characters/heroes/index.js';
-import { setHero } from './hero-switch.js';
+import { placeHero } from './hero-switch.js';
 
 /** campeón → conjunto → peleador ya montado */
 const made = Object.fromEntries(Object.entries(fighters).map(([id, f]) => [id, [f]]));
@@ -21,7 +22,7 @@ function change(id, f) {
 
   if (game.heroId === id) {
     const { x, y, z } = old.root.position;
-    setHero(id);
+    placeHero(id);
     game.hero.root.position.set(x, y, z);
     old.shrinkTextures?.();
   } else {
@@ -30,9 +31,58 @@ function change(id, f) {
   }
 }
 
+/** doble → promesa de su peleador, ya pintado */
+const doubles = {};
+
+/** pone al doble elegido en el lugar del campeón que le presta las reglas */
+export async function dressDouble(done) {
+  const id = game.double;
+  const { of } = DOUBLES[id];
+  doubles[id] ??= Promise.all([import('../characters/heroes/doubles.js'), loadChampion(id)]).then(
+    async ([{ default: defs }, model]) => {
+      const f = createFighter(scene, defs[id], model);
+      f.setVisible(false);
+      await f.loadTextures();
+      wireHero(f);
+      return f;
+    },
+  );
+
+  try {
+    const f = await doubles[id];
+
+    if (game.double === id) {
+      change(of, f);
+      done?.();
+    }
+  } catch (e) {
+    delete doubles[id];
+    console.warn('doble', id, e.message);
+  }
+}
+
+/** devuelve su cuerpo al campeón de verdad */
+export function undressDouble(id) {
+  const { of } = DOUBLES[id];
+  const f = made[of][0];
+
+  if (fighters[of] !== f) {
+    fighters[of].setVisible(false);
+    fighters[of] = f;
+  }
+}
+
+const doubled = (id) => !!game.double && DOUBLES[game.double].of === id;
+
 /** viste al campeón con su conjunto `n` (0, 1 o 2). Mientras se descarga sigue con el que lleva. */
 export async function wearSet(id, n, done) {
   const mine = ++request;
+
+  // un doble tiene un solo traje
+  if (doubled(id)) {
+    await dressDouble(done);
+    return;
+  }
 
   if (made[id][n]) {
     change(id, made[id][n]);
@@ -65,6 +115,13 @@ let mix = 0;
 export function wearMixed(id, slots, worn, conj) {
   const mine = ++mix;
   const f = fighters[id];
+
+  // un doble está para verse: lleva siempre todo su equipo, aunque las mejoras se compren igual
+  if (doubled(id)) {
+    f.setOutfit(SLOTS);
+    return;
+  }
+
   const lent = slots.filter((s) => (worn[s] ?? conj) !== conj);
 
   if (!lent.length) {
@@ -85,5 +142,7 @@ export function wearMixed(id, slots, worn, conj) {
 
 /** descarga con calma los conjuntos que se pueden conseguir pronto, para que cambiar sea inmediato */
 export function preloadSet(id, n) {
-  loadChampion(`${id}_${n + 1}`).catch(() => {});
+  if (!doubled(id)) {
+    loadChampion(`${id}_${n + 1}`).catch(() => {});
+  }
 }

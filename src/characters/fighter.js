@@ -1343,7 +1343,7 @@ export function createFighter(scene, def, model, opt = {}) {
     });
   }
 
-  const WB = WRISTS[def.id] || {};
+  const WB = WRISTS[def.wrists ?? def.id] || {};
   const mst = { vx: 0, vz: 0 };
   // la guardia se afloja cuando no hay peligro: esta pose viaja entre las dos
   const RLX = def.relax ? toVec(def.relax, NEUTRAL) : null;

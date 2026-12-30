@@ -63,6 +63,11 @@ export const HERO_LABELS = {
   mago: ['Mago', 'Eldrid'],
 };
 
+/** Campeones con cuerpo, equipo y movimientos propios que pelean con las reglas de otro (`of`). Se descargan al elegirlos. */
+export const DOUBLES = {
+  testerarosa: { of: 'guerrero', label: ['Prueba', 'Testerarosa'], weapon: 'Hacha y escudo' },
+};
+
 export const options = {
   parryReflect: true,
   parryStun: true,

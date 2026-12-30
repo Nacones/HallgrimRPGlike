@@ -1,6 +1,6 @@
 // Empezar, reiniciar y volver al menú.
 import { HERO_IDS } from './config.js';
-import { cameraTarget, cooldowns, game, player } from './state.js';
+import { cameraTarget, cooldowns, faceId, game, player } from './state.js';
 import { audio, canvas } from './engine.js';
 import { startAction } from '../combat/actions.js';
 import { ELS } from '../combat/elements.js';
@@ -54,7 +54,7 @@ export function startGame(id, mode) {
   ui.hideStart();
   canvas.focus();
 
-  if (id && id !== game.heroId) {
+  if (id && id !== faceId()) {
     setHero(id);
   }
 

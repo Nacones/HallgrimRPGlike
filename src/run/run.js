@@ -1,4 +1,5 @@
 // Partida de mazmorra: mapa, encuentros, niveles, oro, talentos, tienda, puntos de control y mecánicas de los jefes con la sala.
+import { game } from '../core/state.js';
 import { giveShell, shieldEl } from '../combat/pulse.js';
 import { resetBond } from '../combat/summons.js';
 import { FRIENDS, landOf, waiting } from '../combat/friend-rules.js';
@@ -1831,7 +1832,8 @@ export function createRun(X) {
   const tierOf = (type) => ENEMY_TYPES[type]?.tier;
 
   /** el retrato lleva el tocado que tiene puesto */
-  const face = () => (R.ropa.includes('cabeza') && !R.oculta.includes('cabeza') ? R.conj : 'b');
+  const face = () =>
+    game.double || (R.ropa.includes('cabeza') && !R.oculta.includes('cabeza')) ? R.conj : 'b';
 
   function paint() {
     ui.plate?.(
@@ -2964,6 +2966,7 @@ export function createRun(X) {
         KEY,
         JSON.stringify({
           cls: getCls(),
+          doble: game.double || undefined,
           id: R.id,
           lvl: R.lvl,
           progress: R.progress,

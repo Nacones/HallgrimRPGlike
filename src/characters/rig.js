@@ -42,6 +42,15 @@ for (const s of 'RL') {
   }
 }
 
+// Huesos AUXILIARES (solo si rest los trae): no se posan, se deducen de los grandes para que cada articulación conserve su volumen.
+// rib costillar · de hombro · ut giro del brazo · el codo · gl ingle · tu giro del muslo · kn rodilla · to puntera
+export const AUX = ['rib'];
+const AUX_AT = { de: 'sh', ut: 'ua', el: 'ua', gl: 'hips', tu: 'ul', kn: 'ul', to: 'ft' };
+
+for (const s of 'RL') {
+  AUX.push(...Object.keys(AUX_AT).map((k) => k + s));
+}
+
 export const PARENT = {
   hips: null,
   spine: 'hips',
@@ -193,6 +202,22 @@ export function buildRig({ scale = 1, rest = {} } = {}) {
     }
   }
 
+  const aux = !!rest.rib;
+
+  if (aux) {
+    for (const b of AUX) {
+      const at = AUX_AT[b.slice(0, 2)];
+      const p = b === 'rib' ? 'chest' : at === 'hips' ? at : at + b.at(-1);
+      const o = new THREE.Bone();
+      J[b] = V(...rest[b]);
+      o.name = b;
+      B[b] = o;
+      bones.push(o);
+      B[p].add(o);
+      o.position.copy(J[b]).sub(J[p]);
+    }
+  }
+
   const skeleton = new THREE.Skeleton(
     bones,
     bones.map((b) => new THREE.Matrix4().makeTranslation(-J[b.name].x, -J[b.name].y, -J[b.name].z)),
@@ -223,6 +248,9 @@ export function buildRig({ scale = 1, rest = {} } = {}) {
     exert: 0,
     st: newState(),
     hand,
+    aux,
+    /** cuánto despega cada talón: derecha, izquierda */
+    toe: [0, 0],
     grip: { R: 0, L: 0, sR: 0.35, sL: 0.35 },
     two: null,
   };
@@ -799,11 +827,55 @@ export function twistForearm(r) {
       .normalize();
     r.B['fw' + s].quaternion.setFromAxisAngle(fa_, twistAng(o, fa_) * 0.78);
   }
+
+  if (r.aux) {
+    helpers(r);
+  }
+}
+
+const Q0 = Q();
+
+/** la mitad del giro en la articulación y el hueso largo destorcido junto a su raíz: hombros, codos y rodillas no se hunden */
+function helpers(r) {
+  const { B, J } = r;
+
+  for (let q = 0; q < 2; q++) {
+    const s = SIDES[q];
+
+    for (const [half, bone, twist, end] of [
+      ['de', 'ua', 'ut', 'la'],
+      ['el', 'la', null, null],
+      ['gl', 'ul', 'tu', 'll'],
+      ['kn', 'll', null, null],
+    ]) {
+      const o = B[bone + s].quaternion;
+      B[half + s].quaternion.copy(Q0).slerp(o, 0.5);
+
+      if (twist) {
+        fa_
+          .copy(J[end + s])
+          .sub(J[bone + s])
+          .normalize();
+        B[twist + s].quaternion.setFromAxisAngle(fa_, twistAng(o, fa_) * -0.6);
+      }
+    }
+
+    // el talón se levanta y la puntera se queda en el suelo
+    const lift = min(0.85, max(-0.12, r.toe[q]));
+    B['to' + s].quaternion.setFromAxisAngle(right, -lift * 0.85);
+  }
+
+  B.rib.position
+    .copy(J.rib)
+    .sub(J.chest)
+    .addScaledVector(fwd, 0.006 * (r.st.brS || 0))
+    .addScaledVector(up, 0.004 * (r.st.brS || 0));
 }
 
 const back = V(0, 0, -1);
 const fwd = V(0, 0, 1);
 const up = V(0, 1, 0);
+const right = V(1, 0, 0);
 const SIDES = ['R', 'L'];
 const SB = {
   R: {
@@ -1548,6 +1620,8 @@ function applyPoseRaw(r, p, A) {
 
 export function applyPose(r, p) {
   applyPoseRaw(r, p, r.anat);
+  r.toe[0] = P[O_.aR];
+  r.toe[1] = P[O_.aL];
   r.st.dt = -1;
   twistForearm(r);
 }

@@ -381,6 +381,7 @@
 }
 
 /* ── una cenefa y un color por mitología ── */
+.hp.de-testerarosa,
 .hp.de-guerrero {
   --suyo: #d08a4e;
   --cenefa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='10' viewBox='0 0 28 10'%3E%3Cg fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M-2 2C5 2 9 8 14 8S23 2 30 2'/%3E%3Cpath d='M-2 8C2 8 4 6.6 5.6 5.4M8.400 4.200C10 2.800 12 2 14 2C19 2 23 8 30 8'/%3E%3C/g%3E%3C/svg%3E");

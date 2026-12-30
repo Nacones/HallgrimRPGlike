@@ -2061,7 +2061,7 @@ export function createUI(opts = {}, cb = {}) {
     picker.textContent = '';
     pickEls = [];
     classes.forEach((c, i) => {
-      const emblem = EMBLEM[c.id] || EMBLEM.guerrero;
+      const emblem = EMBLEM[c.rules ?? c.id] || EMBLEM.guerrero;
       const p = btn(
         picker,
         `${emblem}<kbd>${i + 1}</kbd>`,
@@ -2146,7 +2146,7 @@ export function createUI(opts = {}, cb = {}) {
     }
 
     const next = list.map((c) => {
-      const old = DEFAULT_CLASSES.find((d) => d.id === c.id);
+      const old = DEFAULT_CLASSES.find((d) => d.id === (c.rules ?? c.id));
       return {
         ...old,
         ...c,
@@ -2226,7 +2226,7 @@ export function createUI(opts = {}, cb = {}) {
         'li',
         '',
         classPage,
-        `${EMBLEM[c.id] || EMBLEM.guerrero}<div><h4></h4><b></b><p></p></div>`,
+        `${EMBLEM[c.rules ?? c.id] || EMBLEM.guerrero}<div><h4></h4><b></b><p></p></div>`,
       );
       li.querySelector('h4').textContent = c.label;
       li.querySelector('b').textContent = c.passive.name;
