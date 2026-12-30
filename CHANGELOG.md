@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.28.1
+
+- La ropa de los campeones ya no se queda estirada hacia el sitio donde estaban: la estela de la esquiva cambiaba la textura de la tela y la dejaba clavada. Pasaba con los seis, también en el menú.
+- Prueba automática nueva: cada campeón, con sus tres trajes, esquiva y la tela tiene que ir con él.
+
 ## 0.28.0
 
 Campeones y jefes rehechos, salas que no se parecen entre sí y reglas de combate más claras.

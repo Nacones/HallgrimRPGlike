@@ -2498,8 +2498,15 @@ export function createFighter(scene, def, model, opt = {}) {
 
         if (u) {
           // la tela se queda como estaba en ese instante
-          const t = u.uCl.value.clone();
-          t.image = { ...t.image, data: t.image.data.slice() };
+          // textura propia: `clone()` comparte la imagen y cambiarla dejaría clavada la tela del campeón
+          const { data, width, height } = u.uCl.value.image;
+          const t = new THREE.DataTexture(
+            data.slice(),
+            width,
+            height,
+            THREE.RGBAFormat,
+            THREE.FloatType,
+          );
           t.needsUpdate = true;
           paint = mat.clone();
           paint.uniforms = { ...mat.uniforms, uCl: { value: t }, uClG: u.uClG, uClS: u.uClS };

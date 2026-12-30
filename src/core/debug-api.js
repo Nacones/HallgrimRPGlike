@@ -42,6 +42,7 @@ import { loadEgypt } from '../enemies/egypt.js';
 import { enemyContext } from '../enemies/enemy-context.js';
 import { clearAll, spawnAt, spawnGroup } from '../enemies/spawner.js';
 import { switchHero } from '../player/hero-switch.js';
+import { wearSet } from '../player/wardrobe.js';
 import { ui } from '../ui/interface.js';
 import { ROOMS } from '../world/dungeon-rooms.js';
 
@@ -105,6 +106,7 @@ export function exposeDebugApi() {
     CMD: commands,
     want: requestCommand,
     swap: switchHero,
+    wear: wearSet,
     keys,
     mouse,
     PAD: gamepad,
