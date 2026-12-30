@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { bindCloth } from './fabric.js';
 
 const BASE = `${import.meta.env?.BASE_URL ?? './'}campeones/`;
-const VERSION = '17';
+const VERSION = '18';
 /** objetos con malla y texturas propias, comunes a los tres conjuntos de un campeón */
 const EXTRA = { cazador: 'arco' };
 
