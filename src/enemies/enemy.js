@@ -2561,7 +2561,8 @@ class Enemy {
       };
 
       // todo golpe pesado se anuncia: clara si se puede parar, roja si solo cabe esquivar
-      const warn = h.tele ?? ((h.heavy && this.tier >= 2) || h.r > 2.4 ? Math.min(0.55, h.t) : 0);
+      const warn =
+        h.tele ?? ((h.heavy && this.tier >= 2) || h.r > 2.4 || h.len > 3 ? Math.min(0.55, h.t) : 0);
 
       if (warn) {
         const t0 = Math.max(0, h.t - warn);

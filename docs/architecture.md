@@ -68,7 +68,11 @@ Las habilidades (`combat/skills.js`) no tocan el motor: reciben `abilityKit`, un
 | Dúos de habilidades                                            | `combat/duo-rules.js`, `combat/duos.js`                               |
 | Encargos del Usurero y balanza de Egipto                       | `run/deals.js` (reglas), `run/run.js` (cobros)                        |
 | La copia que guarda tus recuerdos                              | `enemies/fallen.js`, `run/memories.js`                                |
-| Tres puertas: premios, riesgos y reparto por semilla           | `run/paths.js` (reglas), `run/doors.js` (arcos)                       |
+| Tres puertas: premios, riesgos y reparto por semilla           | `run/paths.js` (reglas), `run/doors.js` (velos), `world/openings.js`  |
+| De qué está hecho el borde de cada sala                        | `world/walls.js`                                                      |
+| Postura y escudos elementales                                  | `combat/posture.js`, `combat/shield-rules.js`                         |
+| Telas de los campeones                                         | `characters/fabric.js`                                                |
+| Jefes de la mazmorra, esculpidos                               | `tools/blender/jefes.py`                                              |
 | Recuerdos, La mesa larga y juramentos                          | `run/memories.js` (reglas), `run/table.js` (la mesa)                  |
 | Dones: qué cuestan, qué piden y qué dan                        | `combat/talent-tree.js`, `combat/craft.js`                            |
 | Pantallas de dones, mapa y tienda                              | `ui/gifts.js`, `ui/route-map.js`, `ui/counter-art.js`, `ui/panels.js` |

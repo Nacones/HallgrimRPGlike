@@ -687,7 +687,8 @@ export default {
         e.sfx('whirl');
         const T = e.tele('circle', e.pos, {
           r: 2.3,
-          dur: SPIN0,
+          // lo acompaña hasta que deja de girar
+          dur: SPIN1,
           unblockable: true,
         });
         e.whirlT = T;
@@ -710,8 +711,9 @@ export default {
       },
       // gira y persigue: acelera despacio, se le puede correr en curva (mas lento que el heroe)
       tick(e, dt, T, ctx) {
+        e.whirlT?.pos?.copy(e.pos);
+
         if (T < SPIN0) {
-          e.whirlT?.pos?.copy(e.pos);
           return;
         }
 

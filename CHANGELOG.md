@@ -1,5 +1,46 @@
 # Cambios
 
+## 0.28.0
+
+Campeones y jefes rehechos, salas que no se parecen entre sí y reglas de combate más claras.
+
+### Campeones
+
+- Los dieciocho trajes tienen armadura nueva: placas, relieves, máscaras y capuchas esculpidas en Blender.
+- Faldas, túnicas y capas con tela simulada nueva: cuelgan de la cintura, chocan con las piernas y no se estiran al correr.
+
+### Jefes
+
+- Vörnir, Ysolde y Ósk tienen modelo nuevo de Blender. Ya no queda ningún jefe con el cuerpo antiguo.
+- Apofis no se parte al girar, al cambiar de fase ni al morir.
+- El retrato de entrada sigue la cara de cada jefe: ninguna queda cortada.
+- Each-Uisge: ya no te bajas del lomo. Cada combinación acertada lo golpea desde arriba y pasa a la siguiente.
+- Desde la segunda fase, ocho dioses reciben refuerzos entre mecánica y mecánica.
+
+### Salas
+
+- Cada sala tiene su propio borde y su propia luz: bosque, piedras hincadas, empalizada, roca, columnata, templo, hierro, madera y huesos.
+- Las tres puertas son las salidas de verdad, en el muro. Nada las tapa.
+- La Rueda de las Horas: la campanada suena la mitad de veces. Entre una y otra se enciende una hora; si la pisas, la Rueda siega a tus enemigos.
+- Nadie se sale del mapa.
+
+### Combate
+
+- Barra de postura: caes al segundo golpe fuerte. Lo que cae del cielo quita menos.
+- Marca blanca, se puede parar; marca roja, solo esquivar. La marca acompaña al cuerpo hasta el golpe y sale donde pega.
+- Escudos elementales: cualquier golpe los gasta. Su mismo elemento los quita antes y los hace estallar; otro elemento pega un 20 % menos.
+- El Bruto da un solo pisotón con onda y caen la mitad de rocas.
+- Con poca vida, un pulso suave en los bordes y una barra pequeña sobre la cabeza.
+- La dificultad sube de tierra en tierra: enemigos con más vida y más daño, y dioses de Annwn más duros.
+
+### Arreglos
+
+- Enemigos invisibles en la sala del vacío: caían con escudo y no morían.
+- El definitivo de Sigrun la dejaba translúcida para siempre.
+- En las peleas gigantes el campeón lleva un aro y un borde de luz, y los avisos ya no lo tapan.
+- Si la tarjeta gráfica suelta la imagen, el juego avisa y ofrece volver a entrar.
+- Si una textura no llega, el campeón se ve liso en vez de invisible.
+
 ## 0.27.0
 
 Piedra que parece piedra, luz que sale de algún sitio y cosas que se rompen.
