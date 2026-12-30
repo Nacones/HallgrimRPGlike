@@ -91,7 +91,8 @@ export function armSwing(O, f, kR, kL) {
   }
 
   const v = f.loco.vz;
-  const g = Math.min(1, Math.max(0, (v - 1.5) / 3));
+  // la carrera a fondo ya trae su propio braceo
+  const g = Math.min(1, Math.max(0, (v - 1.5) / 3)) * (1 - (f.loco.sprint || 0));
 
   if (!g || f.anim.playing) {
     return;

@@ -1,6 +1,6 @@
 """Convierte el guerrero esculpido aparte («Vestidor del guerrero», piezas .glb sin huesos) en un campeón del juego.
 
-    python3 tools/blender/testerarosa.py --piezas CARPETA [--sin-horno]
+    python3 tools/blender/testerarosa.py --piezas CARPETA --cuerpo guerrero.bin [--sin-horno]
 Las piezas ya están sobre el esqueleto de Hallgrim. Aquí se aligeran, se pegan a los huesos, se juntan en una textura
 y reciben lo que les falta: pantalón, vendas, zapatos y cinturón. Cara y cuerpo salen de public/campeones/guerrero.bin.
 """
@@ -29,7 +29,7 @@ SLOTS = ["cabeza", "torso", "manos", "cintura", "pies", "manto"]
 BONES = "hips spine chest neck head shR uaR laR haR shL uaL laL haL ulR llR ftR ulL llL ftL".split()
 HB = [b for s in "RL" for b in ["fw" + s] + [f"{f}{k}{s}" for f in "imrpt" for k in (1, 2, 3)]]
 # mismos nombres y orden que AUX en src/characters/rig.js
-AUX = ["rib"] + [k + s for s in "RL" for k in ("de", "ut", "el", "gl", "tu", "kn", "to")]
+AUX = ["rib"] + [k + s for s in "RL" for k in ("de", "ut", "el", "gl", "tu", "kn", "to")] + ["esp"]
 HUESOS = BONES + HB + AUX
 IX = {b: i for i, b in enumerate(HUESOS)}
 NB = len(HUESOS)
@@ -228,7 +228,7 @@ def pega(L):
 
 
 # ------------------------------------------------------------ pesos
-def auxiliares(W, X, J):
+def auxiliares(W, X, J, todo=True):
     """reparte parte del peso de los huesos grandes entre los auxiliares que redondean cada articulación"""
     W = np.pad(W, ((0, 0), (0, NB - W.shape[1]))) if W.shape[1] < NB else W.copy()
 
@@ -242,6 +242,12 @@ def auxiliares(W, X, J):
         return ((X - A) @ (B - A)) / ((B - A) @ (B - A))
 
     y, z = X[:, 1], X[:, 2]
+    # tramo medio de la columna: la espalda se curva en vez de quebrarse por la cintura
+    m = 4 * W[:, IX["spine"]] * W[:, IX["chest"]]
+    for h in ("spine", "chest"):
+        pasa(h, "esp", m * 0.7)
+    if not todo:
+        return W
     pasa("chest", "rib", sm(1.28, 1.38, y) * sm(1.56, 1.47, y) * sm(0.02, 0.09, z) * sm(0.2, 0.13, np.abs(X[:, 0])) * 0.9)
     for s in "RL":
         a = t("ua" + s, "la" + s)
@@ -424,14 +430,16 @@ def anillas(p, ruta, res):
 
 
 # ------------------------------------------------------------ montaje
-def hacer(dir_, salida, hornea=True, lado=3072):
+def hacer(dir_, salida, cuerpo, hornea=True, lado=3072):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    h, G = campeon(os.path.join(RAIZ, "public/campeones/guerrero.bin"))
+    h, G = campeon(cuerpo)
+    assert len(h["rest"]) == 51, "el cuerpo de partida va sin auxiliares: usa el guerrero.bin que deja armar.py"
     J = {k: np.array(v) for k, v in h["rest"].items()}
     for s in "RL":
         J.update({"de" + s: J["ua" + s], "ut" + s: J["ua" + s], "el" + s: J["la" + s], "gl" + s: J["ul" + s], "tu" + s: J["ul" + s], "kn" + s: J["ll" + s]})
         J["to" + s] = J["ft" + s] * [1, 0, 1] + [0.012 * (1 if s == "L" else -1), 0.02, 0.118]
     J["rib"] = J["chest"] + [0, 0.04, 0.05]
+    J["esp"] = J["chest"]
     z = {n: glb(os.path.join(dir_, n + ".glb")) for n in ["cota", "tunica_f", "casco", "brazal", "hacha", "escudo", "espada", "bolsa", "cuchillo", "cuerno", "barba_cota"]}
 
     # ---- cuerpo de referencia: solo piel
@@ -920,6 +928,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--piezas", required=True)
     ap.add_argument("--salida", default="public/campeones")
+    ap.add_argument("--cuerpo", required=True, help="guerrero.bin recién salido de armar.py, antes de huesos_aux.py")
     ap.add_argument("--sin-horno", action="store_true")
     a = ap.parse_args()
-    hacer(a.piezas, a.salida, not a.sin_horno)
+    hacer(a.piezas, a.salida, a.cuerpo, not a.sin_horno)

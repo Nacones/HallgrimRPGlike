@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RIM_LIGHT, SKIN_LIGHT } from './skin-light.js';
 import { MOCAP } from '../data/mocap-data.js';
+import { CARRERAS } from '../data/carreras-data.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const Q = () => new THREE.Quaternion();
@@ -43,13 +44,15 @@ for (const s of 'RL') {
 }
 
 // Huesos AUXILIARES (solo si rest los trae): no se posan, se deducen de los grandes para que cada articulación conserve su volumen.
-// rib costillar · de hombro · ut giro del brazo · el codo · gl ingle · tu giro del muslo · kn rodilla · to puntera
+// rib costillar · esp tramo medio de la columna · de hombro · ut giro del brazo · el codo · gl ingle · tu giro del muslo · kn rodilla · to puntera
 export const AUX = ['rib'];
 const AUX_AT = { de: 'sh', ut: 'ua', el: 'ua', gl: 'hips', tu: 'ul', kn: 'ul', to: 'ft' };
 
 for (const s of 'RL') {
   AUX.push(...Object.keys(AUX_AT).map((k) => k + s));
 }
+
+AUX.push('esp');
 
 export const PARENT = {
   hips: null,
@@ -207,7 +210,7 @@ export function buildRig({ scale = 1, rest = {} } = {}) {
   if (aux) {
     for (const b of AUX) {
       const at = AUX_AT[b.slice(0, 2)];
-      const p = b === 'rib' ? 'chest' : at === 'hips' ? at : at + b.at(-1);
+      const p = b === 'rib' ? 'chest' : b === 'esp' ? 'spine' : at === 'hips' ? at : at + b.at(-1);
       const o = new THREE.Bone();
       J[b] = V(...rest[b]);
       o.name = b;
@@ -865,6 +868,7 @@ function helpers(r) {
     B['to' + s].quaternion.setFromAxisAngle(right, -lift * 0.85);
   }
 
+  B.esp.quaternion.copy(Q0).slerp(B.chest.quaternion, 0.5);
   B.rib.position
     .copy(J.rib)
     .sub(J.chest)
@@ -2612,6 +2616,76 @@ export function idleNoise(O, t, k) {
  *  idle: pose de guardia (objeto vector) · arms:{run:{hR,dR,hL,dL..}} colocacion de brazos corriendo (sin ella se conserva la guardia) · armSwing: balanceo · free:true = brazos 100% capturados al moverse
  *  idleClip/idleGain: vida en reposo capturada (cambio de peso) · lean, crouch, width, bounce · yaw: giro maximo de cadera hacia la marcha · onStep(vel) en cada apoyo (tambien asignable: fn.onStep=)
  *  La zancada se escala con la velocidad: el pie apoyado retrocede exactamente a la velocidad de marcha (no patina). */
+/**
+ * Brazos de la carrera, llevados por el pecho: acompañan al tronco por mucho que se incline.
+ * arms = cuánto mandan sobre la colocación de carrera del héroe; swing = cuánto balancean; blade = hacia dónde apunta el arma
+ */
+function chestArms({ clip, arms = {}, swing = {}, out = 0, blade = {} }, body) {
+  const { arms: A, n } = CARRERAS[clip];
+  const mean = new Float32Array(12);
+
+  for (let i = 0; i < n * 12; i++) {
+    mean[i % 12] += A[i] / n;
+  }
+
+  const hips = Q();
+  const low = Q();
+  const chest = Q();
+  const at = V();
+  const p = V();
+  const joint = (k) => (body ? body[k].clone() : V(...REST[k]));
+  const pelvis = joint('hips');
+  const J = {
+    spine: joint('spine').sub(pelvis),
+    chest: joint('chest').sub(joint('spine')),
+    uaR: joint('uaR').sub(joint('chest')),
+    uaL: joint('uaL').sub(joint('chest')),
+  };
+  const turn = (o, k, q) => q.setFromEuler(e.set(o[k], o[k + 1], o[k + 2], 'XYZ'));
+
+  return (o, ph, w) => {
+    turn(o, O_.hipR, hips);
+    turn(o, O_.spR, low).premultiply(hips);
+    turn(o, O_.chR, chest).premultiply(low);
+    at.set(o[O_.hip], o[O_.hip + 1], o[O_.hip + 2]).add(pelvis);
+    at.add(p.copy(J.spine).applyQuaternion(hips)).add(p.copy(J.chest).applyQuaternion(low));
+    const x = (ph % 1) * n;
+    const a = Math.floor(x) % n;
+    const b = (a + 1) % n;
+    const u = x - Math.floor(x);
+
+    for (let q = 0; q < 2; q++) {
+      const s = q ? 'L' : 'R';
+      const g = q ? 1 : -1;
+      const k = w * (arms[s] ?? 1);
+      const sw = swing[s] ?? 1;
+      const c = (i) => {
+        const j = q * 6 + i;
+        const v = A[a * 12 + j] + (A[b * 12 + j] - A[a * 12 + j]) * u;
+        return mean[j] + (v - mean[j]) * sw;
+      };
+      const put = (key, amount) => {
+        const i = O_[key + s];
+        o[i] += (p.x - o[i]) * amount;
+        o[i + 1] += (p.y - o[i + 1]) * amount;
+        o[i + 2] += (p.z - o[i + 2]) * amount;
+      };
+      p.set(c(0) + g * out, c(1), c(2))
+        .add(J['ua' + s])
+        .applyQuaternion(chest)
+        .add(at);
+      put('h', k);
+      p.set(c(3), c(4), c(5)).applyQuaternion(chest);
+      put('e', k);
+
+      if (blade[s]) {
+        p.set(...blade[s]).applyQuaternion(chest);
+        put('d', k);
+      }
+    }
+  };
+}
+
 export function mocapLoco(
   state,
   {
@@ -2630,9 +2704,13 @@ export function mocapLoco(
     yaw = 0.8,
     onStep = null,
     gait = 1,
+    /** carrera a fondo: { clip: 'sprint'|'sombra', tilt, arms: {R,L}, swing: {R,L}, stride } */
+    sprint = null,
+    /** articulaciones en reposo del cuerpo que corre */
+    J = null,
   } = {},
 ) {
-  const C = MOCAP.cycles;
+  const C = sprint ? { ...MOCAP.cycles, sprint: CARRERAS[sprint.clip] } : MOCAP.cycles;
   const PHN = C.walk.n;
   const cy = {};
 
@@ -2695,6 +2773,7 @@ export function mocapLoco(
     }
   }
 
+  const SA = sprint && chestArms(sprint, J);
   const run = arms?.run || null;
   const RK = run ? Object.keys(run).filter((k) => k in O_) : [];
   let ph = -1;
@@ -2770,6 +2849,7 @@ export function mocapLoco(
     if (w < 0.002) {
       ph = -1;
       w0f = 0;
+      state.sprint = 0;
       return;
     }
 
@@ -2830,9 +2910,17 @@ export function mocapLoco(
     const b0 = bw * (1 - sw);
     const wW = f0 * (1 - j1);
     const wJ = f0 * j1 * (1 - r1);
-    const wR = f0 * r1;
-    const L0 = wW * cy.walk.L + wJ * cy.jog.L + wR * cy.run.L + b0 * cy.back.L + sw * cy.side.L;
-    const v0 = wW * cy.walk.v + wJ * cy.jog.v + wR * cy.run.v + b0 * cy.back.v + sw * cy.side.v;
+    // a fondo y de frente entra la carrera propia; de lado se queda la capturada, que cruza bien los pies
+    const wS = sprint ? f0 * ss(3.4, 4.5, vv) * (1 - ss(0.35, 0.75, side)) : 0;
+    const wR = f0 * r1 - wS;
+    let L0 = wW * cy.walk.L + wJ * cy.jog.L + wR * cy.run.L + b0 * cy.back.L + sw * cy.side.L;
+    let v0 = wW * cy.walk.v + wJ * cy.jog.v + wR * cy.run.v + b0 * cy.back.v + sw * cy.side.v;
+
+    if (wS > 0.001) {
+      L0 += wS * cy.sprint.L * (sprint.stride ?? 1);
+      v0 += wS * cy.sprint.v;
+    }
+
     let ks = cl(Math.pow(vv / v0, 0.6), 0.4, 1.45) * (1 - 0.22 * side * (1 - sw));
     const L = L0 * ks * gait;
     let fr = s / L;
@@ -2867,6 +2955,10 @@ export function mocapLoco(
 
     if (wR > 0.001) {
       add(cy.run, wR, ph);
+    }
+
+    if (wS > 0.001) {
+      add(cy.sprint, wS, ph);
     }
 
     if (b0 > 0.001) {
@@ -2923,13 +3015,16 @@ export function mocapLoco(
     };
 
     const guard = 1 - rn;
+    const bn = bounce + ((sprint?.bounce ?? 1) - bounce) * wS;
+    const tw = twist + (1 - twist) * wS;
+    const up = sprint ? (sprint.tilt - 1) * wS : 0;
     const yS = min(1.35, 0.75 + 0.25 * ks);
     rn += ((bw < 0.5 && side < 0.95 ? ss(2, 3.6, s) * (1 - 0.5 * side) : 0) - rn) * k;
     mx(O_.hip, G[O_.hip] * 0.8);
     mx(
       O_.hip + 1,
       M[O_.hip + 1] +
-        (G[O_.hip + 1] - M[O_.hip + 1]) * bounce +
+        (G[O_.hip + 1] - M[O_.hip + 1]) * bn +
         idle[O_.hip + 1] * 0.35 -
         crouch -
         max(0, ks - 1) * 0.07,
@@ -2937,14 +3032,19 @@ export function mocapLoco(
     mx(O_.hip + 2, G[O_.hip + 2] * sg + dz * 0.01 * s);
     const ln = cl((s - 1) * 0.03, 0, 0.16) * lean;
     const iy = idle[O_.hipR + 1] * guard * 0.6;
-    mx(O_.hipR, G[O_.hipR] + dz * ln * 0.6);
-    mx(O_.hipR + 1, G[O_.hipR + 1] * 1.1 * twist + hyc + iy);
-    mx(O_.hipR + 2, G[O_.hipR + 2] * twist - dx * ln * 0.7);
+    mx(O_.hipR, G[O_.hipR] + (wS && cy.sprint.m[O_.hipR] * up) + dz * ln * 0.6 * (1 - wS));
+    mx(O_.hipR + 1, G[O_.hipR + 1] * 1.1 * tw + hyc + iy);
+    mx(O_.hipR + 2, G[O_.hipR + 2] * tw - dx * ln * 0.7);
 
     for (let q = 0; q < 2; q++) {
       const S = O_[q ? 'chR' : 'spR'];
-      mx(S, G[S] * 0.8 + idle[S] * 0.3 + dz * ln * 0.35);
-      mx(S + 1, G[S + 1] * 1.15 * twist - hyc * 0.5 + idle[S + 1] * guard * 0.6);
+      mx(
+        S,
+        G[S] * (0.8 + 0.2 * wS) +
+          (wS && cy.sprint.m[S] * up) +
+          (idle[S] * 0.3 + dz * ln * 0.35) * (1 - wS),
+      );
+      mx(S + 1, G[S + 1] * 1.15 * tw - hyc * 0.5 + idle[S + 1] * guard * 0.6);
       mx(S + 2, G[S + 2] + dx * ln * 0.15);
     }
 
@@ -2958,7 +3058,7 @@ export function mocapLoco(
     }
 
     // brazos: guardia -> colocacion de carrera, mas el balanceo capturado
-    const bobY = (G[O_.hip + 1] - M[O_.hip + 1]) * bounce;
+    const bobY = (G[O_.hip + 1] - M[O_.hip + 1]) * bn;
     const fz = dz * ln * 0.75;
 
     if (free) {
@@ -2986,8 +3086,14 @@ export function mocapLoco(
         o[H + 2] += ((G[H + 2] - M[H + 2]) * as + fz) * w;
       }
 
-      o[O_.dR + 1] += (G[O_.hR + 2] - M[O_.hR + 2]) * 0.35 * w;
+      o[O_.dR + 1] += (G[O_.hR + 2] - M[O_.hR + 2]) * 0.35 * w * (1 - wS);
     }
+
+    if (wS > 0.001) {
+      SA(o, ph, wS * w);
+    }
+
+    state.sprint = wS * w;
 
     o[O_.fR] += (rx - o[O_.fR]) * w0f;
     o[O_.fR + 2] += (rz - o[O_.fR + 2]) * w0f;

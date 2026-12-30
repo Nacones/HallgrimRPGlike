@@ -85,3 +85,5 @@ const run = (tag, mk, anat) => {
 run('procedural v1', (s) => R.makeLocomotion(s), { on: 0 });
 run('mocap sin bloqueo', (s) => R.mocapLoco(s), { lock: 0 });
 run('mocap + bloqueo', (s) => R.mocapLoco(s), {});
+run('sprint', (s) => R.mocapLoco(s, { sprint: { clip: 'sprint', tilt: 0.6 } }), {});
+run('sombra', (s) => R.mocapLoco(s, { sprint: { clip: 'sombra', tilt: 0.75 } }), {});

@@ -1,4 +1,5 @@
 // MORVANE, el brujo: hoz ritual (filo hacia +X local = lado del antebrazo) y garra izquierda libre. Columna arqueada, conjuros que nacen en la cadera y salen por el hombro.
+import { STRIKES } from './shared/captured-strikes.js';
 import { strideClips } from './shared/stride-clips.js';
 import { calm } from './shared/calm.js';
 import { morvaneSpells } from './shared/spell-clips.js';
@@ -1056,9 +1057,18 @@ export default {
     ...morvaneSpells(IDLE),
     ...strideClips(IDLE, { heft: 0.85 }),
     ...flinchClips(IDLE, { heft: 0.85 }),
+    ...STRIKES.brujo(IDLE),
     ...CALMA.clips,
   },
-  loco: { armSwing: 0.75, armSwingL: 1, lean: 0.8, bounce: 1.3, twist: 1.35, idleGain: 0.95 },
+  loco: {
+    armSwing: 0.75,
+    armSwingL: 1,
+    lean: 0.8,
+    bounce: 1.3,
+    twist: 1.35,
+    idleGain: 0.95,
+    sprint: { clip: 'sprint', tilt: 0.6 },
+  },
   calm: 1.25,
   breath: 1,
   weight: 1.1,

@@ -1,4 +1,5 @@
 // HALLGRIM, el guerrero: espada y escudo.
+import { STRIKES } from './shared/captured-strikes.js';
 import { lerp, mix, dirAz, sweep, chop, at, chain, getupClip } from '../fighter.js';
 import { calm } from './shared/calm.js';
 import { flinchClips } from './shared/flinch-clips.js';
@@ -1440,7 +1441,7 @@ export default {
   hands: { R: 'puno', L: 'puno' },
   idle: IDLE,
   relax: CALMA.relax,
-  clips: { ...clips, ...flinchClips(IDLE, { heft: 1 }), ...CALMA.clips },
+  clips: { ...clips, ...flinchClips(IDLE, { heft: 1 }), ...STRIKES.guerrero(IDLE), ...CALMA.clips },
   dq: 0.9,
   arcs: {
     sk_fuego: [0.15, 0.235, 0.09, 0.255],
@@ -1462,6 +1463,7 @@ export default {
     bounce: 1.45,
     twist: 1.6,
     idleGain: 0.95,
+    sprint: { clip: 'sprint', tilt: 0.6 },
   },
   calm: 1.35,
   breath: 1,

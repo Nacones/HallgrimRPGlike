@@ -1,4 +1,5 @@
 // TESTERAROSA, personaje de prueba: hacha y escudo. Pelea con las reglas de Hallgrim; cuerpo, equipo y movimientos son suyos.
+import { STRIKES } from './shared/captured-strikes.js';
 import guerrero, { warriorClips } from './guerrero.js';
 import { calm } from './shared/calm.js';
 import { flinchClips } from './shared/flinch-clips.js';
@@ -49,6 +50,7 @@ export default {
     ...flinchClips(IDLE, { heft: 1.1 }),
     ...CALMA.clips,
     ...axeGestures(IDLE),
+    ...STRIKES.testerarosa(IDLE),
   },
   arcs: {},
   arms: {
@@ -68,6 +70,7 @@ export default {
     bounce: 1.6,
     twist: 1.75,
     idleGain: 1.1,
+    sprint: { clip: 'sprint', tilt: 0.6 },
   },
   breath: 1.25,
   weight: 1.6,

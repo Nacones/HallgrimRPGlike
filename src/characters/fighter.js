@@ -1343,7 +1343,7 @@ export function createFighter(scene, def, model, opt = {}) {
     });
   }
 
-  const WB = WRISTS[def.wrists ?? def.id] || {};
+  const WB = { ...WRISTS[def.wrists], ...WRISTS[def.id] };
   const mst = { vx: 0, vz: 0 };
   // la guardia se afloja cuando no hay peligro: esta pose viaja entre las dos
   const RLX = def.relax ? toVec(def.relax, NEUTRAL) : null;
@@ -1351,6 +1351,7 @@ export function createFighter(scene, def, model, opt = {}) {
   const gait = mocapLoco(mst, {
     idle: guardia,
     arms: def.arms,
+    J: rig.J,
     onStep: (v) => H.onStep?.(v),
     ...(def.loco || {}),
   });
@@ -1543,7 +1544,9 @@ export function createFighter(scene, def, model, opt = {}) {
       const v = Math.min(9, Math.hypot(root.position.x - lx, root.position.z - lz) / dt);
       const c = anim.cur;
       const t =
-        c && !c.steps && c.mask !== 'upper' && !GR.test(anim.name) ? clamp((v - 1.6) / 2, 0, 1) : 0;
+        c && !c.steps && !c.captured && c.mask !== 'upper' && !GR.test(anim.name)
+          ? clamp((v - 1.6) / 2, 0, 1)
+          : 0;
       hop += (t - hop) * (1 - Math.exp(-dt * (t > hop ? 70 : 22)));
     }
 
@@ -2164,6 +2167,7 @@ export function createFighter(scene, def, model, opt = {}) {
         H.run = !!clips[anim.playing]?.run;
         mst.vx = H.run ? 0 : loco.vx / sc;
         mst.vz = H.run ? Math.max(6.5, loco.vz / sc) : loco.vz / sc;
+        loco.sprint = mst.sprint || 0;
 
         {
           const x =

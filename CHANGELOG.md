@@ -1,5 +1,22 @@
 # Cambios
 
+## 0.30.0
+
+Carreras y golpes nuevos, sacados de nueve animaciones completas y ajustados al cuerpo y al arma de cada campeón.
+
+- Carrera de sombra para Sigrun: tronco tendido y dagas detrás. Los demás corren agachados, con zancada larga y braceo. De lado y hacia atrás se mueven como siempre.
+- Hallgrim: el primer golpe es un tajo diagonal con dos zancadas y el tercero, un salto con giro completo. En Sismo salta y clava el escudo en el suelo.
+- Testerarosa: pesado en salto con giro de hacha, y Sismo.
+- Osvald: pesado en salto con giro, y Santuario de Piedra clavando la mano en el suelo.
+- Sigrun: tercer golpe a ras de suelo dando una vuelta, pesado en estocada baja y esquive en voltereta.
+- Ylva: patada giratoria al final de la cadena sin arco y esquive en voltereta.
+- Morvane: tercer golpe en salto con giro; Pira de Almas y Mandíbula con todo el cuerpo.
+- Eldrid: Meteorito y Monolitos con todo el cuerpo.
+- El impacto, el daño y lo que tarda cada golpe en soltarte no cambian.
+- Los seis campeones tienen dieciséis huesos auxiliares más: espalda en tres tramos, hombros, codos, ingles, rodillas y punteras.
+- Las placas y bolsas que van sobre la falda ya no se hunden en la tela: van cosidas a ella. Pasaba incluso en reposo.
+- Fuera un retal de malla suelto en la garganta de Eldrid.
+
 ## 0.29.0
 
 - Personaje de prueba, Testerarosa: séptimo en la lista de campeones. Lleva el modelo nuevo (cota de anillas, casco, túnica, brazales, hacha y escudo) y pelea con las habilidades de Hallgrim.

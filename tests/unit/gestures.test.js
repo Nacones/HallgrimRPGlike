@@ -10,7 +10,7 @@ import { OFF, POSE_N } from '../../src/characters/rig.js';
 
 const gestures = Object.values(HEROES).flatMap((h) =>
   Object.entries(h.clips)
-    .filter(([, c]) => c.dense && !c.sparse && c.free !== undefined)
+    .filter(([, c]) => c.dense && !c.sparse && !c.captured && c.free !== undefined)
     .map(([n, c]) => [`${h.id}/${n}`, c]),
 );
 

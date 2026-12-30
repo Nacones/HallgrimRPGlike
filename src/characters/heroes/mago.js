@@ -1,4 +1,5 @@
 // ELDRID, la última runista: bastón a dos manos con cadena cinética larga; tres runas flotantes que se encienden con cada golpe.
+import { STRIKES } from './shared/captured-strikes.js';
 import { strideClips } from './shared/stride-clips.js';
 import { calm } from './shared/calm.js';
 import { eldridSpells } from './shared/spell-clips.js';
@@ -831,9 +832,18 @@ export default {
     ...eldridSpells(IDLE),
     ...strideClips(IDLE, { heft: 0.8 }),
     ...flinchClips(IDLE, { heft: 0.8 }),
+    ...STRIKES.mago(IDLE),
     ...CALMA.clips,
   },
-  loco: { armSwing: 0.8, armSwingL: 1.05, lean: 1.15, bounce: 0.8, twist: 1.05, idleGain: 0.95 },
+  loco: {
+    armSwing: 0.8,
+    armSwingL: 1.05,
+    lean: 1.15,
+    bounce: 0.8,
+    twist: 1.05,
+    idleGain: 0.95,
+    sprint: { clip: 'sprint', tilt: 0.6 },
+  },
   calm: 1.25,
   breath: 1,
   weight: 0.95,

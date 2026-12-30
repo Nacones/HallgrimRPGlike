@@ -1,4 +1,5 @@
 // OSVALD, el sacerdote: maza pesada con reborde de hierro. Corpulento: la cadera carga la maza y el cuerpo la acompana hasta que se frena.
+import { STRIKES } from './shared/captured-strikes.js';
 import { strideClips } from './shared/stride-clips.js';
 import { calm } from './shared/calm.js';
 import { flinchClips } from './shared/flinch-clips.js';
@@ -1687,9 +1688,18 @@ export default {
     ...clips,
     ...strideClips(IDLE, { heft: 1 }),
     ...flinchClips(IDLE, { heft: 1 }),
+    ...STRIKES.sacerdote(IDLE),
     ...CALMA.clips,
   },
-  loco: { armSwing: 0.8, armSwingL: 1.05, lean: 0.75, bounce: 1.35, twist: 1.35, idleGain: 0.9 },
+  loco: {
+    armSwing: 0.8,
+    armSwingL: 1.05,
+    lean: 0.75,
+    bounce: 1.35,
+    twist: 1.35,
+    idleGain: 0.9,
+    sprint: { clip: 'sprint', tilt: 0.6 },
+  },
   calm: 1.2,
   breath: 1,
   weight: 1.3,

@@ -10,11 +10,14 @@ const HZ = 120;
 const clamp = (x, a, b) => min(b, max(a, x));
 
 // articulaciones de los campeones en reposo (metros)
-const HIP = new THREE.Vector3(0, 1.083, 0);
+export const HIP = new THREE.Vector3(0, 1.083, 0);
 const SPINE = new THREE.Vector3(0, 0.118, 0);
 const CHEST = new THREE.Vector3(0, 0.169, 0);
 const NECK = new THREE.Vector3(0, 0.15, 0);
-const SHOULDER = [new THREE.Vector3(-0.217, 0.152, 0.005), new THREE.Vector3(0.217, 0.152, 0.005)];
+export const SHOULDER = [
+  new THREE.Vector3(-0.217, 0.152, 0.005),
+  new THREE.Vector3(0.217, 0.152, 0.005),
+];
 const REACH = 0.545;
 
 /** Curva por claves [t, a, b, c…] con tiempos desiguales. Pasa por las claves sin frenar y solo se aquieta en los extremos. */

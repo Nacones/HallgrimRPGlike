@@ -1,4 +1,5 @@
 // SIGRUN, la picara: dos dagas curvas (derecha al derecho, izquierda en agarre inverso), postura baja y elastica.
+import { STRIKES } from './shared/captured-strikes.js';
 import { OFF } from '../rig.js';
 import { strideClips } from './shared/stride-clips.js';
 import { calm } from './shared/calm.js';
@@ -1209,7 +1210,9 @@ function prowl(O, f) {
     return;
   }
 
-  const v = Math.min(1, Math.max(0, (Math.hypot(f.loco.vx, f.loco.vz) - 2.4) / 2.6));
+  const v =
+    Math.min(1, Math.max(0, (Math.hypot(f.loco.vx, f.loco.vz) - 2.4) / 2.6)) *
+    (1 - (f.loco.sprint || 0));
 
   if (v > 0) {
     O[OFF.hip + 1] -= 0.045 * v;
@@ -1238,9 +1241,18 @@ export default {
     ...clips,
     ...strideClips(IB, { heft: 0.7 }),
     ...flinchClips(IB, { heft: 0.7 }),
+    ...STRIKES.picaro(IB),
     ...CALMA.clips,
   },
-  loco: { armSwing: 0.4, armSwingL: 0.4, lean: 1.5, bounce: 0.95, twist: 1.35, idleGain: 0.95 },
+  loco: {
+    armSwing: 0.4,
+    armSwingL: 0.4,
+    lean: 1.5,
+    bounce: 0.95,
+    twist: 1.35,
+    idleGain: 0.95,
+    sprint: { clip: 'sombra', tilt: 0.75 },
+  },
   calm: 1.2,
   breath: 1,
   weight: 0.8,

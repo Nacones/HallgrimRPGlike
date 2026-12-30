@@ -2,8 +2,25 @@
 // En los tajos la hoja va detras de la mano, en el plano del movimiento, y se suelta al impactar. node tools/animation/wrist_bake.mjs -> src/data/wrist-data.js. Repetir si cambian clips o topes.
 import * as THREE from 'three';
 import fs from 'fs';
+// --capturados: rehace solo los golpes capturados y conserva lo demás
+const SOLO = process.argv.includes('--capturados');
 const out = import.meta.dirname + '/../../src/data/wrist-data.js';
+const antes = SOLO ? await import(out + '?antes') : null;
+const copia = SOLO ? fs.readFileSync(out) : null;
 fs.writeFileSync(out, 'export const WRISTS={},FOE_WRISTS={};\n');
+process.on('exit', (code) => {
+  if (code && copia) {
+    fs.writeFileSync(out, copia);
+  }
+});
+// los campeones se leen del disco
+globalThis.fetch = async (url) => {
+  const f = `${import.meta.dirname}/../../public/${String(url).split('?')[0]}`;
+  return f.endsWith('.bin')
+    ? new Response(fs.readFileSync(f))
+    : new Response(null, { status: 404 });
+};
+const { loadChampion } = await import('../../src/characters/champion-assets.js');
 const { createFighter } = await import('../../src/characters/fighter.js');
 const { _wristProbe, sampleClip, OFF, POSE_N } = await import('../../src/characters/rig.js');
 const NP = 15;
@@ -307,26 +324,29 @@ function bakeClip(h, c, hits, cut, neg) {
   }
   return o;
 }
-for (const id of ['guerrero', 'cazador', 'sacerdote', 'brujo', 'picaro', 'mago']) {
+for (const id of ['guerrero', 'cazador', 'sacerdote', 'brujo', 'picaro', 'mago', 'testerarosa']) {
   const def = (await import('../../src/characters/heroes/' + id + '.js')).default;
-  const h = createFighter(new THREE.Scene(), def);
+  const h = createFighter(new THREE.Scene(), def, await loadChampion(id));
   W[id] = {};
   for (const c in def.clips) {
+    // el doble hereda lo del guerrero salvo en sus propias capturas
+    if ((SOLO || id === 'testerarosa') && !def.clips[c].captured) {
+      continue;
+    }
+
     const o = bakeClip(
       h,
       c,
       (c) => (def.clips[c].events || []).filter((e) => e.name === 'hit').map((e) => e.t),
-      (c) => CUT[id].test(c),
+      (c) => !def.clips[c].captured && !!CUT[id]?.test(c),
       (s) => s === 'L' && id === 'picaro',
     );
-    if (o) {
-      W[id][c] = o;
-    }
+    W[id][c] = o || undefined;
   }
 }
 // enemigos y jefes: solo sus ataques
 const E = await import('../../src/enemies/enemy.js');
-for (const id in E.ENEMY_TYPES) {
+for (const id in SOLO ? {} : E.ENEMY_TYPES) {
   const e = E.createEnemy(new THREE.Scene(), id, { x: 0, z: 0 });
   const v = e.v;
   const A = v.anim;
@@ -365,6 +385,12 @@ for (const id in E.ENEMY_TYPES) {
       WF[id][c] = o;
     }
   }
+}
+if (SOLO) {
+  for (const id in antes.WRISTS) {
+    W[id] = { ...antes.WRISTS[id], ...W[id] };
+  }
+  Object.assign(WF, antes.FOE_WRISTS);
 }
 fs.writeFileSync(
   out,

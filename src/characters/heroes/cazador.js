@@ -1,4 +1,5 @@
 // YLVA, la cazadora: arco de cuchillas con cuerda viva. Dispara fuerte de lejos y, de cerca, gira con el arco como si fuera una hoja.
+import { STRIKES } from './shared/captured-strikes.js';
 import { strideClips } from './shared/stride-clips.js';
 import { calm } from './shared/calm.js';
 import { flinchClips } from './shared/flinch-clips.js';
@@ -1946,9 +1947,18 @@ export default {
     ...clips,
     ...strideClips(IDLE, { heft: 0.72 }),
     ...flinchClips(IDLE, { heft: 0.72 }),
+    ...STRIKES.cazador(IDLE),
     ...CALMA.clips,
   },
-  loco: { armSwing: 0.95, armSwingL: 0.9, lean: 0.8, bounce: 1.4, twist: 1.5, idleGain: 0.9 },
+  loco: {
+    armSwing: 0.95,
+    armSwingL: 0.9,
+    lean: 0.8,
+    bounce: 1.4,
+    twist: 1.5,
+    idleGain: 0.9,
+    sprint: { clip: 'sprint', tilt: 0.6 },
+  },
   calm: 1.15,
   breath: 1,
   weight: 0.9,
