@@ -765,6 +765,32 @@ export class Fabric {
       this.layer(g, o);
     }
 
+    // una zancada no estira la tela como goma: pasado el tope cede el vuelo y la pierna asoma, como por una abertura
+    for (let e = 0; e < ea.length; e++) {
+      const a = ea[e] * 3;
+      const b = eb[e] * 3;
+
+      if (ea[e] < cols) {
+        continue;
+      }
+
+      const dx = P[b] - P[a];
+      const dy = P[b + 1] - P[a + 1];
+      const dz = P[b + 2] - P[a + 2];
+      const most = el[e] * 1.4;
+      const d2 = dx * dx + dy * dy + dz * dz;
+
+      if (d2 > most * most) {
+        const k = 0.5 - (0.5 * most) / Math.sqrt(d2);
+        P[a] += dx * k;
+        P[a + 1] += dy * k;
+        P[a + 2] += dz * k;
+        P[b] -= dx * k;
+        P[b + 1] -= dy * k;
+        P[b + 2] -= dz * k;
+      }
+    }
+
     const inv = 1 / h;
 
     for (let a = cols; a < n; a++) {
